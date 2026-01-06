@@ -1,0 +1,19 @@
+<map id="CLI/MaCh3Program.hpp" name="CLI/MaCh3Program.hpp">
+<area shape="rect" id="node1" title="Core program class for the MaCh3 command&#45;line interface." alt="" coords="157,5,319,32"/>
+<area shape="rect" id="node2" title=" " alt="" coords="5,80,52,107"/>
+<area shape="rect" id="node3" title=" " alt="" coords="235,229,305,256"/>
+<area shape="rect" id="node4" title=" " alt="" coords="127,80,167,107"/>
+<area shape="rect" id="node5" title=" " alt="" coords="177,155,232,181"/>
+<area shape="rect" id="node6" title=" " alt="" coords="243,80,300,107"/>
+<area shape="rect" id="node7" title=" " alt="" coords="325,80,405,107"/>
+<area shape="rect" id="node8" href="$plugin_8hpp.html" title="Plugin interface and registration macros for MaCh3." alt="" coords="593,155,723,181"/>
+<area shape="rect" id="node14" href="$DynamicPlugin_8hpp.html" title="Wrapper class for dynamically loaded plugins." alt="" coords="429,80,589,107"/>
+<area shape="rect" id="node9" title=" " alt="" coords="531,229,593,256"/>
+<area shape="rect" id="node10" title=" " alt="" coords="617,229,699,256"/>
+<area shape="rect" id="node11" href="$m3argparse_8hpp.html" title="MaCh3 wrapper for argparse library with additional functionality." alt="" coords="724,229,891,256"/>
+<area shape="rect" id="node12" title=" " alt="" coords="661,304,815,331"/>
+<area shape="rect" id="node13" title=" " alt="" coords="839,304,914,331"/>
+<area shape="rect" id="node15" title=" " alt="" coords="411,155,473,181"/>
+<area shape="rect" id="node16" title=" " alt="" coords="497,155,569,181"/>
+<area shape="rect" id="node17" title=" " alt="" coords="308,155,387,181"/>
+</map>
