@@ -27,7 +27,7 @@ _MaCh3_Safe_Include_End_ //}
 namespace M3{
 /// @class DiagMCMCPlotModule
 /// @brief KS: This script is used to analyse output form DiagMCMC.
-class DiagMCMCPlotModule: public IModuleBase{
+class DiagMCMCPlotModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~DiagMCMCPlotModule();

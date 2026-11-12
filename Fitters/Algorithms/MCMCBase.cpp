@@ -15,17 +15,7 @@ MCMCBase::MCMCBase(Manager *man) : FitterBase(man) {
         MACH3LOG_ERROR("MCMC chain length must be at least 10 steps, otherwise this will result in a floating point exception.");
         throw MaCh3Exception(__FILE__, __LINE__);
     }
-
-    AnnealTemp = GetFromManager<double>(fitMan->raw()["General"]["MCMC"]["AnnealTemp"], -999, __FILE__ , __LINE__);
-    if (AnnealTemp < 0)
-        anneal = false;
-    else
-    {
-        MACH3LOG_INFO("Enabling simulated annealing with T = {}", AnnealTemp);
-        anneal = true;
-    }
 }
-
 
 // *******************
 // Run the Markov chain with all the systematic objects added
@@ -173,7 +163,7 @@ void MCMCBase::PrintProgress(bool StepsPrint) {
 
 // *******************
 // Handles warnings for low acceptance rates
-void MCMCBase::CheckAcceptanceRates() {
+void MCMCBase::CheckAcceptanceRates() const {
 // *******************
     const auto StepEnd = stepStart + chainLength;
 
@@ -186,8 +176,7 @@ void MCMCBase::CheckAcceptanceRates() {
         MACH3LOG_CRITICAL("No steps were accepted in the MCMC chain after {} steps. Please check your  step sizes.", step - stepStart);
     }
 
-    double acc_rate = static_cast<double>(accCount) / static_cast<double>(step - stepStart);
-
+    const double acc_rate = static_cast<double>(accCount) / static_cast<double>(step - stepStart);
     if (acc_rate < 0.01) {
         MACH3LOG_WARN("Acceptance rate is very low: {:.4f}. This may indicate that the proposal distribution is not well-tuned. Consider reducing the step size.", acc_rate);
     } else if (acc_rate > 0.5) {
@@ -274,6 +263,9 @@ std::string MCMCBase::GetFancyName() const {
 
     for(unsigned int i = 0; i < systematics.size(); ++i){
         if(systematics[i]->GetDoAdaption()){
+            if(systematics[i]->GetAdaptiveHandler()->GetUseRobbinsMonro()){
+                OutName += "RobbinsMonro_";
+            }
             OutName += "Adaptive_";
             break;
         }
@@ -282,4 +274,3 @@ std::string MCMCBase::GetFancyName() const {
     OutName += originalName;
     return OutName;
 }
-

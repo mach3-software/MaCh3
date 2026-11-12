@@ -13,34 +13,34 @@ MaCh3ArgumentParser* ProcessMCMCModule::get_parser(){
   m_parser = std::make_unique<MaCh3ArgumentParser>("process", "1.0", argparse::default_arguments::help);
   m_parser->add_description("Main executable responsible for different types of MCMC processing like drawing posteriors, triangle plots etc.");
   m_parser->add_epilog("""\
-  ProcessMCMC The main application for analysing the ND280 chain.\n\
+  ProcessMCMC The main application for analysing the MaCh3 chain.\n\
   It prints posterior distributions after the burn-in cut and allows comparison of two or three different chains.\n\
   Several options can be configured directly in the app, such as selection, burn-in cut, and whether to plot xsec+flux or only flux.\n\
   \n\
   Additional functionality includes:\n\
-    Produce a covariance matrix with multithreading (RAM intensive due to caching)\n\
+    Produce a covariance matrix\n\
     Violin plots\n\
     Credible intervals and regions\n\
     Calculation of Bayes factors with significance based on the Jeffreys scale\n\
     Triangle plots\n\
     Study of covariance matrix stability\n""");
   m_parser->add_argument("--corr")
-    .help("plot correlation - Same as PlotCorr option in config.")
+    .help("Enable plotting correlations and 2D posterior")
     .flag();
   m_parser->add_argument("--MakeCredibleIntervals")
-    .help("Same as MakeCredibleIntervals option in config.")
+    .help("Produce Credible intervals (requires --corr)")
     .flag();
   m_parser->add_argument("--CalcBayesFactor")
-    .help("Same as CalcBayesFactor option in config.")
+    .help("Calculate Bayes Factor")
     .flag();
   m_parser->add_argument("--CalcSavageDickey")
-    .help("Same as CalcSavageDickey option in config.")
+    .help("Calculate Bayes Factor using Savage-Dickey")
     .flag();
   m_parser->add_argument("--CalcBipolarPlot")
-    .help("Same as CalcBipolarPlot option in config.")
+    .help("Calculate Bipolar plots")
     .flag();
   m_parser->add_argument("--CalcParameterEvolution")
-    .help("Same as CalcParameterEvolution option in config.")
+    .help("Produce Parameter Evolution .gif")
     .flag();
   m_parser->add_argument("config")
     .help("Config file.")
@@ -56,7 +56,6 @@ MaCh3ArgumentParser* ProcessMCMCModule::get_parser(){
     .required();
   return m_parser.get();
 }
-
 
 int ProcessMCMCModule::Run() {
   SetMaCh3LoggerFormat();
@@ -209,12 +208,9 @@ void ProcessMCMCModule::ProcessMCMC(const std::string& inputFile)
   if(PlotCorr)
   {
     Processor->SetSmoothing(GetFromManager<bool>(Settings["Smoothing"], true, __FILE__, __LINE__));
-    // Make the covariance matrix
-    //We have different treatment for multithread
-    Processor->CacheSteps();
     //KS: Since we cached let's make fancy violins :)
     if(GetFromManager<bool>(Settings["MakeViolin"], true, __FILE__, __LINE__)) Processor->MakeViolin();
-    Processor->MakeCovariance_MP();
+    Processor->MakeCovariance();
 
     Processor->DrawCovariance();
     if(GetFromManager<bool>(Settings["MakeCovarianceYAML"], true, __FILE__, __LINE__)) Processor->MakeCovarianceYAML(GetFromManager<std::string>(Settings["CovarianceYAMLOutName"], "UpdatedCorrelationMatrix.yaml", __FILE__, __LINE__), GetFromManager<std::string>(Settings["CovarianceYAMLMeansMethod"], "HPD", __FILE__, __LINE__));
@@ -302,7 +298,7 @@ void ProcessMCMCModule::MultipleProcessMCMC()
   std::map<std::string, std::pair<double, double>> ParamEdges;
   for(int i = 0; i < Processor[0]->GetNParams(); ++i) {
     // Get the histogram for the i-th parameter
-    TH1D* hist = Processor[0]->GetHpost(i);
+    const auto& hist = Processor[0]->GetHpost(i);
     if (!hist) {
       MACH3LOG_DEBUG("Histogram for parameter {} is null.", i);
       continue;

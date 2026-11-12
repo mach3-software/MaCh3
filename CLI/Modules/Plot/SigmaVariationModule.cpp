@@ -274,7 +274,7 @@ void SigmaVariationModule::MakeRatio(const std::vector<std::unique_ptr<TH1D>>& P
   size_t ratio_index = 0; // Track position in Ratio vector
   for (int i = 0; i < static_cast<int>(Poly.size()); ++i) {
     if (i == PriorKnot) continue; // Skip PriorKnot
-    Ratio[ratio_index] = M3::Clone(Poly[i].get());
+    Ratio[ratio_index] = M3::Clone(Poly[i]);
     Ratio[ratio_index]->Divide(Poly[PriorKnot].get());
     ratio_index++;
   }
@@ -308,12 +308,14 @@ void SigmaVariationModule::PlotRatio(const std::vector<std::unique_ptr<TH1D>>& P
 
   auto DialValues = GetDialValues(Poly);
   double max = 0;
+  std::vector<double> Integral(sigmaArray.size());
   for(int ik = 0; ik < static_cast<int>(sigmaArray.size()); ++ik)
   {
     Poly[ik]->SetLineWidth(2.);
     Poly[ik]->SetLineColor(Colours[ik]);
     Poly[ik]->SetLineStyle(Style[ik]);
     PlotMan->style().setTH1XRange(Poly[ik].get());
+    Integral[ik] = Poly[ik]->Integral(); // DL: Calculate the integral before scaling
     auto BinWidthScale = PlotMan->style().getBinWidthScale(Poly[ik]->GetXaxis()->GetTitle());
     Poly[ik]->GetYaxis()->SetTitle(fmt::format("Events/{:.0f}", BinWidthScale).c_str());
     M3::ScaleHistogram(Poly[ik].get(), BinWidthScale);
@@ -326,10 +328,6 @@ void SigmaVariationModule::PlotRatio(const std::vector<std::unique_ptr<TH1D>>& P
   {
     Poly[ik]->Draw("HIST SAME");
   }
-
-  std::vector<double> Integral(sigmaArray.size());
-  for(int ik = 0; ik < static_cast<int>(sigmaArray.size()); ++ik)
-    Integral[ik] = Poly[ik]->Integral();
 
   auto leg = MakeLegend(0.55, 0.55, 0.8, 0.88, 0.04);
   leg->SetTextSize(0.04);
@@ -466,7 +464,7 @@ void SigmaVariationModule::PlotRatio2D(const std::vector<std::unique_ptr<TH2>>& 
 
   for (int i = 0; i < static_cast<int>(Poly.size()); ++i) {
     if (i == PriorKnot) continue; // Skip PriorKnot
-    std::unique_ptr<TH2> Ratio = M3::Clone(Poly[i].get());
+    std::unique_ptr<TH2> Ratio = M3::Clone(Poly[i]);
     Ratio->Divide(Poly[PriorKnot].get());
     Ratio->SetTitle((Title + " " + std::to_string(static_cast<int>(sigmaArray[i])) + "sigma").c_str());
 

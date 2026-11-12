@@ -3,6 +3,8 @@
 ///
 /// This file contains the main function that initializes the MaCh3 program,
 /// registers core modules, loads dynamic plugins, and processes command-line arguments.
+///
+/// @author Alexander Richards
 
 #include "CLI/Modules/ProcessMCMCModule.hpp"
 #include "CLI/Modules/DiagModule.hpp"
@@ -11,9 +13,11 @@
 #include "CLI/Modules/SmearModule.hpp"
 #include "CLI/Modules/ReweightModule.hpp"
 #include "CLI/Modules/CombineModule.hpp"
+#include "CLI/Modules/ConfigModule.hpp"
 #include "CLI/Modules/Plot/PlotModule.hpp"
 #include "CLI/Modules/UmbrellaModule.hpp"
 #include "CLI/MaCh3Program.hpp"
+#include "CLI/ConfigData.hpp"
 
 /// @brief Main entry point for the MaCh3 application
 ///
@@ -23,8 +27,9 @@
 /// @param argc Number of command-line arguments
 /// @param argv Array of command-line argument strings
 /// @return Exit code (0 on success, non-zero on error)
-int main(int argc, char *argv[]) {
-    M3::MaCh3Program program("mach3");
+// Fix startup errors: the outer boundary also covers construction, registration and discovery.
+int main(int argc, char *argv[]) try {
+    M3::MaCh3Program program("mach3", M3::CLIConfig::Version);
 
     // Hidden completion option — accepts prefix + preceding words as context
     program.add_argument("--complete")
@@ -43,6 +48,7 @@ int main(int argc, char *argv[]) {
     M3::SmearModule smear;
     M3::ReweightModule reweight;
     M3::CombineModule combine;
+    M3::ConfigModule config;
     M3::PlotModule plot;
     M3::UmbrellaModule umbrella;
 
@@ -53,6 +59,7 @@ int main(int argc, char *argv[]) {
     program.add_core_module(smear);
     program.add_core_module(reweight);
     program.add_core_module(combine);
+    program.add_core_module(config);
     program.add_core_module(plot);
     program.add_core_module(umbrella);
     program.load_dynamic_plugins();
@@ -75,10 +82,10 @@ int main(int argc, char *argv[]) {
         program.parse_args(argc, argv);
     }
     catch (const std::exception& err) {
-
         std::cerr << err.what() << std::endl;
         std::cerr << program.get_subcommand_used();
-        MACH3LOG_ERROR(err.what());
+        // Fix error diagnostics: exception text is data, not a logger format string.
+        MACH3LOG_ERROR("{}", err.what());
         return 1;
     }
     catch(...){
@@ -86,23 +93,24 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    // no subcommand args
-    if (!program.get_subcommand_used()){
-        std::cerr << program.get_subcommand_used();
+    // Fix handling of no-argument commands: allow leaf defaults; bare groups still need a child.
+    const auto& selected_parser = program.get_subcommand_used();
+    if (!selected_parser && !selected_parser.subparsers().empty()){
+        std::cerr << selected_parser;
         return 2;
     }
 
 
     if (program.get<bool>("--install-completions")) {
-        program.install_completions();
-        return 0;
+        // Fix handling of completion installation: do not turn an installer failure into process success.
+        return program.install_completions();
     }
 
     try{
         return program.Run();
     }
     catch(const std::exception& err){
-        MACH3LOG_ERROR(err.what());
+        MACH3LOG_ERROR("{}", err.what());
         std::cerr << "An exception occurred during program execution: " << err.what() << std::endl;
         return 3;
     }
@@ -111,6 +119,14 @@ int main(int argc, char *argv[]) {
         std::cerr << "An unknown exception occurred during program execution." << std::endl;
         return 3;
     }
-
-    // return 0;
+}
+catch (const std::exception& err) {
+    MACH3LOG_ERROR("CLI initialisation failed: {}", err.what());
+    std::cerr << "CLI initialisation failed: " << err.what() << "\n";
+    return 1;
+}
+catch (...) {
+    MACH3LOG_ERROR("Unknown exception during CLI initialisation.");
+    std::cerr << "Unknown exception during CLI initialisation.\n";
+    return 1;
 }

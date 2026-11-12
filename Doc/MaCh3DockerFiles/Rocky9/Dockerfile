@@ -8,6 +8,7 @@ LABEL website="https://mach3-software.github.io/MaCh3/"
 LABEL compiler="GNU 11.4.1"
 LABEL root_version="v6.36.12"
 LABEL cuda_version="v12.6.2"
+LABEL python_version="v3.9.25"
 LABEL org.opencontainers.image.description="Official MaCh3 container"
 
 # Declare the build argument
@@ -27,8 +28,8 @@ ARG REPOSITORY_URL
 ENV REPOSITORY_URL=${REPOSITORY_URL:-https://github.com/mach3-software/MaCh3}
 
 RUN dnf install -y \
-    python3 \
-    python3-devel \
+    python3.9 \
+    python3.9-devel \
     python3-pip
     
 RUN mkdir -p ${MACH3_WORK_DIR}
@@ -47,13 +48,13 @@ RUN make ${INSTALL_OPTIONS} && make install
 # KS: Need to set them here, otherwise container using this container will not be able to find MaCh3
 ENV MaCh3_ROOT=${MACH3_INSTALL_DIR}
 ENV PATH=${MaCh3_ROOT}/bin:${PATH} \
-    LD_LIBRARY_PATH=${MaCh3_ROOT}/lib:${LD_LIBRARY_PATH}
+    LD_LIBRARY_PATH=${MaCh3_ROOT}/lib:${MaCh3_ROOT}/lib64:${LD_LIBRARY_PATH}
 ENV DEBUGINFOD_URLS=""
 # pip install pyMaCh3
 WORKDIR ${MACH3_WORK_DIR}
 
 #KS: If GPU is not being compiled this must mean ill configured cmake somewhere in MaCh3
-RUN if ! mach3-config --has-feature GPU; then \
+RUN if ! mach3 config --has-feature GPU; then \
         echo "ERROR: MaCh3 was built without GPU support." >&2; \
         exit 1; \
     fi

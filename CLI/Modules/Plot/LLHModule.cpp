@@ -8,18 +8,18 @@ LLHModule::~LLHModule() = default;
 
 MaCh3ArgumentParser* LLHModule::get_parser(){
   m_parser = std::make_unique<MaCh3ArgumentParser>("llhscan", "1.0", argparse::default_arguments::help);
-  m_parser->add_description("new version of the old PlotLLH binary.");
+  m_parser->add_description("Tool for plotting log-likelihood (LLH) scans.");
   m_parser->add_argument("-o", "--outputfile")
-  .help("Output file.")
+  .help("Output file. If omitted, use the plotting manager's default output name.")
   .metavar("OUTPUTFILE");
   m_parser->add_argument("-c", "--config")
-  .help("Config file.")
+  .help("Config file. If omitted, use the plotting manager's default configuration.")
   .metavar("CONFIG");
   m_parser->add_argument("-l", "--labels")
-  .help("string of labels for each file in the format Label1;Label2;... to be parsed by parseFileLabels(), number of labels should match exactly the number of files.")
+  .help("Labels in the format Label1;Label2;...; provide one per input file. If omitted, use the input file names.")
   .metavar("LABELS");
   m_parser->add_argument("-d", "--drawopts")
-  .help("Draw options for the plots.")
+  .help("Extra draw options for the plots. If omitted, use no extra draw options.")
   .metavar("DRAWOPTS");
   m_parser->add_argument("-s", "--split")
   .help("where possible, will try to split plots made by sample.")
@@ -31,43 +31,11 @@ MaCh3ArgumentParser* LLHModule::get_parser(){
   .help("where possible, draw a grid on the produced plots for improved readability.")
   .flag();
   m_parser->add_argument("inputfiles")
-  .help("LLHMap outputs root files to process")
+  .help("Input ROOT files to process.")
   .metavar("INPUTFILES")
   .nargs(argparse::nargs_pattern::at_least_one)
   .required();
   return m_parser.get();
-}
-
-std::vector<std::string> LLHModule::rebuildCommandLine() {
-  std::vector<std::string> arguments{"PlotLLH"};
-  if (m_parser->get<bool>("split")) {
-    arguments.push_back("-s");
-  }
-  if (m_parser->get<bool>("ratio")) {
-    arguments.push_back("-r");
-  }
-  if (m_parser->get<bool>("grid")) {
-    arguments.push_back("-g");
-  }
-  if (const auto drawOptions = m_parser->present<std::string>("drawopts")) {
-    arguments.push_back("-d");
-    arguments.push_back(*drawOptions);
-  }
-  if (const auto outputFile = m_parser->present<std::string>("outputfile")) {
-    arguments.push_back("-o");
-    arguments.push_back(*outputFile);
-  }
-  if (const auto config = m_parser->present<std::string>("config")) {
-    arguments.push_back("-c");
-    arguments.push_back(*config);
-  }
-  if (const auto labels = m_parser->present<std::string>("labels")) {
-    arguments.push_back("-l");
-    arguments.push_back(*labels);
-  }
-  const auto inputFiles = m_parser->get<std::vector<std::string>>("inputfiles");
-  arguments.insert(arguments.end(), inputFiles.begin(), inputFiles.end());
-  return arguments;
 }
 
 void LLHModule::validateCommandLine() {
@@ -93,8 +61,18 @@ int LLHModule::Run() {
 
 
   PlotMan = new Plotting::PlottingManager();
-  auto arguments = rebuildCommandLine();
-  PlotMan->parseInputsVec(arguments);
+  Plotting::PlottingManager::Options options;
+  options.fileNames = m_parser->get<std::vector<std::string>>("inputfiles");
+  if (const auto labels = m_parser->present<std::string>("labels")) {
+    PlotMan->parseFileLabels(*labels, options.fileLabels);
+  }
+  options.splitBySample = m_parser->get<bool>("split");
+  options.plotRatios = m_parser->get<bool>("ratio");
+  options.drawGrid = m_parser->get<bool>("grid");
+  options.extraDrawOptions = m_parser->present<std::string>("drawopts").value_or("");
+  options.configFileName = m_parser->present<std::string>("config");
+  options.outputFileName = m_parser->present<std::string>("outputfile");
+  PlotMan->initialise(options);
   PlotMan->setExec("PlotLLH");
 
   if(PlotMan->getPlotRatios() && PlotMan->input().getNInputFiles() == 1){

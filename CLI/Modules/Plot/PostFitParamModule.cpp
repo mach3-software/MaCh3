@@ -6,7 +6,7 @@ PostFitParamModule::~PostFitParamModule() = default;
 
 MaCh3ArgumentParser* PostFitParamModule::get_parser(){
   m_parser = std::make_unique<MaCh3ArgumentParser>("postfitparam", "1.0", argparse::default_arguments::help);
-  m_parser->add_description("new version of the old GetPlotPostFitParam binary.");
+  m_parser->add_description("Plots and overlays posterior distributions from MCMC processing tool.");
   m_parser->add_argument("-o", "--outputfile")
   .help("Output file. If omitted, use the plotting manager's default output name.")
   .metavar("OUTPUTFILE");
@@ -29,43 +29,11 @@ MaCh3ArgumentParser* PostFitParamModule::get_parser(){
   .help("where possible, draw a grid on the produced plots for improved readability.")
   .flag();
   m_parser->add_argument("inputfiles")
-  .help("LLHMap outputs root files to process")
+  .help("Input ROOT files to process.")
   .metavar("INPUTFILES")
   .nargs(argparse::nargs_pattern::at_least_one)
   .required();
   return m_parser.get();
-}
-
-std::vector<std::string> PostFitParamModule::rebuildCommandLine() {
-  std::vector<std::string> arguments{"PlotLLH"};
-  if (m_parser->get<bool>("split")) {
-    arguments.push_back("-s");
-  }
-  if (m_parser->get<bool>("ratio")) {
-    arguments.push_back("-r");
-  }
-  if (m_parser->get<bool>("grid")) {
-    arguments.push_back("-g");
-  }
-  if (const auto drawOptions = m_parser->present<std::string>("drawopts")) {
-    arguments.push_back("-d");
-    arguments.push_back(*drawOptions);
-  }
-  if (const auto outputFile = m_parser->present<std::string>("outputfile")) {
-    arguments.push_back("-o");
-    arguments.push_back(*outputFile);
-  }
-  if (const auto config = m_parser->present<std::string>("config")) {
-    arguments.push_back("-c");
-    arguments.push_back(*config);
-  }
-  if (const auto labels = m_parser->present<std::string>("labels")) {
-    arguments.push_back("-l");
-    arguments.push_back(*labels);
-  }
-  const auto inputFiles = m_parser->get<std::vector<std::string>>("inputfiles");
-  arguments.insert(arguments.end(), inputFiles.begin(), inputFiles.end());
-  return arguments;
 }
 
 void PostFitParamModule::validateCommandLine() {
@@ -90,7 +58,18 @@ int PostFitParamModule::Run()
   validateCommandLine();
 
   PlotMan = new Plotting::PlottingManager();
-  PlotMan->parseInputsVec(rebuildCommandLine());
+  Plotting::PlottingManager::Options options;
+  options.fileNames = m_parser->get<std::vector<std::string>>("inputfiles");
+  if (const auto labels = m_parser->present<std::string>("labels")) {
+    PlotMan->parseFileLabels(*labels, options.fileLabels);
+  }
+  options.splitBySample = m_parser->get<bool>("split");
+  options.plotRatios = m_parser->get<bool>("ratio");
+  options.drawGrid = m_parser->get<bool>("grid");
+  options.extraDrawOptions = m_parser->present<std::string>("drawopts").value_or("");
+  options.configFileName = m_parser->present<std::string>("config");
+  options.outputFileName = m_parser->present<std::string>("outputfile");
+  PlotMan->initialise(options);
   #ifdef MACH3_DEBUG
   PlotMan->input().getFile(0).file->ls();
   #endif
@@ -208,8 +187,8 @@ bool PostFitParamModule::ReadSettings(const std::shared_ptr<TFile>& File1)
   Settings->SetBranchAddress("NDParameters", &NDParameters);
   Settings->SetBranchAddress("NDParametersStartingPos", &NDParametersStartingPos);
 
-  std::vector<int> *NDSamples_Bins = 0;
-  std::vector<std::string> *NDSamples_Names = 0;
+  std::vector<int> *NDSamples_Bins = nullptr;
+  std::vector<std::string> *NDSamples_Names = nullptr;
   Settings->SetBranchAddress("NDSamplesNames", &NDSamples_Names);
   Settings->SetBranchAddress("NDSamplesBins", &NDSamples_Bins);
 

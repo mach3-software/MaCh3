@@ -87,7 +87,6 @@ private:
 
   // helper to basically just read fancy names from config  
   std::string prettifyName(const std::string &origName, const std::string &nameType) const;
-
 };
 } // namespace Plotting
 } // namespace M3

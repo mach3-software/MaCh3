@@ -227,6 +227,8 @@ void FitterBase::SanitiseInputs() {
   for (size_t i = 0; i < samples.size(); ++i) {
     samples[i]->CleanMemoryBeforeFit();
   }
+  // KS: Attempt to recover memory
+  M3::TrimMemory();
 }
 
 // *******************
@@ -905,7 +907,6 @@ void FitterBase::RunLLHScan() {
 //LLH scan is good first estimate of step scale
 void FitterBase::GetStepScaleBasedOnLLHScan(const std::string& outputFileName) {
 // *************************
-
   TFile* outputFileLLH = nullptr;
   bool ownsfile = false;
   
@@ -937,123 +938,122 @@ void FitterBase::GetStepScaleBasedOnLLHScan(const std::string& outputFileName) {
     LLHScans = outputFileLLH->Get<TDirectory>(LLH_type.c_str());
   
   if(!LLHScans || LLHScans->IsZombie() || LLHScans == nullptr)
-    {
-      MACH3LOG_WARN("Couldn't find LLH directory, it looks like LLH scan wasn't run, will do this now");
-      RunLLHScan();
-      outputFileLLH = outputFile;
-      LLHScans = outputFileLLH->Get<TDirectory>(LLH_type.c_str());
-    }
+  {
+    MACH3LOG_WARN("Couldn't find LLH directory, it looks like LLH scan wasn't run, will do this now");
+    RunLLHScan();
+    outputFileLLH = outputFile;
+    LLHScans = outputFileLLH->Get<TDirectory>(LLH_type.c_str());
+  }
     
   for (ParameterHandlerBase *cov : systematics)
+  {
+    MACH3LOG_INFO("Step scale before optimisation");
+    cov->PrintIndivStepScale();
+    const int npars = cov->GetNumParams();
+
+    // Vector of parameter names correlated to given parameter, from correlation matrix
+    std::vector<std::vector<std::string>> CorrParams(npars);
+    std::vector<double> StepScale(npars);
+    TMatrixDSym *cov_matrix = cov->GetCovMatrix();
+
+    for (int i = 0; i < npars; ++i)
     {
-      MACH3LOG_INFO("Step scale before optimisation");
-      cov->PrintIndivStepScale();
-      const int npars = cov->GetNumParams();
-	
-      // Vector of parameter names correlated to given parameter, from correlation matrix
-      std::vector<std::vector<std::string>> CorrParams(npars);
-      std::vector<double> StepScale(npars);
-      TMatrixDSym *cov_matrix = cov->GetCovMatrix();
-      
-      for (int i = 0; i < npars; ++i)
-	{
-	  std::string name = cov->GetParFancyName(i);
+      std::string name = cov->GetParFancyName(i);
 
-	  //Make vector of parameters which are correlated to given parameter
-	  std::map<std::string, double> parCorr;
-	  for (int j = 0; j < npars; ++j) {
-	    double correlation = (*cov_matrix)(i, j) / std::sqrt((*cov_matrix)(i, i) * (*cov_matrix)(j, j));
-	    std::string par_corr_name = cov->GetParFancyName(j);
-	    parCorr[par_corr_name] = correlation;
-	  }
-	  
-	  for (const auto& corrMap : parCorr){
-	    std::string corr_var_name = corrMap.first;
-	    if (!ParamVector.empty()){
-	      if (std::find(ParamVector.begin(), ParamVector.end(), name) == ParamVector.end()) {
-		// Only create vector if parameter is in chosen list from config file
-		continue;
-	      }
-	      if (std::find(ParamVector.begin(), ParamVector.end(), corr_var_name) == ParamVector.end()) {
-		// Only consider correlation of parameters in chosen list 
-		continue;
-	      }
-
-	    }
-	    double corr = corrMap.second;
-	    int index = cov->GetParIndex(corr_var_name);
-	    if(index == i) continue;
-	    // Cut on what is consider a correlated parameter
-	    // Also only allow same groups correlations
-	    std::string parameter_group_i = "";
-	    std::string parameter_group_index = "";
-	    //If type isnt specified, allow parameters of different groups to be correlated
-	    if (auto *param_handler= dynamic_cast<ParameterHandlerGeneric *>(cov)) {
-	      parameter_group_i = param_handler->GetParamGroup(i);
-	      parameter_group_index = param_handler->GetParamGroup(index);
-	    }
-	    if(std::abs(corr) > 0.3 && parameter_group_i == parameter_group_index) 
-	      CorrParams[i].push_back(corr_var_name);
-	  }
-	  StepScale[i] = cov->GetIndivStepScale(i);
-     
-	  if (!ParamVector.empty()){
-	    if (std::find(ParamVector.begin(), ParamVector.end(), name) == ParamVector.end()) {
-	      // 'name' is not in the vector, skip this iteration
-	      continue;
-	    }
-	  }
-
-	  TH1D* LLHScan = nullptr;
-	  if(LLH_type == "Total_LLH")
-	    LLHScan = LLHScans->Get<TH1D>((name+"_full").c_str());
-	  else
-	    LLHScan = LLHScans->Get<TH1D>((name+"_sam").c_str());
-      
-	  if(LLHScan == nullptr)
-	    {
-	      MACH3LOG_WARN("Couldn't find LLH scan, for {}, skipping", name);
-	      continue;
-	    }
-	  const double LLH_val = std::max(LLHScan->GetBinContent(1), LLHScan->GetBinContent(LLHScan->GetNbinsX()));
-	  //If there is no sensitivity leave it
-	  if(LLH_val < 0.001) continue;
-
-	  // EM: assuming that the likelihood is gaussian, approximate sigma value is given by variation/sqrt(-2LLH)
-	  // can evaluate this at any point, simple to evaluate it in the first bin of the LLH scan
-	  // KS: We assume variation is 1 sigma, each dial has different scale so it becomes faff...
-	  const double Var = 1.;
-	  const double approxSigma = std::abs(Var)/std::sqrt(LLH_val);
-	  const double GlobalScale = cov->GetGlobalStepScale();
-	  // Based on Ewan comment I just took the 1sigma width from the LLH, assuming it was Gaussian, but then had to also scale by 2.38/sqrt(N_params)
-	  const double TargetStep = approxSigma * 2.38 / std::sqrt(npars);
-	  // KS: Need to divide by currently used gloalStepScale
-	  const double NewStepScale = TargetStep / GlobalScale;
-
-	  StepScale[i] = NewStepScale;
-	  MACH3LOG_DEBUG("Sigma: {}", approxSigma);
-	  MACH3LOG_DEBUG("Target Step Size (before accounting for global step size): {}", TargetStep);
-	  MACH3LOG_DEBUG("Optimal Step Size: {}", NewStepScale);
-	}
-      std::vector<double> StepScaleCorr = StepScale;
-      for (int p = 0; p < npars; p++){
-	//Adjust parameter step scale if correlated parameters exist
-	if(CorrParams[p].size() != 0){
-	  double avg_step_scale = StepScale[p];
-	  for(const auto& corrName : CorrParams[p]) {
-	    int index = cov->GetParIndex(corrName);
-	    avg_step_scale += StepScale[index];
-	  }
-	  //Determine average step scale for correlated parameters
-	  avg_step_scale /= static_cast<double>(CorrParams[p].size()) + 1.0;
-	  StepScaleCorr[p] = avg_step_scale;
-	  MACH3LOG_INFO("Changed step scale of parameter {} from {} to {}",cov->GetParFancyName(p),StepScale[p],StepScaleCorr[p]);
-	}
+      //Make vector of parameters which are correlated to given parameter
+      std::map<std::string, double> parCorr;
+      for (int j = 0; j < npars; ++j) {
+        double correlation = (*cov_matrix)(i, j) / std::sqrt((*cov_matrix)(i, i) * (*cov_matrix)(j, j));
+        std::string par_corr_name = cov->GetParFancyName(j);
+        parCorr[par_corr_name] = correlation;
       }
-      MACH3LOG_INFO("Step scale after optimisation");
-      cov->SetIndivStepScale(StepScaleCorr);
-      cov->SaveUpdatedMatrixConfig();
+
+      for (const auto& corrMap : parCorr){
+        std::string corr_var_name = corrMap.first;
+        if (!ParamVector.empty()){
+          if (std::find(ParamVector.begin(), ParamVector.end(), name) == ParamVector.end()) {
+            // Only create vector if parameter is in chosen list from config file
+            continue;
+          }
+          if (std::find(ParamVector.begin(), ParamVector.end(), corr_var_name) == ParamVector.end()) {
+            // Only consider correlation of parameters in chosen list
+            continue;
+          }
+        }
+        double corr = corrMap.second;
+        int index = cov->GetParIndex(corr_var_name);
+        if(index == i) continue;
+        // Cut on what is consider a correlated parameter
+        // Also only allow same groups correlations
+        std::string parameter_group_i = "";
+        std::string parameter_group_index = "";
+        //If type isnt specified, allow parameters of different groups to be correlated
+        if (auto *param_handler= dynamic_cast<ParameterHandlerGeneric *>(cov)) {
+          parameter_group_i = param_handler->GetParamGroup(i);
+          parameter_group_index = param_handler->GetParamGroup(index);
+        }
+        if(std::abs(corr) > 0.3 && parameter_group_i == parameter_group_index)
+          CorrParams[i].push_back(corr_var_name);
+      }
+      StepScale[i] = cov->GetIndivStepScale(i);
+
+      if (!ParamVector.empty()){
+        if (std::find(ParamVector.begin(), ParamVector.end(), name) == ParamVector.end()) {
+          // 'name' is not in the vector, skip this iteration
+          continue;
+        }
+      }
+
+      TH1D* LLHScan = nullptr;
+      if(LLH_type == "Total_LLH")
+        LLHScan = LLHScans->Get<TH1D>((name+"_full").c_str());
+      else
+        LLHScan = LLHScans->Get<TH1D>((name+"_sam").c_str());
+
+      if(LLHScan == nullptr)
+      {
+        MACH3LOG_WARN("Couldn't find LLH scan, for {}, skipping", name);
+        continue;
+      }
+      const double LLH_val = std::max(LLHScan->GetBinContent(1), LLHScan->GetBinContent(LLHScan->GetNbinsX()));
+      //If there is no sensitivity leave it
+      if(LLH_val < 0.001) continue;
+
+      // EM: assuming that the likelihood is gaussian, approximate sigma value is given by variation/sqrt(-2LLH)
+      // can evaluate this at any point, simple to evaluate it in the first bin of the LLH scan
+      // KS: We assume variation is 1 sigma, each dial has different scale so it becomes faff...
+      const double Var = 1.;
+      const double approxSigma = std::abs(Var)/std::sqrt(LLH_val);
+      const double GlobalScale = cov->GetGlobalStepScale();
+      // Based on Ewan comment I just took the 1sigma width from the LLH, assuming it was Gaussian, but then had to also scale by 2.38/sqrt(N_params)
+      const double TargetStep = approxSigma * 2.38 / std::sqrt(npars);
+      // KS: Need to divide by currently used gloalStepScale
+      const double NewStepScale = TargetStep / GlobalScale;
+
+      StepScale[i] = NewStepScale;
+      MACH3LOG_DEBUG("Sigma: {}", approxSigma);
+      MACH3LOG_DEBUG("Target Step Size (before accounting for global step size): {}", TargetStep);
+      MACH3LOG_DEBUG("Optimal Step Size: {}", NewStepScale);
     }
+    std::vector<double> StepScaleCorr = StepScale;
+    for (int p = 0; p < npars; p++){
+      //Adjust parameter step scale if correlated parameters exist
+      if(CorrParams[p].size() != 0){
+        double avg_step_scale = StepScale[p];
+        for(const auto& corrName : CorrParams[p]) {
+          int index = cov->GetParIndex(corrName);
+          avg_step_scale += StepScale[index];
+        }
+        //Determine average step scale for correlated parameters
+        avg_step_scale /= static_cast<double>(CorrParams[p].size()) + 1.0;
+        StepScaleCorr[p] = avg_step_scale;
+        MACH3LOG_INFO("Changed step scale of parameter {} from {} to {}",cov->GetParFancyName(p),StepScale[p],StepScaleCorr[p]);
+      }
+    }
+    MACH3LOG_INFO("Step scale after optimisation");
+    cov->SetIndivStepScale(StepScaleCorr);
+    cov->SaveUpdatedMatrixConfig();
+  }
   if(ownsfile && outputFileLLH != nullptr) delete outputFileLLH;
 }
 // *************************
@@ -1481,7 +1481,7 @@ void WriteHistogramsByMode(SampleHandlerInterface *sample,
                            const bool by_channel,
                            const std::vector<TDirectory*>& SampleDir) {
 // *************************
-  MaCh3Modes *modes = sample->GetMaCh3Modes();
+  const MaCh3Modes *modes = sample->GetMaCh3Modes();
   for (int iSample = 0; iSample < sample->GetNSamples(); ++iSample) {
     SampleDir[iSample]->cd();
     const std::string sampleName = sample->GetSampleTitle(iSample);
@@ -1492,14 +1492,14 @@ void WriteHistogramsByMode(SampleHandlerInterface *sample,
       // Probably a better way of handling this logic
       if (by_mode) {
         for (int iMode = 0; iMode < modes->GetNModes(); ++iMode) {
-          auto modeHist = sample->Get1DVarHistByModeAndChannel(iSample, ProjectionName, iMode);
+          auto modeHist = sample->Get1DVarHistByValues(iSample, ProjectionName, {"Mode"}, {iMode});
           WriteHistograms(modeHist.get(), sampleName + "_" + modes->GetMaCh3ModeName(iMode) + ProjectionSuffix + suffix);
         }
       }
 
       if (by_channel) {
         for (int iChan = 0; iChan < sample->GetNOscChannels(iSample); ++iChan) {
-          auto chanHist = sample->Get1DVarHistByModeAndChannel(iSample, ProjectionName, -1, iChan); // -1 skips over mode plotting
+          auto chanHist = sample->Get1DVarHistByValues(iSample, ProjectionName, {"OscillationChannel"}, {iChan});
           WriteHistograms(chanHist.get(), sampleName + "_" + sample->GetFlavourName(iSample, iChan) + ProjectionSuffix + suffix);
         }
       }
@@ -1507,7 +1507,7 @@ void WriteHistogramsByMode(SampleHandlerInterface *sample,
       if (by_mode && by_channel) {
         for (int iMode = 0; iMode < modes->GetNModes(); ++iMode) {
           for (int iChan = 0; iChan < sample->GetNOscChannels(iSample); ++iChan) {
-            auto hist = sample->Get1DVarHistByModeAndChannel(iSample, ProjectionName, iMode, iChan);
+            auto hist = sample->Get1DVarHistByValues(iSample, ProjectionName, {"Mode", "OscillationChannel"}, {iMode, iChan});
             WriteHistograms(hist.get(), sampleName + "_" + modes->GetMaCh3ModeName(iMode) + "_" + sample->GetFlavourName(iSample, iChan) + ProjectionSuffix + suffix);
           }
         }

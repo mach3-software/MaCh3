@@ -7,7 +7,7 @@
 namespace M3{
 /// @class SmearModule
 /// @brief Allows you to smear contour. For example after performing sets of study one finds out that used sets of uncertainty doesn't fully cover analysis need. Then one can smear additionally contour.
-class SmearModule: public IModuleBase{
+class SmearModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~SmearModule();

@@ -104,7 +104,9 @@ void ParameterHandlerBase::InitFromFile(const std::string& name, const std::stri
 }
 
 // ********************************************
-void ParameterHandlerBase::EnableSpecialProposal(const YAML::Node& param, const int Index){
+void ParameterHandlerBase::EnableSpecialProposal(const YAML::Node& param,
+                                                 const int Index,
+                                                 std::vector<PendingFunctionalFlipProposal>& PendingFunctionalFlipParameters){
 // ********************************************
   doSpecialStepProposal = true;
 
@@ -193,7 +195,7 @@ void ParameterHandlerBase::EnableSpecialProposal(const YAML::Node& param, const 
 
   if (FunctionalFlipEnabled) {
     FlipGroups[flip_group];
-    QueueFunctionalFlip(functional_flip, Index, flip_group); // leave the resolution of the functional flips until after all the params have been loaded in
+    QueueFunctionalFlip(PendingFunctionalFlipParameters, functional_flip, Index, flip_group); // leave the resolution of the functional flips until after all the params have been loaded in
 
     MACH3LOG_INFO("Enabling Functional Flipping for parameter {} in group {} with config {}",
                   GetParFancyName(Index),
@@ -226,7 +228,8 @@ void ParameterHandlerBase::EnableSpecialProposal(const YAML::Node& param, const 
 }
 
 // ********************************************
-void ParameterHandlerBase::QueueFunctionalFlip(const YAML::Node& param, const int index, const std::string& group_name) {
+void ParameterHandlerBase::QueueFunctionalFlip(std::vector<PendingFunctionalFlipProposal>& PendingFunctionalFlipParameters,
+                                               const YAML::Node& param, const int index, const std::string& group_name) {
 // ********************************************
   PendingFunctionalFlipProposal pending_flip;
   pending_flip.target_index = index;
@@ -236,7 +239,7 @@ void ParameterHandlerBase::QueueFunctionalFlip(const YAML::Node& param, const in
 }
 
 // ********************************************
-void ParameterHandlerBase::ResolveFunctionalFlips() {
+void ParameterHandlerBase::ResolveFunctionalFlips(std::vector<PendingFunctionalFlipProposal>& PendingFunctionalFlipParameters) {
 // ********************************************
   for (const auto& pending_flip : PendingFunctionalFlipParameters) {
     AddFunctionalFlip(pending_flip.config, pending_flip.target_index, pending_flip.group_name);
@@ -263,7 +266,7 @@ void ParameterHandlerBase::AddFunctionalFlip(const YAML::Node& param, const int 
 
   FunctionalFlipProposal flip;
   flip.target_index = index;
-  flip.formula = Get<std::string>(formula, __FILE__, __LINE__);
+  auto formula_name = Get<std::string>(formula, __FILE__, __LINE__);
   flip.argument_names = Get<std::vector<std::string>>(parameters, __FILE__, __LINE__);
 
   for (const auto& name : flip.argument_names) {
@@ -280,11 +283,11 @@ void ParameterHandlerBase::AddFunctionalFlip(const YAML::Node& param, const int 
                                             matrixName,
                                             group_name,
                                             FlipGroups[group_name].FunctionalFlipParameters.size());
-  flip.evaluator = std::make_unique<TF1>(flip_name.c_str(), flip.formula.c_str(), 0.0, 1.0);
+  flip.evaluator = std::make_unique<TF1>(flip_name.c_str(), formula_name.c_str(), 0.0, 1.0);
 
   if (!flip.evaluator || flip.evaluator->IsZombie()) {
     MACH3LOG_ERROR("Failed to parse FunctionalFlip formula for parameter {}: {}",
-                   GetParFancyName(index), flip.formula);
+                   GetParFancyName(index), formula_name);
     throw MaCh3Exception(__FILE__, __LINE__);
   }
 
@@ -296,7 +299,7 @@ void ParameterHandlerBase::AddFunctionalFlip(const YAML::Node& param, const int 
   }
 
   MACH3LOG_INFO("Enabling FunctionalFlip for parameter {} with formula '{}'",
-                GetParFancyName(index), flip.formula);
+                GetParFancyName(index), formula_name);
   FlipGroups[group_name].FunctionalFlipParameters.push_back(std::move(flip));
 }
 
@@ -342,24 +345,14 @@ void ParameterHandlerBase::ReserveMemory(const int SizeVec) {
   _fFlatPrior       = std::vector<bool>(SizeVec, false);
   _fIndivStepScale  = std::vector<double>(SizeVec, 1.0);
 
-  corr_throw = new double[SizeVec];
+  corr_throw = new double[SizeVec]();
   // set random parameter vector (for correlated steps)
-  randParams = new double[SizeVec];
-
-  // Set the defaults to true
-  for(int i = 0; i < SizeVec; i++) {
-    corr_throw[i] = 0.0;
-    randParams[i] = 0.0;
-  }
+  randParams = new double[SizeVec]();
 
   InvertCovMatrix.resize(SizeVec, std::vector<double>(SizeVec, 0.0));
   throwMatrixCholDecomp = new double*[SizeVec]();
-  // Set the defaults to true
   for(int i = 0; i < SizeVec; i++) {
     throwMatrixCholDecomp[i] = new double[SizeVec]();
-    for (int j = 0; j < SizeVec; j++) {
-      throwMatrixCholDecomp[i][j] = 0.;
-    }
   }
 
   _fGlobalStepScale = 1.0;
@@ -379,14 +372,6 @@ void ParameterHandlerBase::SetPar(const int i , const double val) {
 
   // Transfer the parameter values to the PCA basis
   if (pca) PCAObj->TransferToPCA();
-}
-
-// ********************************************
-std::vector<double> ParameterHandlerBase::GetProposed() const {
-// ********************************************
-  std::vector<double> props(_fNumPar);
-  for (int i = 0; i < _fNumPar; ++i) props[i] = _fPropVal[i];
-  return props;
 }
 
 // *************************************
@@ -556,7 +541,7 @@ void ParameterHandlerBase::Randomize() _noexcept_ {
     #endif
     for (int i = 0; i < _fNumPar; ++i) {
       // If parameter isn't fixed
-      if (!IsParameterFixed(i) > 0.0) {
+      if (!IsParameterFixed(i)) {
         randParams[i] = M3::rand::Gaus(0, 1);
         // If parameter IS fixed
       } else {
@@ -1123,8 +1108,7 @@ void ParameterHandlerBase::SetSubThrowMatrix(int first_index, int last_index,
     throw MaCh3Exception(__FILE__, __LINE__);
   }
 
-  TMatrixDSym *current_ThrowMatrix =
-      static_cast<TMatrixDSym *>(throwMatrix->Clone());
+  TMatrixDSym *current_ThrowMatrix = static_cast<TMatrixDSym *>(throwMatrix->Clone());
   for (int i = first_index; i <= last_index; ++i) {
     for (int j = first_index; j <= last_index; ++j) {
       current_ThrowMatrix->operator()(i, j) =
@@ -1137,7 +1121,7 @@ void ParameterHandlerBase::SetSubThrowMatrix(int first_index, int last_index,
 }
 
 // ********************************************
-void ParameterHandlerBase::UpdateThrowMatrix(TMatrixDSym *cov) {
+void ParameterHandlerBase::UpdateThrowMatrix(const TMatrixDSym *cov) {
 // ********************************************
   delete throwMatrix;
   throwMatrix = nullptr;
@@ -1162,7 +1146,7 @@ void ParameterHandlerBase::SanitizeAdaption() const {
   // HH: Loop over correlations to check if any skipped parameter is correlated with adapted one
   // We don't want to change one parameter while keeping the other fixed as this would
   // lead to weird penalty terms in the prior after adapting
-  double max_correlation = 0.01; // Define a threshold for significant correlation above which we throw an error
+  constexpr double max_correlation = 0.01; // Define a threshold for significant correlation above which we throw an error
   for (int i = 0; i < _fNumPar; ++i) {
     for (int j = 0; j <= i; ++j) {
       // The symmetry should have been checked during the Init phase
@@ -1289,7 +1273,8 @@ void ParameterHandlerBase::UpdateAdaptiveCovariance() {
   }
 
   if(AdaptiveHandler->ShouldUpdateMatrixAdapt()) {
-    TMatrixDSym* update_matrix = static_cast<TMatrixDSym*>(AdaptiveHandler->GetAdaptiveCovariance()->Clone());
+    // KS: Do not clone it is const
+    const TMatrixDSym* update_matrix = AdaptiveHandler->GetAdaptiveCovariance();
     UpdateThrowMatrix(update_matrix); //Now we update and continue!
     //Also Save the adaptive to file
     AdaptiveHandler->SaveAdaptiveToFile(AdaptiveHandler->GetOutFileName(), GetName());

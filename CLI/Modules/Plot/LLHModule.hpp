@@ -20,7 +20,7 @@ namespace M3{
 ///
 /// This module provides functionality to create and manage plots for log-likelihood
 /// scans, including split-sample comparisons and ratio plots.
-class LLHModule: public IModuleBase{
+class LLHModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~LLHModule();
@@ -34,10 +34,6 @@ class LLHModule: public IModuleBase{
   int Run() override;
 
  private:
-  /// @brief Rebuild the arguments used to invoke the PlotLLH module
-  /// @return The reconstructed command-line arguments
-  std::vector<std::string> rebuildCommandLine();
-
   void validateCommandLine();
 
   void SetTPads(TPad*& LLHPad, TPad*& ratioPad);

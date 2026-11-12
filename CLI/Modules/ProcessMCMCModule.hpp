@@ -24,7 +24,7 @@ namespace M3{
 /// - Performing Savage-Dickey tests
 /// - Calculating parameter evolution
 /// - Comparing multiple MCMC chains
-class ProcessMCMCModule: public IModuleBase{
+class ProcessMCMCModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~ProcessMCMCModule();

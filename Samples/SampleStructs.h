@@ -628,7 +628,7 @@ struct SampleBinningInfo {
   /// @param TotBins Number of bins in the dimension.
   void InitialiseLookUpSingleDimension(std::vector<BinShiftLookup>& Bin_Lookup, const std::vector<double>& Bin_Edges, const int TotBins) {
     Bin_Lookup.resize(TotBins);
-    //Set rw_pdf_bin and upper_binedge and lower_binedge for each skmc_base
+    //Set upper_binedge and lower_binedge for each bin, this way we can do faster bin finding
     for(int bin_i = 0; bin_i < TotBins; bin_i++){
       double low_lower_edge = M3::_DEFAULT_RETURN_VAL_;
       double low_edge = Bin_Edges[bin_i];
@@ -641,10 +641,8 @@ struct SampleBinningInfo {
         low_lower_edge = Bin_Edges[bin_i-1];
       }
 
-      if (bin_i + 2 < TotBins) {
+      if (bin_i + 1 < TotBins) {
         upper_upper_edge = Bin_Edges[bin_i + 2];
-      } else if (bin_i + 1 < TotBins) {
-        upper_upper_edge = Bin_Edges[bin_i + 1];
       }
 
       Bin_Lookup[bin_i].lower_binedge = low_edge;
@@ -725,6 +723,15 @@ inline int GetLocalBinFromGlobalBin(const std::vector<SampleBinningInfo>& Binnin
 
   return M3::_BAD_INT_;
 }
+
+/// @brief Label and plotting style for one category when splitting a
+/// histogram by selection, e.g. by interaction mode or oscillation channel
+struct SplitCategory {
+  /// Human-readable label shown in the legend. Empty until set.
+  std::string label;
+  /// Fill/line colour used when drawing this category.
+  Color_t colour = M3::_BAD_INT_;
+};
 
 // ***************************
 // A handy namespace for variables extraction

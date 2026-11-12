@@ -58,7 +58,7 @@ namespace M3{
 ///
 /// This module provides diagnostics such as convergence tests, autocorrelation
 /// analysis, and batch means calculations to assess the quality of MCMC samples.
-class PostFitParamModule: public IModuleBase{
+class PostFitParamModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~PostFitParamModule();
@@ -71,7 +71,6 @@ class PostFitParamModule: public IModuleBase{
   /// @return Exit code (0 on success)
   int Run() override;
  private:
-  std::vector<std::string> rebuildCommandLine();
   void validateCommandLine();
 
   void copyParToBlockHist(const int localBin, const std::string& paramName, TH1D* blockHist,

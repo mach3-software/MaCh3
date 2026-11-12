@@ -176,7 +176,7 @@ class ParameterHandlerBase {
   void SetThrowMatrix(const TMatrixDSym *cov);
   void SetSubThrowMatrix(int first_index, int last_index, TMatrixDSym const &subcov);
   /// @brief Replaces old throw matrix with new one
-  void UpdateThrowMatrix(TMatrixDSym *cov);
+  void UpdateThrowMatrix(const TMatrixDSym *cov);
   /// @brief Set number of MCMC step, when running adaptive MCMC it is updated with given frequency. We need number of steps to determine frequency.
   void SetNumberOfSteps(const int nsteps) {
     AdaptiveHandler->SetTotalSteps(nsteps);
@@ -184,7 +184,7 @@ class ParameterHandlerBase {
   }
 
   /// @brief Get matrix used for step proposal
-  TMatrixDSym *GetThrowMatrix() const {return throwMatrix;}
+  const TMatrixDSym *GetThrowMatrix() const {return throwMatrix;}
   /// @brief Get matrix used for step proposal
   double GetThrowMatrix(const int i, const int j) const { return throwMatrixCholDecomp[i][j];}
 
@@ -214,7 +214,7 @@ class ParameterHandlerBase {
   /// @brief Get the pre-fit values of the parameters.
   std::vector<double> GetPreFitValues() const {return _fPreFitValue;}
   /// @brief Get vector of all proposed parameter values
-  std::vector<double> GetProposed() const;
+  std::vector<double> GetProposed() const {return std::vector<double>(_fPropVal.begin(), _fPropVal.end());}
   /// @brief Get proposed parameter value
   /// @param i Parameter index
   M3::float_t GetParProp(const int i) const { return _fPropVal[i]; }
@@ -307,7 +307,7 @@ class ParameterHandlerBase {
   YAML::Node GetConfig() const { return _fYAMLDoc; }
 
   /// @brief Get pointer for AdaptiveHandler
-  AdaptiveMCMCHandler* GetAdaptiveHandler() const  {
+  AdaptiveMCMCHandler* GetAdaptiveHandler() const {
     if (!use_adaptive) {
       MACH3LOG_ERROR("Am not running in Adaptive mode");
       throw MaCh3Exception(__FILE__ , __LINE__ );
@@ -342,6 +342,7 @@ class ParameterHandlerBase {
                                 std::vector<double>& BranchValues,
                                 std::vector<std::string>& BranchNames,
                                 const std::vector<std::string>& FancyNames = {});
+
  protected:
   /// @brief Initialisation of the class using matrix from root file
   void InitFromFile(const std::string& name, const std::string& file);
@@ -378,16 +379,18 @@ class ParameterHandlerBase {
   void CircularParBounds(const int i, const double LowBound, const double UpBound);
 
   /// @brief Enable special proposal
-  void EnableSpecialProposal(const YAML::Node& param, const int Index);
+  void EnableSpecialProposal(const YAML::Node& param, const int Index,
+                             std::vector<PendingFunctionalFlipProposal>& PendingFunctionalFlipParameters);
 
   /// @brief Parse and register a functional flip defined in YAML.
   void AddFunctionalFlip(const YAML::Node& param, const int index, const std::string& group_name);
 
   /// @brief Queue a functional flip until all parameters have been loaded.
-  void QueueFunctionalFlip(const YAML::Node& param, const int index, const std::string& group_name);
+  void QueueFunctionalFlip(std::vector<PendingFunctionalFlipProposal>& PendingFunctionalFlipParameters,
+                           const YAML::Node& param, const int index, const std::string& group_name);
 
   /// @brief Resolve queued functional flips after parameter names are known.
-  void ResolveFunctionalFlips();
+  void ResolveFunctionalFlips(std::vector<PendingFunctionalFlipProposal>& PendingFunctionalFlipParameters);
 
   /// @brief Perform Special Step Proposal
   /// @warning KS: Following Asher comment we do "Step->Circular Bounds->Flip"
@@ -468,8 +471,6 @@ class ParameterHandlerBase {
 
   /// @brief Map of flip groups, where the key is the group name and the value is a FlipGroup struct
   std::map<std::string, FlipGroup> FlipGroups;
-  /// Functional flips waiting for full parameter-name registration.
-  std::vector<PendingFunctionalFlipProposal> PendingFunctionalFlipParameters;
   /// Indices of parameters with circular bounds
   std::vector<int>    CircularBoundsIndex;
   /// Circular bounds for each parameter (lower, upper)

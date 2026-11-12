@@ -22,11 +22,12 @@ class MCMCBase : public FitterBase {
     void StartFromPreviousFit(const std::string &FitName) final;
 
     /// @copydoc FitterBase::GetFancyName
-    virtual std::string GetFancyName() const final;
+    std::string GetFancyName() const final;
 
     /// @brief Set how long chain should be
     /// @param L new chain length
    void setChainLength(unsigned int L) { chainLength = L; };
+
  protected:
     /// @brief The full StartStep->DoStep->EndStep chain
     void DoMCMCStep();
@@ -61,7 +62,7 @@ class MCMCBase : public FitterBase {
     void PrintProgress(const bool StepsPrint = true);
 
     /// @brief Check the acceptance rates
-    void CheckAcceptanceRates();
+    void CheckAcceptanceRates() const;
 
     /// multicanonical handler for umbrella sampling    
     std::unique_ptr<MulticanonicalMCMCHandler> multicanonicalHandler;
@@ -74,11 +75,6 @@ class MCMCBase : public FitterBase {
 
     /// number of steps in chain
     unsigned int chainLength;
-
-    /// simulated annealing
-    bool anneal;
-    /// simulated annealing temperature
-    double AnnealTemp;
 
     /// multi-canonical method toggle on/off
     bool multicanonical;

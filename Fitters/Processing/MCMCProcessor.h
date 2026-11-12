@@ -32,6 +32,7 @@ _MaCh3_Safe_Include_Start_ //{
 #include "TCandle.h"
 #include "TMath.h"
 #include "TMatrixDSymEigen.h"
+#include "ROOT/RDataFrame.hxx"
 _MaCh3_Safe_Include_End_ //}
 
 
@@ -39,13 +40,12 @@ _MaCh3_Safe_Include_End_ //}
 class TChain;
 class TF1;
 class MCMCProcessorGPU;
-
 /// KS: Enum for different covariance classes
 /// @warning this is bit of legacy functionality and will become deprecated in future
 enum ParameterEnum {
-  kXSecPar  = 0,
-  kNDPar    = 1,
-  kFDDetPar = 2,
+  kModelPar  = 0,
+  kNDPar     = 1,
+  kFDDetPar  = 2,
   
   kNParameterEnum = 3 //KS: keep it at the end to keep track of all parameters
 };
@@ -71,13 +71,10 @@ class MCMCProcessor {
     /// @brief Make 1D projection for each parameter and prepare structure
     void MakePostfit(const std::map<std::string, std::pair<double, double>>& Edges = {});
     /// @brief Calculate covariance by making 2D projection of each combination of parameters
-    /// @warning This is deprecated and slower, however it is less RAM intensive
-    void MakeCovariance();
-    /// @brief KS:By caching each step we use multithreading
-    void CacheSteps();
-    /// @brief Calculate covariance by making 2D projection of each combination of parameters using multithreading
     /// @param Mute Allow silencing many messages, especially important if we calculate matrix many times
-    void MakeCovariance_MP(const bool Mute = false);
+    void MakeCovariance(const bool Mute = false);
+    /// @brief KS: Allocate histograms for 2D plot
+    void Prepare2DHistograms();
     /// @brief Make and Draw SubOptimality
     /// @cite roberts2009adaptive
     /// @author Henry Wallace
@@ -100,6 +97,8 @@ class MCMCProcessor {
                                );
     /// @brief Draw the post-fit covariances
     void DrawCovariance();
+    /// @brief Write covariances to output file
+    void WriteCovariance(TDirectory *PostHistDir);
     /// @brief Make YAML file from post-fit covariance
     void MakeCovarianceYAML(const std::string& OutputYAMLFile, const std::string& MeansMethod) const;
     /// @brief Make and Draw Credible Regions
@@ -208,9 +207,6 @@ class MCMCProcessor {
     // Get the number of parameters
     /// @brief Get total number of used parameters
     int GetNParams() const { return nDraw; };
-    int GetNXSec() const { return nParam[kXSecPar]; };
-    int GetNND() const { return nParam[kNDPar]; };
-    int GetNFD() const { return nParam[kFDDetPar]; };
 
     /// @brief Get Yaml config obtained from a Chain
     YAML::Node GetCovConfig(const int i) const {return CovConfig.at(i); }
@@ -220,18 +216,18 @@ class MCMCProcessor {
 
     /// @brief Get 1D posterior for a given parameter
     /// @param i parameter index
-    TH1D* GetHpost(const int i) const { return hpost[i]; };
+    const std::unique_ptr<TH1D>& GetHpost(const int i) const { return hpost[i]; };
     /// @brief Get 2D posterior for a given parameter combination
     /// @param i parameter index X
     /// @param j parameter index Y
-    TH2D* GetHpost2D(const int i, const int j) const { return hpost2D[i][j]; };
+    const std::unique_ptr<TH2D>& GetHpost2D(const int i, const int j) const { return hpost2D[i][j]; };
     /// @brief Get Violin plot for all parameters with posterior values
-    TH2D* GetViolin() const { return hviolin.get(); };
+    const std::unique_ptr<TH2D>& GetViolin() const { return hviolin; };
     /// @brief Get Violin plot for all parameters with prior values
-    TH2D* GetViolinPrior() const { return hviolin_prior.get(); };
+    const std::unique_ptr<TH2D>& GetViolinPrior() const { return hviolin_prior; };
 
     //Covariance getters
-    std::vector<std::string> GetXSecCov()  const { return CovPos[kXSecPar]; };
+    std::vector<std::string> GetModelCov()  const { return CovPos[kModelPar]; };
     std::string GetNDCov() const { return CovPos[kNDPar].back(); };
     std::string GetFDCov() const { return CovPos[kFDDetPar].back(); };
 
@@ -286,7 +282,7 @@ class MCMCProcessor {
       nEntries = NewEntries;
     }
     /// @brief Set reweight branch names
-    void SetReweightNames(std::vector<std::string> NewName) { ReweightNames = NewName; }
+    void SetReweightNames(const std::vector<std::string>& NewName) { ReweightNames = NewName; }
     /// @brief Set the step cutting by string
     /// @param Cuts string telling cut value
     void SetStepCut(const std::string& Cuts);
@@ -314,9 +310,9 @@ class MCMCProcessor {
     void SetUseFFTAutoCorrelation(const bool useFFT){useFFTAutoCorrelation = useFFT; };
 
     /// @brief Setter related what parameters we want to exclude from analysis, for example if cross-section parameters look like param_, then passing "param_" will
-    void SetExcludedTypes(std::vector<std::string> Name){ExcludedTypes = Name; };
-    void SetExcludedNames(std::vector<std::string> Name){ExcludedNames = Name; };
-    void SetExcludedGroups(std::vector<std::string> Name){ExcludedGroups = Name; };
+    void SetExcludedTypes(const std::vector<std::string>& Name){ExcludedTypes = Name; };
+    void SetExcludedNames(const std::vector<std::string>& Name){ExcludedNames = Name; };
+    void SetExcludedGroups(const std::vector<std::string>& Name){ExcludedGroups = Name; };
 
     /// @brief Set value of Nbatches used for batched mean, this need to be done earlier as batches are made when reading tree
     /// @param Batches Number of batches, default is 20
@@ -331,12 +327,21 @@ class MCMCProcessor {
   protected:
     /// @brief Prepare prefit histogram for parameter overlay plot
     std::unique_ptr<TH1D> MakePrefit();
+    /// @brief CW: Save the postfit members
+    void SavePostfit();
     /// @brief Perform plot of 1d marginalised posterior with HPD etc.
     void DrawPosterior(const int i, TDirectory* PostDir, TDirectory* PostHistDir);
+    /// @brief Build RDataFrame for MCMC Processor
+    ROOT::RDF::RNode GetFilteredDataFrame() const;
     /// @brief prepare output root file and canvas to which we will save EVERYTHING
     void MakeOutputFile();
+    /// @brief Simply plot produced violins
+    void PlotViolins();
     /// @brief Draw 1D correlations which might be more helpful than looking at huge 2D Corr matrix
     void DrawCorrelations1D();
+    /// @brief KS: Plot only meaningful correlations
+    void DrawCorrelations1DReduced(const std::vector<std::vector<double>>& CorrOfInterest,
+                                   const std::vector<std::vector<std::string>>& NameCorrOfInterest);
     /// @brief Produces correlation matrix but instead of giving name for each param it only give name for param group
     /// @param CorrMatrix correlation matrix that we are going to plot
     /// @note Inspired by plot in Ewan thesis see https://www.t2k.org/docs/thesis/152/Thesis#page=147
@@ -557,9 +562,9 @@ class MCMCProcessor {
     TMatrixDSym *Correlation;
 
     /// Holds 1D Posterior Distributions
-    std::vector<TH1D*> hpost;
+    std::vector<std::unique_ptr<TH1D>> hpost;
     /// Holds 2D Posterior Distributions
-    std::vector<std::vector<TH2D*>> hpost2D;
+    std::vector<std::vector<std::unique_ptr<TH2D>>> hpost2D;
     /// Holds violin plot for all dials
     std::unique_ptr<TH2D> hviolin;
     /// Holds prior violin plot for all dials,
@@ -575,8 +580,6 @@ class MCMCProcessor {
     /// Drawrange for SetMaximum
     double DrawRange;
     
-    /// MCMC Chain has been cached
-    bool CacheMCMC;
     /// Doing MCMC Diagnostic
     bool doDiagMCMC;
     
@@ -603,8 +606,6 @@ class MCMCProcessor {
     bool ReweightPosterior;
     /// Name of branch used for chain reweighting
     std::vector<std::string> ReweightNames;
-    /// Stores value of weight for each step
-    double* WeightValue;
 
   //Only if GPU is enabled
   #ifdef MaCh3_CUDA

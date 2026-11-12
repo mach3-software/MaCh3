@@ -4,7 +4,6 @@ _MaCh3_Safe_Include_Start_ //{
 #include "TChain.h"
 #include "TF1.h"
 #include "TVirtualFFT.h"
-#include "ROOT/RDataFrame.hxx"
 _MaCh3_Safe_Include_End_ //}
 
 //Only if GPU is enabled
@@ -28,7 +27,6 @@ MCMCProcessor::MCMCProcessor(const std::string &InputFile) :
   ParStep = nullptr;
   StepNumber = nullptr;
   ReweightPosterior = false;
-  WeightValue = nullptr;
 
   Posterior = nullptr;
   hviolin = nullptr;
@@ -47,7 +45,6 @@ MCMCProcessor::MCMCProcessor(const std::string &InputFile) :
   printToPDF = false;
   plotBinValue = false;
   PlotFlatPrior = true;
-  CacheMCMC = false;
   ApplySmoothing = true;
   FancyPlotNames = true;
   doDiagMCMC = false;
@@ -117,23 +114,10 @@ MCMCProcessor::~MCMCProcessor() {
   delete Errors_HPD_Positive;
   delete Errors_HPD_Negative;
 
-  if(WeightValue) delete[] WeightValue;
-  for (int i = 0; i < nDraw; ++i)
-  {
-    if(hpost[i] != nullptr) delete hpost[i];
+  for (int i = 0; i < nDraw; ++i) {
+    if(ParStep) delete[] ParStep[i];
   }
-  if(CacheMCMC)
-  {
-    for (int i = 0; i < nDraw; ++i) 
-    {
-      for (int j = 0; j < nDraw; ++j) 
-      {
-        delete hpost2D[i][j];
-      }
-      delete[] ParStep[i];
-    }
-    delete[] ParStep;
-  }
+  if(ParStep) delete[] ParStep;
   if(StepNumber != nullptr) delete[] StepNumber;
 
   if(OutputFile != nullptr) OutputFile->Close();
@@ -187,8 +171,7 @@ void MCMCProcessor::GetPostfit_Ind(TVectorD *&PDF_Central, TVectorD *&PDF_Errors
 // ***************
 void MCMCProcessor::GetCovariance(TMatrixDSym *&Cov, TMatrixDSym *&Corr) {
 // ***************
-  if (CacheMCMC) MakeCovariance_MP();
-  else MakeCovariance();
+  MakeCovariance();
   Cov = static_cast<TMatrixDSym*>(Covariance->Clone());
   Corr = static_cast<TMatrixDSym*>(Correlation->Clone());
 }
@@ -239,20 +222,25 @@ void MCMCProcessor::DrawPosterior(const int i, TDirectory* PostDir, TDirectory* 
   GetNthParameter(i, Prior, PriorError, Title);
   bool isFlat = GetParamFlat(i);
 
+  hpost[i]->SetMinimum(0);
+  hpost[i]->GetYaxis()->SetTitle("Steps");
+  hpost[i]->GetYaxis()->SetNoExponent(false);
+
   if(ApplySmoothing) hpost[i]->Smooth();
 
   (*Central_Value)(i) = Prior;
 
   double Mean, Err, Err_p, Err_m;
-  GetArithmetic(hpost[i], Mean, Err);
+  GetArithmetic(hpost[i].get(), Mean, Err);
   (*Means)(i) = Mean;
   (*Errors)(i) = Err;
-
-  GetGaussian(hpost[i], Gauss.get(), Mean, Err);
+  // KS: needed for compilation reasons
+  auto HistRaw = hpost[i].get();
+  GetGaussian(HistRaw, Gauss.get(), Mean, Err);
   (*Means_Gauss)(i) = Mean;
   (*Errors_Gauss)(i) = Err;
 
-  GetHPD(hpost[i], Mean, Err, Err_p, Err_m);
+  GetHPD(hpost[i].get(), Mean, Err, Err_p, Err_m);
   (*Means_HPD)(i) = Mean;
   (*Errors_HPD)(i) = Err;
   (*Errors_HPD_Positive)(i) = Err_p;
@@ -278,7 +266,7 @@ void MCMCProcessor::DrawPosterior(const int i, TDirectory* PostDir, TDirectory* 
 
   auto leg = std::make_unique<TLegend>(0.15, 0.6, 0.6, 0.95);
   SetLegendStyle(leg.get(), 0.04);
-  leg->AddEntry(hpost[i], Form("#splitline{PDF}{#mu = %.2f, #sigma = %.2f}", hpost[i]->GetMean(), hpost[i]->GetRMS()), "l");
+  leg->AddEntry(hpost[i].get(), Form("#splitline{PDF}{#mu = %.2f, #sigma = %.2f}", hpost[i]->GetMean(), hpost[i]->GetRMS()), "l");
   leg->AddEntry(Gauss.get(), Form("#splitline{Gauss}{#mu = %.2f, #sigma = %.2f}", Gauss->GetParameter(1), Gauss->GetParameter(2)), "l");
   leg->AddEntry(hpd.get(), Form("#splitline{HPD}{#mu = %.2f, #sigma = %.2f (+%.2f-%.2f)}", (*Means_HPD)(i), (*Errors_HPD)(i), (*Errors_HPD_Positive)(i), (*Errors_HPD_Negative)(i)), "l");
   if(isFlat && !PlotFlatPrior) leg->AddEntry(Asimov.get(), Form("#splitline{Prior}{x = %.2f}", Prior), "l");
@@ -337,6 +325,34 @@ std::pair<double, double> MCMCProcessor::GetHistRange(const int iParam) const {
   };
 }
 
+// *********************
+// Build RDataFrame for MCMC Processor
+ROOT::RDF::RNode MCMCProcessor::GetFilteredDataFrame() const {
+// *********************
+  // Burn-in cut and upper cut on step
+  std::string CutPosterior1D = "(" + StepCut + ") && (step < " + std::to_string(UpperCut) + ")";
+  //KS: Apply additional Cuts, like mass ordering
+  if (Posterior1DCut != "") {
+    CutPosterior1D = "(" + StepCut + ") && (" + Posterior1DCut + ")";
+  }
+  MACH3LOG_DEBUG("Using following cut {}", CutPosterior1D);
+
+  // Define RDataFrame
+  ROOT::RDataFrame df(*Chain);
+  // Apply selection once
+  ROOT::RDF::RNode dfToUse = df.Filter(CutPosterior1D);
+
+  // Apply reweighting once
+  TString WeightExpression = "1.0";
+  if(ReweightPosterior){
+    for (const auto &name : ReweightNames) {
+      WeightExpression = "(" + WeightExpression + ")*(" + name + ")";
+    }
+  }
+  dfToUse = dfToUse.Define("MCMC_RDF_WEIGHT", WeightExpression.Data());
+  return dfToUse;
+}
+
 // ****************************
 //CW: Function to make the post-fit
 void MCMCProcessor::MakePostfit(const std::map<std::string, std::pair<double, double>>& Edges) {
@@ -347,7 +363,7 @@ void MCMCProcessor::MakePostfit(const std::map<std::string, std::pair<double, do
 
   // Check if the output file is ready
   if (OutputFile == nullptr) MakeOutputFile();
-  
+
   MACH3LOG_INFO("Starting {}", __func__);
   TStopwatch clock;
   clock.Start();
@@ -358,56 +374,87 @@ void MCMCProcessor::MakePostfit(const std::map<std::string, std::pair<double, do
   // Directory for posteriors
   TDirectory *PostDir = OutputFile->mkdir("Post");
   TDirectory *PostHistDir = OutputFile->mkdir("Post_1d_hists");
-  
-  //KS: Apply additional Cuts, like mass ordering
-  std::string CutPosterior1D = "";
-  if(Posterior1DCut != "") {
-    CutPosterior1D = StepCut +" && " + Posterior1DCut;
-  } else CutPosterior1D = StepCut;
 
-  // Apply reweighting
-  if (ReweightPosterior) {
-    for (const auto& name : ReweightNames) {
-      CutPosterior1D = "(" + CutPosterior1D + ")*(" + name + ")";
+  M3::EnableROOTMultiThreading();
+  OutputFile->cd();
+  std::vector<TString> Titles(nDraw);
+  std::vector<double> Mins(nDraw, M3::_BAD_DOUBLE_);
+  std::vector<double> Maxs(nDraw, M3::_BAD_DOUBLE_);
+  std::vector<ROOT::RDF::RResultPtr<double>> MinRes(nDraw), MaxRes(nDraw);
+  std::vector<bool> NeedsRange(nDraw, false);
+
+  // We do this to ignore burn in cut etc.
+  ROOT::RDataFrame dfRaw(*Chain);
+  for (int i = 0; i < nDraw; ++i) {
+    double Prior = 1.0, PriorError = 1.0;
+    GetNthParameter(i, Prior, PriorError, Titles[i]);
+
+    auto it = Edges.find(Titles[i].Data());
+    if (it != Edges.end()) {
+      Mins[i] = it->second.first;
+      Maxs[i] = it->second.second;
+    } else {
+      NeedsRange[i] = true;
+      MinRes[i] = dfRaw.Min(BranchNames[i].Data());
+      MaxRes[i] = dfRaw.Max(BranchNames[i].Data());
     }
   }
-  MACH3LOG_DEBUG("Using following cut {}", CutPosterior1D);
-  
-  // nDraw is number of draws we want to do
-  for (int i = 0; i < nDraw; ++i)
-  {
-    if (i % (nDraw/5) == 0) {
+  // First GetValue() triggers ONE event loop that fills every Min/Max
+  for (int i = 0; i < nDraw; ++i) {
+    if (!NeedsRange[i]) continue;
+    Mins[i] = MinRes[i].GetValue();
+    Maxs[i] = MaxRes[i].GetValue();
+  }
+  // now that we have min/max range let's do actual histogram filling
+  auto dfToUse = GetFilteredDataFrame();
+  std::vector<ROOT::RDF::RResultPtr<TH1D>> Histograms(nDraw);
+  for (int i = 0; i < nDraw; ++i) {
+    MACH3LOG_DEBUG("Initialising histogram for {} with binning {:.4f}, {:.4f}", Titles[i], Mins[i], Maxs[i]);
+    // This holds the posterior density
+    hpost[i] = std::make_unique<TH1D>(BranchNames[i], BranchNames[i], nBins, Mins[i], Maxs[i]);
+    hpost[i]->SetDirectory(nullptr);
+    // Build the model (name, title, binning, range) from the existing histogram
+    const ROOT::RDF::TH1DModel model(*hpost[i].get());
+    Histograms[i] = dfToUse.Histo1D(model, BranchNames[i].Data(), "MCMC_RDF_WEIGHT");
+  }
+  MACH3LOG_INFO("Finished booking {} histograms. Now executing RDF event loop...", Histograms.size());
+
+  // The first GetPtr() triggers the RDF event loop.
+  // Because ALL histograms have already been booked, RDF fills all of them in one pass.
+  TH1D *dummy = Histograms[0].GetPtr();
+  (void)dummy;
+
+  M3::DisableROOTMultiThreading();
+  // Now we can plot actual histogram
+  for (int i = 0; i < nDraw; ++i) {
+    if (i % std::max(1, nDraw/5) == 0) {
       M3::Utils::PrintProgressBar(i, nDraw);
     }
     OutputFile->cd();
-    TString Title = "";
-    double Prior = 1.0, PriorError = 1.0;
-    GetNthParameter(i, Prior, PriorError, Title);
 
-    // Get bin edges for histograms
-    double maxi, mini = M3::_BAD_DOUBLE_;
-    if (Edges.find(Title.Data()) != Edges.end()) {
-      mini = Edges.at(Title.Data()).first;
-      maxi = Edges.at(Title.Data()).second;
-    } else {
-      maxi = Chain->GetMaximum(BranchNames[i]);
-      mini = Chain->GetMinimum(BranchNames[i]);
-    }
-    MACH3LOG_DEBUG("Initialising histogram for {} with binning {:.4f}, {:.4f}", Title, mini, maxi);
-    // This holds the posterior density
-    // KS: WARNING do NOT SetDirectory(nullptr) this will cause issue with Project()
-    // I know is tempting to avoid ROOT memory management but please do not.
-    hpost[i] = new TH1D(BranchNames[i], BranchNames[i], nBins, mini, maxi);
-    hpost[i]->SetMinimum(0);
-    hpost[i]->GetYaxis()->SetTitle("Steps");
-    hpost[i]->GetYaxis()->SetNoExponent(false);
-
-    // Project BranchNames[i] onto hpost, applying stepcut
-    Chain->Project(BranchNames[i], BranchNames[i], CutPosterior1D.c_str());
-
+    // Move RDF result into the pre-existing histogram (axis titles, min etc. already set)
+    hpost[i]->Add(Histograms[i].GetPtr());
     DrawPosterior(i, PostDir, PostHistDir);
   } // end the for loop over nDraw
 
+  SavePostfit();
+
+  PostDir->Close();
+  delete PostDir;
+  PostHistDir->Close();
+  delete PostHistDir;
+
+  clock.Stop();
+  MACH3LOG_INFO("{} took {:.2f}s to", __func__, clock.RealTime());
+
+  // restore original warning setting
+  gErrorIgnoreLevel = originalErrorLevel;
+} // Have now written the postfit projections
+
+// *******************
+//CW: Save the postfit
+void MCMCProcessor::SavePostfit() {
+// *******************
   OutputFile->cd();
   TTree *SettingsBranch = new TTree("Settings", "Settings");
   int NDParameters = nParam[kNDPar];
@@ -440,18 +487,7 @@ void MCMCProcessor::MakePostfit(const std::map<std::string, std::pair<double, do
   Errors_HPD->Write("Errors_HPD");
   Errors_HPD_Positive->Write("Errors_HPD_Positive");
   Errors_HPD_Negative->Write("Errors_HPD_Negative");
-
-  PostDir->Close();
-  delete PostDir;
-  PostHistDir->Close();
-  delete PostHistDir;
-
-  clock.Stop();
-  MACH3LOG_INFO("{} took {:.2f}s to", __func__, clock.RealTime());
-
-  // restore original warning setting
-  gErrorIgnoreLevel = originalErrorLevel;
-} // Have now written the postfit projections
+}
 
 // *******************
 //CW: Draw the postfit
@@ -467,8 +503,7 @@ void MCMCProcessor::DrawPostfit() {
   OutputFile->cd();
  
   std::string CutPosterior1D = "";
-  if(Posterior1DCut != "")
-  {
+  if(Posterior1DCut != "") {
     CutPosterior1D = StepCut +" && " + Posterior1DCut;
   }
   else CutPosterior1D = StepCut;
@@ -487,7 +522,7 @@ void MCMCProcessor::DrawPostfit() {
   paramPlot->GetXaxis()->SetTitle("");
 
   // Same but with Gaussian output
-  std::unique_ptr<TH1D> paramPlot_Gauss = M3::Clone(paramPlot.get());
+  std::unique_ptr<TH1D> paramPlot_Gauss = M3::Clone(paramPlot);
   paramPlot_Gauss->SetMarkerColor(kOrange-5);
   paramPlot_Gauss->SetMarkerStyle(23);
   paramPlot_Gauss->SetLineWidth(2);
@@ -498,7 +533,7 @@ void MCMCProcessor::DrawPostfit() {
   paramPlot_Gauss->GetXaxis()->SetTitle("");
 
   // Same but with Gaussian output
-  std::unique_ptr<TH1D> paramPlot_HPD = M3::Clone(paramPlot.get());
+  std::unique_ptr<TH1D> paramPlot_HPD = M3::Clone(paramPlot);
   paramPlot_HPD->SetMarkerColor(kBlack);
   paramPlot_HPD->SetMarkerStyle(25);
   paramPlot_HPD->SetLineWidth(2);
@@ -826,8 +861,6 @@ void MCMCProcessor::MakeCredibleIntervals(const std::vector<double>& CredibleInt
 // Make fancy violin plots
 void MCMCProcessor::MakeViolin() {
 // *********************
-  //KS: Make sure we have steps
-  if(!CacheMCMC) CacheSteps();
   MACH3LOG_INFO("Starting {}", __func__);
 
   //KS: Find min and max to make histogram in range
@@ -869,25 +902,34 @@ void MCMCProcessor::MakeViolin() {
 
   TStopwatch clock;
   clock.Start();
+  //KS: Posterior is filled by RDataFrame, all histograms are filled in ONE event loop over the tree
+  // Implicit MT parallelises reading and decompression, which was the serial bottleneck in CacheSteps
+  M3::EnableROOTMultiThreading();
 
+  // Get RDataFrame
+  auto dfToUse = GetFilteredDataFrame();
+
+  //KS: Binning is identical to Y axis of hviolin so bin number maps 1:1, including under/overflow
+  std::vector<ROOT::RDF::RResultPtr<TH1D>> hPar(nDraw);
+  for (int x = 0; x < nDraw; ++x) {
+    const ROOT::RDF::TH1DModel model(Form("hviolin_tmp_%d", x), "", vBins, mini_y, maxi_y);
+    hPar[x] = dfToUse.Histo1D<double, double>(model, BranchNames[x].Data(), "MCMC_RDF_WEIGHT");
+  }
+
+  //KS: First access triggers the event loop, afterwards all histograms are ready
+  for (int x = 0; x < nDraw; ++x) {
+    for (int y = 0; y <= vBins+1; ++y) {
+      hviolin->SetBinContent(x+1, y, hPar[x]->GetBinContent(y));
+    }
+  }
+
+  M3::DisableROOTMultiThreading();
   // nDraw is number of draws we want to do
   #ifdef MULTITHREAD
   #pragma omp parallel for
   #endif
   for (int x = 0; x < nDraw; ++x)
   {
-    //KS: Consider another treatment for fixed params
-    //if (ParamVaried[x] == false) continue;
-    for (int k = 0; k < nEntries; ++k)
-    {
-      //KS: Burn in cut
-      if(StepNumber[k] < BurnInCut) continue;
-
-      //KS: We know exactly which x bin we will end up, find y bin. This allow to avoid costly Fill() and enable multithreading because I am master of faster
-      const double y = hviolin->GetYaxis()->FindBin(ParStep[x][k]);
-      hviolin->SetBinContent(x+1, y,  hviolin->GetBinContent(x+1, y)+1);
-    }
-
     //KS: If we set option to not plot flat prior and param has flat prior then we skip this step
     if(!(!PlotFlatPrior && PriorFlatVec[x]))
     {
@@ -901,7 +943,14 @@ void MCMCProcessor::MakeViolin() {
   } // end the for loop over nDraw
   clock.Stop();
   MACH3LOG_INFO("Making Violin plot took {:.2f}s to finish for {} steps", clock.RealTime(), nEntries);
+  // It's plotting time
+  PlotViolins();
+}
 
+// *********************
+// Plot fancy violin plots
+void MCMCProcessor::PlotViolins() {
+// *********************
   //KS: Tells how many parameters in one canvas we want
   constexpr int IntervalsSize = 10;
   const int NIntervals = nDraw/IntervalsSize;
@@ -909,7 +958,7 @@ void MCMCProcessor::MakeViolin() {
   hviolin->GetYaxis()->SetTitle("Parameter Value");
   hviolin->GetXaxis()->SetTitle();
   hviolin->GetXaxis()->LabelsOption("v");
-  
+
   hviolin_prior->GetYaxis()->SetTitle("Parameter Value");
   hviolin_prior->GetXaxis()->SetTitle();
   hviolin_prior->GetXaxis()->LabelsOption("v");
@@ -929,10 +978,10 @@ void MCMCProcessor::MakeViolin() {
   hviolin->SetFillColorAlpha(kBlue, 0.35);
   hviolin->SetMarkerStyle(20);
   hviolin->SetMarkerSize(1.0);
-  
+
   const double BottomMargin = Posterior->GetBottomMargin();
   Posterior->SetBottomMargin(0.2);
-    
+
   OutputFile->cd();
   hviolin->Write("param_violin");
   hviolin_prior->Write("param_violin_prior");
@@ -961,14 +1010,152 @@ void MCMCProcessor::MakeViolin() {
   Posterior->SetBottomMargin(BottomMargin);
 }
 
-
 // *********************
 // Make the post-fit covariance matrix in all dimensions
-void MCMCProcessor::MakeCovariance() {
+void MCMCProcessor::MakeCovariance(bool Mute) {
 // *********************
   if (OutputFile == nullptr) MakeOutputFile();
+  if (hpost2D.size() == 0) Prepare2DHistograms();
 
   MACH3LOG_INFO("Making post-fit covariances...");
+  TStopwatch clock;
+  clock.Start();
+
+  TDirectory *PostHistDir = nullptr;
+  if (!Mute) {
+    PostHistDir = OutputFile->mkdir("Post_2d_hists");
+    PostHistDir->cd();
+  }
+  gStyle->SetPalette(55);
+
+  //KS: Posterior is filled by RDataFrame, all histograms are filled in ONE event loop over the tree
+  // Implicit MT parallelises reading and decompression, which was the serial bottleneck in CacheSteps
+  M3::EnableROOTMultiThreading();
+
+  // Apply selection once
+  auto dfToUse = GetFilteredDataFrame();
+  // Only need the indices and the lazy result: titles/ranges live in hpost2D[i][j]
+  struct CovarianceHistogram {
+    int i, j;
+    ROOT::RDF::RResultPtr<TH2D> Result;
+  };
+
+  std::vector<CovarianceHistogram> Histograms;
+
+  // Number of covariance elements
+  const int nCov = nDraw * (nDraw - 1) / 2;
+  Histograms.reserve(nCov);
+
+  MACH3LOG_INFO("Booking {} 2D histograms...", nCov);
+  for (int i = 0; i < nDraw; ++i)
+  {
+    for (int j = 0; j < i; ++j) // j < i: diagonal is already done
+    {
+      // If this parameter isn't varied
+      if (ParamVaried[j] == false) {
+        (*Covariance)(i,j) = (*Covariance)(j,i) = 0.0;
+        (*Correlation)(i,j) = (*Correlation)(j,i) = 0.0;
+        continue;
+      }
+
+      // Clear so repeated calls to MakeCovariance don't double count
+      hpost2D[i][j]->Reset();
+
+      // Build the model (name, title, binning, range) from the existing histogram
+      const ROOT::RDF::TH2DModel model(*hpost2D[i][j]);
+      Histograms.push_back({i, j, dfToUse.Histo2D(model, BranchNames[i].Data(), BranchNames[j].Data(), "MCMC_RDF_WEIGHT")});
+    } // End j loop
+  } // End i loop
+  MACH3LOG_INFO("Finished booking {} histograms. Now executing RDF event loop...", Histograms.size());
+
+  // The first GetPtr() triggers the RDF event loop.
+  // Because ALL histograms have already been booked, RDF fills all of them in one pass.
+  // never touches the (non-thread-safe) RResultPtr.
+  std::vector<TH2D*> Results(Histograms.size());
+  for (size_t k = 0; k < Histograms.size(); ++k) {
+    Results[k] = Histograms[k].Result.GetPtr();
+  }
+  clock.Stop();
+  MACH3LOG_INFO("RDataFrame event loop took {:.2f}s for {} entries", clock.RealTime(), nEntries);
+  M3::DisableROOTMultiThreading();
+
+  TStopwatch processingClock;
+  processingClock.Start();
+
+  #ifdef MULTITHREAD
+  #pragma omp parallel for
+  #endif
+  for (size_t k = 0; k < Histograms.size(); ++k)
+  {
+    const auto &Entry = Histograms[k];
+    const int i = Entry.i;
+    const int j = Entry.j;
+
+    // Move RDF result into the pre-existing histogram (axis titles, min etc. already set)
+    TH2D *hpost_2D = hpost2D[i][j].get();
+    hpost_2D->Add(Results[k]);
+
+    if (ApplySmoothing) hpost_2D->Smooth();
+
+    // Get the Covariance for these two parameters
+    (*Covariance)(i,j) = hpost2D[i][j]->GetCovariance();
+    (*Covariance)(j,i) = (*Covariance)(i,j);
+
+    //KS: Since we already have covariance consider calculating correlation using it, right now we effectively calculate covariance twice
+    //https://root.cern.ch/doc/master/TH2_8cxx_source.html#l01099
+    (*Correlation)(i,j) = hpost2D[i][j]->GetCorrelationFactor();
+    (*Correlation)(j,i) = (*Correlation)(i,j);
+  }
+
+  if (!Mute)
+  {
+    WriteCovariance(PostHistDir);
+    processingClock.Stop();
+    MACH3LOG_INFO("Processing covariance histograms took {:.2f}s", processingClock.RealTime());
+  } // end mute
+}
+
+// *********************
+// Write covariances to output file
+void MCMCProcessor::WriteCovariance(TDirectory *PostHistDir) {
+// *********************
+  if (printToPDF)
+  {
+    Posterior->cd();
+    for (int i = 0; i < nDraw; ++i)
+    {
+      for (int j = 0; j < i; ++j)
+      {
+        if (ParamVaried[j] == false) continue;
+
+        if (ParamType[i] == kModelPar && ParamType[j] == kModelPar)
+        {
+          if (std::fabs((*Correlation)(i,j)) > Post2DPlotThreshold)
+          {
+            hpost2D[i][j]->Draw("colz");
+            Posterior->SetName(hpost2D[i][j]->GetName());
+            Posterior->SetTitle(hpost2D[i][j]->GetTitle());
+            Posterior->Print(CanvasName);
+            hpost2D[i][j]->Write(hpost2D[i][j]->GetTitle());
+          }
+        }
+      } // End j loop
+    } // End i loop
+  } // end if pdf
+
+  if (PostHistDir) {
+    PostHistDir->Close();
+    delete PostHistDir;
+  }
+  OutputFile->cd();
+  Covariance->Write("Covariance");
+  Correlation->Write("Correlation");
+}
+
+// ***************
+//KS: Cache all steps to allow multithreading, hit RAM quite a bit
+void MCMCProcessor::Prepare2DHistograms() {
+// ***************
   // Check that the diagonal entries have been filled
   // i.e. MakePostfit() has been called
   for (int i = 0; i < nDraw; ++i) {
@@ -979,254 +1166,22 @@ void MCMCProcessor::MakeCovariance() {
     }
   }
 
-  TStopwatch clock;
-  clock.Start();
-
-  TDirectory *PostHistDir = OutputFile->mkdir("Post_2d_hists");
-  PostHistDir->cd();
-  gStyle->SetPalette(55);
-
-
-  // Define RDataFrame
-  ROOT::RDataFrame df(*Chain);
-
-  // Apply selection once
-  ROOT::RDF::RNode dfToUse = df.Filter(StepCut);
-
-  // Apply reweighting once
-  if (ReweightPosterior)
-  {
-    TString WeightExpression = "1.0";
-    for (const auto &name : ReweightNames) {
-      WeightExpression = "(" + WeightExpression + ")*(" + name + ")";
-    }
-    dfToUse = dfToUse.Define("MCMC_RDF_WEIGHT", WeightExpression.Data());
-  }
-
-  struct CovarianceHistogram {
-    int i, j;
-    TString Title_i, Title_j, DrawMe;
-    ROOT::RDF::RResultPtr<TH2D> Histogram;
-  };
-
-  std::vector<CovarianceHistogram> Histograms;
-
-  // Number of covariance elements
-  const int nCov = nDraw * (nDraw - 1) / 2;
-  Histograms.reserve(nCov);
-
-  MACH3LOG_INFO("Booking {} 2D histograms...", nCov);
-
-  // Now we are sure we have the diagonal elements, let's make the off-diagonals
-  for (int i = 0; i < nDraw; ++i)
-  {
-    TString Title_i = "";
-    double Prior_i, PriorError;
-
-    GetNthParameter(i, Prior_i, PriorError, Title_i);
-    
-    double xmin = hpost[i]->GetXaxis()->GetXmin();
-    double xmax = hpost[i]->GetXaxis()->GetXmax();
-
-    // Loop over the other parameters to get the correlations
-    for (int j = 0; j <= i; ++j) {
-      // Skip the diagonal elements which we've already done above
-      if (j == i) continue;
-
-      // If this parameter isn't varied
-      if (ParamVaried[j] == false) {
-        (*Covariance)(i,j) = 0.0;
-        (*Covariance)(j,i) = (*Covariance)(i,j);
-        (*Correlation)(i,j) = 0.0;
-        (*Correlation)(j,i) = (*Correlation)(i,j);
-        continue;
-      }
-
-      TString Title_j = "";
-      double Prior_j, PriorError_j;
-      GetNthParameter(j, Prior_j, PriorError_j, Title_j);
-
-      TString DrawMe = BranchNames[j] + ":" + BranchNames[i];
-      double ymin = hpost[j]->GetXaxis()->GetXmin();
-      double ymax = hpost[j]->GetXaxis()->GetXmax();
-
-      ROOT::RDF::RResultPtr<TH2D> hpost_2D;
-
-      // Book unweighted histogram
-      if (!ReweightPosterior)
-      {
-        hpost_2D = dfToUse.Histo2D({DrawMe.Data(), DrawMe.Data(),
-                                    nBins, xmin, xmax, nBins, ymin, ymax},
-                                    BranchNames[i].Data(), BranchNames[j].Data());
-      }
-      else // Book weighted histogram[
-      {
-        hpost_2D = dfToUse.Histo2D({DrawMe.Data(), DrawMe.Data(),
-                        nBins, xmin, xmax, nBins, ymin, ymax},
-                        BranchNames[i].Data(), BranchNames[j].Data(), "MCMC_RDF_WEIGHT");
-      }
-      Histograms.push_back({i, j, Title_i, Title_j, DrawMe, hpost_2D});
-    } // End j loop
-  } // End i loop
-  MACH3LOG_INFO("Finished booking {} histograms. Now executing RDF event loop...", Histograms.size());
-
-  // The first GetPtr() triggers the RDF event loop.
-  //
-  // Because ALL histograms have already been booked, RDF fills
-  // all of them in the same event loop.
-  if (!Histograms.empty()) {
-    TH2D *dummy = Histograms[0].Histogram.GetPtr();
-    (void)dummy;
-  }
-
-  clock.Stop();
-
-  MACH3LOG_INFO("RDataFrame event loop took {:.2f}s for {} entries",
-                clock.RealTime(), nEntries);
-  TStopwatch processingClock;
-  processingClock.Start();
-
-  for (auto &Entry : Histograms)
-  {
-    const int i = Entry.i;
-    const int j = Entry.j;
-
-    TH2D *hpost_2D = Entry.Histogram.GetPtr();
-    hpost_2D->SetMinimum(0);
-    hpost_2D->GetXaxis()->SetTitle(Entry.Title_i);
-    hpost_2D->GetYaxis()->SetTitle(Entry.Title_j);
-    hpost_2D->GetZaxis()->SetTitle("Steps");
-
-    if (ApplySmoothing) hpost_2D->Smooth();
-    // Get the Covariance for these two parameters
-    (*Covariance)(i,j) = hpost_2D->GetCovariance();
-    (*Covariance)(j,i) = (*Covariance)(i,j);
-    (*Correlation)(i,j) = hpost_2D->GetCorrelationFactor();
-    (*Correlation)(j,i) = (*Correlation)(i,j);
-
-    if(printToPDF)
-    {
-      if(std::fabs((*Correlation)(i,j)) > Post2DPlotThreshold)
-      {
-        Posterior->cd();
-        hpost_2D->Draw("colz");
-        Posterior->SetName(hpost_2D->GetName());
-        Posterior->SetTitle(hpost_2D->GetTitle());
-        Posterior->Print(CanvasName);
-        hpost_2D->Write(hpost_2D->GetTitle());
-      }
-    }
-  }
-  processingClock.Stop();
-
-  MACH3LOG_INFO("Processing covariance histograms took {:.2f}s", processingClock.RealTime());
-
-  PostHistDir->Close();
-  delete PostHistDir;
-  OutputFile->cd();
-  Covariance->Write("Covariance");
-  Correlation->Write("Correlation");
-}
-
-// ***************
-//KS: Cache all steps to allow multithreading, hit RAM quite a bit
-void MCMCProcessor::CacheSteps() {
-// ***************
-  if(CacheMCMC == true) return;
-  
-  CacheMCMC = true;
-  
-  if(ParStep != nullptr)
-  {
-    MACH3LOG_ERROR("It look like ParStep was already filled ");
-    MACH3LOG_ERROR("Even though it is used for MakeCovariance_MP and for DiagMCMC ");
-    MACH3LOG_ERROR("it has different structure in both for cache hits, sorry ");
-    throw MaCh3Exception(__FILE__ , __LINE__ );
-  }
-
-  MACH3LOG_INFO("Caching input tree...");
-  MACH3LOG_INFO("Allocating {:.2f} MB", double(sizeof(M3::float_t)*nDraw*nEntries)/1.E6);
-  TStopwatch clock;
-  clock.Start();
-  
-  ParStep = new M3::float_t*[nDraw];
-  StepNumber = new unsigned int[nEntries];
-  
-  hpost2D.resize(nDraw);
-  for (int i = 0; i < nDraw; ++i) 
-  {
-    ParStep[i] = new M3::float_t[nEntries];
-    hpost2D[i].resize(nDraw);
-    for (int j = 0; j < nEntries; ++j)
-    {
-      ParStep[i][j] = -999.99;
-      //KS: Set this only once
-      if(i == 0) StepNumber[j] = 0;
-    }
-  }
-
-  // Set all the branches to off
-  Chain->SetBranchStatus("*", false);
-  unsigned int stepBranch = 0;
-  std::vector<double> ParValBranch(nDraw);
-  // Turn on the branches which we want for parameters
-  for (int i = 0; i < nDraw; ++i)
-  {
-    Chain->SetBranchStatus(BranchNames[i].Data(), true);
-    Chain->SetBranchAddress(BranchNames[i].Data(), &ParValBranch[i]);
-  }
-  Chain->SetBranchStatus("step", true);
-  Chain->SetBranchAddress("step", &stepBranch);
-
-  std::vector<double> ReweightWeight(ReweightNames.size(), 1.0);
-  if (ReweightPosterior)
-  {
-    WeightValue = new double[nEntries]();
-    for (size_t i = 0; i < ReweightNames.size(); ++i) {
-      Chain->SetBranchStatus(ReweightNames[i].c_str(), true);
-      Chain->SetBranchAddress(ReweightNames[i].c_str(), &ReweightWeight[i]);
-    }
-  }
-
-  const Long64_t countwidth = nEntries/10;
-
-  // Loop over the entries
-  //KS: This is really a bottleneck right now, thus revisit with ROOT6 https://pep-root6.github.io/docs/analysis/parallell/root.html
-  for (Long64_t j = 0; j < nEntries; ++j) 
-  {
-    if (j % countwidth == 0) {
-        M3::Utils::PrintProgressBar(j, nEntries);
-        M3::Utils::EstimateDataTransferRate(Chain, j);
-    } else {
-      Chain->GetEntry(j);
-    }
-    StepNumber[j] = stepBranch;
-    // Set the branch addresses for params
-    for (int i = 0; i < nDraw; ++i) {
-      ParStep[i][j] = ParValBranch[i];
-    }
-    if (ReweightPosterior) {
-      WeightValue[j] = 1.0;
-      for (size_t i = 0; i < ReweightWeight.size(); ++i) {
-        WeightValue[j] *= ReweightWeight[i];
-      }
-    }
-  }
-  // Set all the branches to on
-  Chain->SetBranchStatus("*", true);
+  if(hpost2D.size() != 0) return;
 
   // Calculate the total number of TH2D objects
   size_t nHistograms = nDraw * (nDraw + 1) / 2;
   MACH3LOG_INFO("Caching 2D posterior histograms...");
   MACH3LOG_INFO("Allocating {:.2f} MB for {} 2D Posteriors (each {}x{} bins)",
                 double(nHistograms * nBins * nBins * sizeof(double)) / 1.E6, nHistograms, nBins, nBins);
+
+  hpost2D.resize(nDraw);
   // Cache max and min in chain for covariance matrix
   for (int i = 0; i < nDraw; ++i)
   {
     TString Title_i = "";
     double Prior_i, PriorError_i;
     GetNthParameter(i, Prior_i, PriorError_i, Title_i);
-
+    hpost2D[i].resize(nDraw);
     for (int j = 0; j <= i; ++j)
     {
       TString Title_j = "";
@@ -1236,128 +1191,16 @@ void MCMCProcessor::CacheSteps() {
       auto range_x = GetHistRange(i);
       auto range_y = GetHistRange(j);
       // TH2D to hold the Correlation
-      hpost2D[i][j] = new TH2D((Title_i + "_" + Title_j).Data(), (Title_i + "_" + Title_j).Data(),
-                               nBins, range_x.first, range_x.second,
-                               nBins, range_y.first, range_y.second);
+      hpost2D[i][j] = std::make_unique<TH2D>((Title_i + "_" + Title_j).Data(), (Title_i + "_" + Title_j).Data(),
+                                              nBins, range_x.first, range_x.second,
+                                              nBins, range_y.first, range_y.second);
+      hpost2D[i][j]->SetDirectory(nullptr);
       hpost2D[i][j]->SetMinimum(0);
       hpost2D[i][j]->GetXaxis()->SetTitle(Title_i);
       hpost2D[i][j]->GetYaxis()->SetTitle(Title_j);
       hpost2D[i][j]->GetZaxis()->SetTitle("Steps");
     }
   }
-  clock.Stop();
-  MACH3LOG_INFO("Caching steps took {:.2f}s to finish for {} steps", clock.RealTime(), nEntries );
-}
-
-// *********************
-// Make the post-fit covariance matrix in all dimensions
-void MCMCProcessor::MakeCovariance_MP(const bool Mute) {
-// *********************
-  if (OutputFile == nullptr) MakeOutputFile();
-    
-  if(!CacheMCMC) CacheSteps();
-  
-  // Check that the diagonal entries have been filled
-  // i.e. MakePostfit() has been called
-  for (int i = 0; i < nDraw; ++i) {
-    if ((*Covariance)(i,i) == M3::_BAD_DOUBLE_) {
-      MACH3LOG_WARN("Have not run diagonal elements in covariance, will do so now by calling MakePostfit()");
-      MakePostfit();
-      break;
-    }
-  }
-    
-  TStopwatch clock;
-  TDirectory *PostHistDir = nullptr;
-  if(!Mute)
-  {
-    MACH3LOG_INFO("Calculating covariance matrix");
-    clock.Start();
-    PostHistDir = OutputFile->mkdir("Post_2d_hists");
-    PostHistDir->cd();
-  }
-
-  if(!Mute)
-
-  gStyle->SetPalette(55);
-  // Now we are sure we have the diagonal elements, let's make the off-diagonals
-  #ifdef MULTITHREAD
-  #pragma omp parallel for
-  #endif
-  for (int i = 0; i < nDraw; ++i)
-  {    
-    for (int j = 0; j <= i; ++j)
-    {
-      // Skip the diagonal elements which we've already done above
-      if (j == i) continue;
-      
-      // If this parameter isn't varied
-      if (ParamVaried[j] == false) {
-        (*Covariance)(i,j) = 0.0;
-        (*Covariance)(j,i) = (*Covariance)(i,j);
-        (*Correlation)(i,j) = 0.0;
-        (*Correlation)(j,i) = (*Correlation)(i,j);
-        continue;
-      }
-      hpost2D[i][j]->SetMinimum(0);
-          
-      for (int k = 0; k < nEntries; ++k)
-      {
-        //KS: Burn in cut
-        if(StepNumber[k] < BurnInCut) continue;
-
-        const double Weight = ReweightPosterior ? WeightValue[i] : 1.;
-        //KS: Fill histogram with cached steps
-        hpost2D[i][j]->Fill(ParStep[i][k], ParStep[j][k], Weight);
-      }
-      if(ApplySmoothing) hpost2D[i][j]->Smooth();
-      
-      // Get the Covariance for these two parameters
-      (*Covariance)(i,j) = hpost2D[i][j]->GetCovariance();
-      (*Covariance)(j,i) = (*Covariance)(i,j);
-
-      //KS: Since we already have covariance consider calculating correlation using it, right now we effectively calculate covariance twice
-      //https://root.cern.ch/doc/master/TH2_8cxx_source.html#l01099
-      (*Correlation)(i,j) = hpost2D[i][j]->GetCorrelationFactor();
-      (*Correlation)(j,i) = (*Correlation)(i,j);
-    }// End j loop
-  }// End i loop
-
-  if(!Mute) {
-    clock.Stop();
-    MACH3LOG_INFO("Making Covariance took {:.2f}s to finish for {} steps", clock.RealTime(), nEntries);
-    if(printToPDF)
-    {
-      Posterior->cd();
-      for (int i = 0; i < nDraw; ++i)
-      {
-        for (int j = 0; j <= i; ++j)
-        {
-          // Skip the diagonal elements which we've already done above
-          if (j == i) continue;
-          if (ParamVaried[j] == false) continue;
-
-          if(ParamType[i] == kXSecPar && ParamType[j] == kXSecPar)
-          {
-            if(std::fabs((*Correlation)(i,j)) > Post2DPlotThreshold)
-            {
-              hpost2D[i][j]->Draw("colz");
-              Posterior->SetName(hpost2D[i][j]->GetName());
-              Posterior->SetTitle(hpost2D[i][j]->GetTitle());
-              Posterior->Print(CanvasName);
-              hpost2D[i][j]->Write(hpost2D[i][j]->GetTitle());
-            }
-          }
-          //if( std::fabs((*Correlation)(i,j)) > Post2DPlotThreshold) hpost2D[i][j]->Write();
-        }// End j loop
-      }// End i loop
-    } //end if pdf
-    PostHistDir->Close();
-    delete PostHistDir;
-    OutputFile->cd();
-    Covariance->Write("Covariance");
-    Correlation->Write("Correlation");
-  } // end if not mute
 }
 
 // *********************
@@ -1390,14 +1233,14 @@ void MCMCProcessor::MakeSubOptimality(const int NIntervals) {
   SubOptimality->SetLineColor(kBlue);
 
   for(int i = 0; i < NIntervals; ++i)
-    {
+  {
     //Reset our cov matrix
     Reset2DPosteriors();
 
     //Set threshold for calculating new matrix
     UpperCut = i*IntervalsSize;
     //Calculate cov matrix
-    MakeCovariance_MP(true);
+    MakeCovariance(true);
 
     //Calculate eigen values
     TMatrixDSymEigen eigen(*Covariance);
@@ -1407,8 +1250,7 @@ void MCMCProcessor::MakeSubOptimality(const int NIntervals) {
 
     //KS: Converting from ROOT to vector as to make using other libraires (Eigen) easier in future
     std::vector<double> EigenValues(eigen_values.GetNrows());
-    for(unsigned int j = 0; j < EigenValues.size(); j++)
-  {
+    for(unsigned int j = 0; j < EigenValues.size(); j++) {
       EigenValues[j] = eigen_values(j);
     }
     const double SubOptimalityValue = GetSubOptimality(EigenValues, nDraw);
@@ -1533,7 +1375,7 @@ void MCMCProcessor::MakeCovarianceYAML(const std::string& OutputYAMLFile, const 
 // *********************
   MACH3LOG_INFO("Making covariance matrix YAML file");
 
-  if (ParamNames[kXSecPar].size() != static_cast<size_t>(nDraw)) {
+  if (ParamNames[kModelPar].size() != static_cast<size_t>(nDraw)) {
     MACH3LOG_ERROR("Using Legacy Parameters i.e. not one from Parameter Handler Generic, this will not work");
     throw MaCh3Exception(__FILE__, __LINE__);
   }
@@ -1571,13 +1413,13 @@ void MCMCProcessor::MakeCovarianceYAML(const std::string& OutputYAMLFile, const 
   }
 
   //Make std::string param name vector
-  std::vector<std::string> ParamStrings(ParamNames[kXSecPar].size());
-  for (size_t i = 0; i < ParamNames[kXSecPar].size(); ++i) {
-    ParamStrings[i] = static_cast<std::string>(ParamNames[kXSecPar][i]);
+  std::vector<std::string> ParamStrings(ParamNames[kModelPar].size());
+  for (size_t i = 0; i < ParamNames[kModelPar].size(); ++i) {
+    ParamStrings[i] = static_cast<std::string>(ParamNames[kModelPar][i]);
   }
 
-  YAML::Node XSecFile = CovConfig[kXSecPar];
-  M3::MakeCorrelationMatrix(XSecFile, MeanArray, ErrorArray, CorrelationMatrix, OutputYAMLFile, ParamStrings);
+  YAML::Node ModelFile = CovConfig[kModelPar];
+  M3::MakeCorrelationMatrix(ModelFile, MeanArray, ErrorArray, CorrelationMatrix, OutputYAMLFile, ParamStrings);
 }
 
 // *********************
@@ -1587,7 +1429,7 @@ void MCMCProcessor::DrawCorrelationsGroup(const std::unique_ptr<TH2D>& CorrMatri
   MACH3LOG_INFO("Starting {}", __func__);
   const double RightMargin = Posterior->GetRightMargin();
   Posterior->SetRightMargin(0.15);
-  auto MatrixCopy = M3::Clone(CorrMatrix.get());
+  auto MatrixCopy = M3::Clone(CorrMatrix);
 
   std::vector<std::string> GroupName;
   std::vector<int> GroupStart;
@@ -1597,8 +1439,8 @@ void MCMCProcessor::DrawCorrelationsGroup(const std::unique_ptr<TH2D>& CorrMatri
   for (int iPar = 0; iPar < nDraw; ++iPar)
   {
     std::string GroupNameCurr;
-    if(ParamType[iPar] == kXSecPar){
-      const int InternalNumeration = iPar - ParamTypeStartPos[kXSecPar];
+    if(ParamType[iPar] == kModelPar){
+      const int InternalNumeration = iPar - ParamTypeStartPos[kModelPar];
       GroupNameCurr = ParameterGroup[InternalNumeration];
     } else {
       GroupNameCurr = "Other"; // Use Other for all legacy params
@@ -1703,20 +1545,17 @@ void MCMCProcessor::DrawCorrelations1D() {
   gStyle->SetOptTitle(1);
 
   constexpr int Nhists = 3;
-  //KS: Highest value is just meant bo be sliglhy higher than 1 to catch >,
+  //KS: Highest value is just meant bo be slightly higher than 1 to catch >,
   constexpr double Thresholds[Nhists+1] = {0, 0.25, 0.5, 1.0001};
   constexpr Color_t CorrColours[Nhists] = {kRed-10, kRed-6,  kRed};
 
   //KS: This store necessary entries for stripped covariance which store only "meaningful correlations
-  std::vector<std::vector<double>> CorrOfInterest;
-  CorrOfInterest.resize(nDraw);
-  std::vector<std::vector<std::string>> NameCorrOfInterest;
-  NameCorrOfInterest.resize(nDraw);
-
+  std::vector<std::vector<double>> CorrOfInterest(nDraw);
+  std::vector<std::vector<std::string>> NameCorrOfInterest(nDraw);
   std::vector<std::vector<std::unique_ptr<TH1D>>> Corr1DHist(nDraw);
   //KS: Initialising ROOT objects is never safe in MP loop
   for(int i = 0; i < nDraw; ++i)
-    {    
+  {
     TString Title = "";
     double Prior = 1.0, PriorError = 1.0;
     GetNthParameter(i, Prior, PriorError, Title);
@@ -1725,7 +1564,7 @@ void MCMCProcessor::DrawCorrelations1D() {
     for(int j = 0; j < Nhists; ++j)
     {
       Corr1DHist[i][j] = std::make_unique<TH1D>(Form("Corr1DHist_%i_%i", i, j), Form("Corr1DHist_%i_%i", i, j), nDraw, 0, nDraw);
-      Corr1DHist[i][j]->SetTitle(Form("%s",Title.Data()));
+      Corr1DHist[i][j]->SetTitle(Form("%s", Title.Data()));
       Corr1DHist[i][j]->SetDirectory(nullptr);
       Corr1DHist[i][j]->GetYaxis()->SetTitle("Correlation");
       Corr1DHist[i][j]->SetFillColor(CorrColours[j]);
@@ -1742,7 +1581,7 @@ void MCMCProcessor::DrawCorrelations1D() {
     }
   }
 
-  // KS: Do not add collapse(2) otherwise one can intorduce race condition :(
+  // KS: Do not add collapse(2) otherwise one can introduce race condition :(
   #ifdef MULTITHREAD
   #pragma omp parallel for
   #endif
@@ -1758,8 +1597,7 @@ void MCMCProcessor::DrawCorrelations1D() {
           Corr1DHist[i][k]->SetBinContent(j+1, (*Correlation)(i,j));
         }
       }
-      if(std::fabs((*Correlation)(i,j)) > Post2DPlotThreshold && i != j)
-  {
+      if(std::fabs((*Correlation)(i,j)) > Post2DPlotThreshold && i != j) {
         CorrOfInterest[i].push_back((*Correlation)(i,j));
         NameCorrOfInterest[i].push_back(Corr1DHist[i][0]->GetXaxis()->GetBinLabel(j+1));
       }
@@ -1768,7 +1606,6 @@ void MCMCProcessor::DrawCorrelations1D() {
 
   TDirectory *CorrDir = OutputFile->mkdir("Corr1D");
   CorrDir->cd();
-
   for(int i = 0; i < nDraw; i++)
   {
     if (ParamVaried[i] == false) continue;
@@ -1791,20 +1628,36 @@ void MCMCProcessor::DrawCorrelations1D() {
     Posterior->Write(Corr1DHist[i][0]->GetTitle());
     if(printToPDF) Posterior->Print(CanvasName);
   }
+  //KS: Plot only meaningful correlations
+  DrawCorrelations1DReduced(CorrOfInterest, NameCorrOfInterest);
+  CorrDir->Close();
+  delete CorrDir;
+  OutputFile->cd();
 
+  SetMargins(Posterior, Margins);
+  gStyle->SetOptTitle(OptTitle);
+}
+
+// *********************
+void MCMCProcessor::DrawCorrelations1DReduced(const std::vector<std::vector<double>>& CorrOfInterest,
+                                              const std::vector<std::vector<std::string>>& NameCorrOfInterest) {
+// *********************
   //KS: Plot only meaningful correlations
   for(int i = 0; i < nDraw; i++)
   {
     const int size = int(CorrOfInterest[i].size());
-
     if(size == 0) continue;
+    TString Title = "";
+    double Prior = 1.0, PriorError = 1.0;
+    GetNthParameter(i, Prior, PriorError, Title);
+
     auto Corr1DHist_Reduced = std::make_unique<TH1D>("Corr1DHist_Reduced", "Corr1DHist_Reduced", size, 0, size);
     Corr1DHist_Reduced->SetDirectory(nullptr);
-    Corr1DHist_Reduced->SetTitle(Corr1DHist[i][0]->GetTitle());
+    Corr1DHist_Reduced->SetTitle(Title);
     Corr1DHist_Reduced->GetYaxis()->SetTitle("Correlation");
     Corr1DHist_Reduced->SetFillColor(kBlue);
     Corr1DHist_Reduced->SetLineColor(kBlue);
-    
+
     for (int j = 0; j < size; ++j)
     {
       Corr1DHist_Reduced->GetXaxis()->SetBinLabel(j+1, NameCorrOfInterest[i][j].c_str());
@@ -1819,15 +1672,7 @@ void MCMCProcessor::DrawCorrelations1D() {
     Posterior->Write(Form("%s_Red", Corr1DHist_Reduced->GetTitle()));
     if(printToPDF) Posterior->Print(CanvasName);
   }
-
-  CorrDir->Close();
-  delete CorrDir;
-  OutputFile->cd();
-
-  SetMargins(Posterior, Margins);
-  gStyle->SetOptTitle(OptTitle);
 }
-
 
 // *********************
 // Convert posterior likelihood to Delta Chi2 used for comparison with frequentists fitter
@@ -1841,8 +1686,8 @@ void MCMCProcessor::ProduceChi2(const std::string& GroupName) const {
   for (int iPar = 0; iPar < nDraw; iPar++)
   {
     std::string GroupNameCurr;
-    if(ParamType[iPar] == kXSecPar){
-      const int InternalNumeration = iPar - ParamTypeStartPos[kXSecPar];
+    if(ParamType[iPar] == kModelPar){
+      const int InternalNumeration = iPar - ParamTypeStartPos[kModelPar];
       GroupNameCurr = ParameterGroup[InternalNumeration];
     } else {
       GroupNameCurr = "Other"; // Use Other for all legacy params
@@ -1850,7 +1695,7 @@ void MCMCProcessor::ProduceChi2(const std::string& GroupName) const {
     if (ParamVaried[iPar] == false) continue;
     if (GroupName != "All" && GroupNameCurr != GroupName) continue;
 
-    auto Chi2 = GetDeltaChi2(hpost[iPar]);
+    auto Chi2 = GetDeltaChi2(hpost[iPar].get());
     RemoveFitter(Chi2.get(), "Gauss");
 
     Chi2->Write();
@@ -1869,7 +1714,7 @@ void MCMCProcessor::MakeCredibleRegions(const std::vector<double>& CredibleRegio
                                         const bool Draw2DPosterior,
                                         const bool DrawBestFit) {
 // *********************
-  if(hpost2D.size() == 0) MakeCovariance_MP();
+  if(hpost2D.size() == 0) MakeCovariance();
   MACH3LOG_INFO("Making Credible Regions");
 
   CheckCredibleRegionsOrder(CredibleRegions, CredibleRegionStyle, CredibleRegionColor);
@@ -1990,7 +1835,7 @@ void MCMCProcessor::MakeTrianglePlot(const std::vector<std::string>& ParNames,
                                      // Other
                                      const bool CredibleInSigmas) {
 // *********************
-  if(hpost2D.size() == 0) MakeCovariance_MP();
+  if(hpost2D.size() == 0) MakeCovariance();
 
   const int nParamPlot = int(ParNames.size());
   std::vector<int> ParamNumber;
@@ -2048,7 +1893,7 @@ void MCMCProcessor::MakeTrianglePlot(const std::vector<std::string>& ParNames,
   const int nCredibleRegions = int(CredibleRegions.size());
 
   //KS: Initialise Tpad histograms etc we will need
-  std::vector<TPad*> TrianglePad(Npad);
+  std::vector<std::unique_ptr<TPad>> TrianglePad(Npad);
   //KS: 1D copy of posterior, we need it as we modify them
   std::vector<std::unique_ptr<TH1D>> hpost_copy(nParamPlot);
   std::vector<std::vector<std::unique_ptr<TH1D>>> hpost_cl(nParamPlot);
@@ -2119,7 +1964,7 @@ void MCMCProcessor::MakeTrianglePlot(const std::vector<std::string>& ParNames,
     {
       //KS: Need to go to canvas every time to have our pads in the same canvas, not pads in the pads
       Posterior->cd();
-      TrianglePad[counterPad] = new TPad(Form("TPad_%i", counterPad), Form("TPad_%i", counterPad), X_Min[x], Y_Min[y], X_Max[x], Y_Max[y]);
+      TrianglePad[counterPad] = std::make_unique<TPad>(Form("TPad_%i", counterPad), Form("TPad_%i", counterPad), X_Min[x], Y_Min[y], X_Max[x], Y_Max[y]);
 
       TrianglePad[counterPad]->SetTopMargin(0);
       TrianglePad[counterPad]->SetRightMargin(0);
@@ -2259,7 +2104,7 @@ void MCMCProcessor::MakeTrianglePlot(const std::vector<std::string>& ParNames,
     if(CredibleInSigmas)
       legend->AddEntry(hpost_cl[0][j].get(), Form("%.0f#sigma Credible Interval", CredibleIntervals[j]), "f");
     else
-      legend->AddEntry(hpost_cl[0][j].get(), Form("%.0f%% Credible Interval", CredibleRegions[j]*100), "f");
+      legend->AddEntry(hpost_cl[0][j].get(), Form("%.0f%% Credible Interval", CredibleIntervals[j]*100), "f");
   }
   for (int k = nCredibleRegions-1; k >= 0; --k)
   {
@@ -2280,9 +2125,6 @@ void MCMCProcessor::MakeTrianglePlot(const std::vector<std::string>& ParNames,
   OutputFile->cd();
   Posterior->Write();
 
-  //KS: Remove allocated structures
-  for(int i = 0; i < Npad; i++) delete TrianglePad[i];
-
   //KS: Restore margin
   SetMargins(Posterior, Margins);
 }
@@ -2291,11 +2133,6 @@ void MCMCProcessor::MakeTrianglePlot(const std::vector<std::string>& ParNames,
 // Scan the input trees
 void MCMCProcessor::ScanInput() {
 // **************************
-  // KS: This can reduce time necessary for caching even by half
-  #ifdef MULTITHREAD
-  //ROOT::EnableImplicitMT();
-  #endif
-
   // Open the Chain
   Chain = new TChain("posteriors","posteriors");
   Chain->Add(MCMCFile.c_str());
@@ -2532,7 +2369,7 @@ std::unique_ptr<TH1D> MCMCProcessor::MakePrefit() {
 void MCMCProcessor::ReadInputCov() {
 // **************************
   FindInputFiles();
-  if(CovPos[kXSecPar].back() != "none") ReadModelFile();
+  if(CovPos[kModelPar].back() != "none") ReadModelFile();
 }
 
 // **************************
@@ -2567,8 +2404,8 @@ void MCMCProcessor::FindInputFiles() {
 
   bool InputNotFound = false;
   //CW: Get the xsec Covariance matrix
-  CovPos[kXSecPar] = GetFromManager<std::vector<std::string>>(Settings["General"]["Systematics"]["XsecCovFile"], {"none"}, __FILE__ , __LINE__);
-  if(CovPos[kXSecPar].back() == "none")
+  CovPos[kModelPar] = GetFromManager<std::vector<std::string>>(Settings["General"]["Systematics"]["XsecCovFile"], {"none"}, __FILE__ , __LINE__);
+  if(CovPos[kModelPar].back() == "none")
   {
     MACH3LOG_WARN("Couldn't find XsecCov branch in output");
     InputNotFound = true;
@@ -2578,12 +2415,12 @@ void MCMCProcessor::FindInputFiles() {
   if (XsecConfig == nullptr) {
     MACH3LOG_WARN("Didn't find Config_xsec_cov tree in MCMC file! {}", MCMCFile);
   } else {
-    CovConfig[kXSecPar] = TMacroToYAML(*XsecConfig);
+    CovConfig[kModelPar] = TMacroToYAML(*XsecConfig);
   }
   if(InputNotFound) M3::Utils::PrintConfig(Settings);
 
-  for(size_t i = 0; i < CovPos[kXSecPar].size(); i++)
-    M3::AddPath(CovPos[kXSecPar][i]);
+  for(size_t i = 0; i < CovPos[kModelPar].size(); i++)
+    M3::AddPath(CovPos[kModelPar][i]);
 
   // Delete the TTrees and the input file handle since we've now got the settings we need
   delete Config;
@@ -2693,9 +2530,9 @@ void MCMCProcessor::FindInputFilesLegacy() {
 // Read the model file and get the input central values and errors
 void MCMCProcessor::ReadModelFile() {
 // ***************
-  YAML::Node XSecFile = CovConfig[kXSecPar];
+  YAML::Node ModelFile = CovConfig[kModelPar];
 
-  auto systematics = XSecFile["Systematics"];
+  auto systematics = ModelFile["Systematics"];
   int paramIndex  = 0;
   for (auto it = systematics.begin(); it != systematics.end(); ++it, ++paramIndex )
   {
@@ -2725,23 +2562,23 @@ void MCMCProcessor::ReadModelFile() {
     }
     if(rejected) continue;
 
-    ParamNames[kXSecPar].push_back(ParName);
-    ParamCentral[kXSecPar].push_back(param["Systematic"]["ParameterValues"]["PreFitValue"].as<double>());
-    ParamErrors[kXSecPar].push_back(param["Systematic"]["Error"].as<double>() );
-    ParamFlat[kXSecPar].push_back(GetFromManager<bool>(param["Systematic"]["FlatPrior"], false, __FILE__ , __LINE__));
+    ParamNames[kModelPar].push_back(ParName);
+    ParamCentral[kModelPar].push_back(param["Systematic"]["ParameterValues"]["PreFitValue"].as<double>());
+    ParamErrors[kModelPar].push_back(param["Systematic"]["Error"].as<double>() );
+    ParamFlat[kModelPar].push_back(GetFromManager<bool>(param["Systematic"]["FlatPrior"], false, __FILE__ , __LINE__));
 
     if(CheckNodeExists(param["Systematic"],"SpecialProposal", "CircularBounds")) {
-      ParamCircular[kXSecPar].push_back(true);
+      ParamCircular[kModelPar].push_back(true);
     } else {
-      ParamCircular[kXSecPar].push_back(false);
+      ParamCircular[kModelPar].push_back(false);
     }
     ParameterGroup.push_back(Group);
 
-    nParam[kXSecPar]++;
-    ParamType.push_back(kXSecPar);
+    nParam[kModelPar]++;
+    ParamType.push_back(kModelPar);
     // Params from osc group have branch name equal to fancy name while all others are basically xsec_0 for example
     if(ParameterGroup.back() == "Osc") {
-      BranchNames.push_back(ParamNames[kXSecPar].back());
+      BranchNames.push_back(ParamNames[kModelPar].back());
     } else {
       BranchNames.push_back("param_" + std::to_string(paramIndex));
     }
@@ -3335,7 +3172,7 @@ void MCMCProcessor::ParameterEvolution(const std::vector<std::string>& Names,
 
       std::string TextTitle = "Steps = 0 - "+std::to_string(Counter*IntervalsSize+IntervalsSize);
       // Project BranchNames[ParamNo] onto hpost, applying stepcut
-        Chain->Project(BranchNames[ParamNo], BranchNames[ParamNo], CutPosterior1D.c_str());
+      Chain->Project(BranchNames[ParamNo], BranchNames[ParamNo], CutPosterior1D.c_str());
 
       EvePlot->SetLineWidth(2);
       EvePlot->SetLineColor(kBlue-1);
@@ -3402,13 +3239,6 @@ bool AllUnique(unsigned int* StepNumber, size_t size) {
 void MCMCProcessor::PrepareDiagMCMC() {
 // **************************
   doDiagMCMC = true;
-    
-  if(ParStep != nullptr) {
-    MACH3LOG_ERROR("It look like ParStep was already filled ");
-    MACH3LOG_ERROR("Even though it is used for MakeCovariance_MP and for DiagMCMC");
-    MACH3LOG_ERROR("it has different structure in both for cache hits, sorry ");
-    throw MaCh3Exception(__FILE__ , __LINE__ );
-  }
   if(nBatches == 0) {
     MACH3LOG_ERROR("nBatches is equal to 0");
     MACH3LOG_ERROR("please use SetnBatches to set other value fore example 20");
@@ -3786,21 +3616,14 @@ void MCMCProcessor::AutoCorrelation() {
   std::vector<std::vector<double>> LagL(nDraw);
   auto ParamSums = GetParameterSums();
   for (int j = 0; j < nDraw; ++j) {
-    DenomSum[j].resize(nLags);
-    NumeratorSum[j].resize(nLags);
-    LagL[j].resize(nLags);
+    DenomSum[j].resize(nLags, 0.0);
+    NumeratorSum[j].resize(nLags, 0.0);
+    LagL[j].resize(nLags, 0.0);
   }
   std::vector<std::unique_ptr<TH1D>> LagKPlots(nDraw);
   // Loop over the parameters of interest
   for (int j = 0; j < nDraw; ++j)
   {
-    // Loop over each lag
-    for (int k = 0; k < nLags; ++k) {
-      NumeratorSum[j][k] = 0.0;
-      DenomSum[j][k] = 0.0;
-      LagL[j][k] = 0.0;
-    }
-
     // Make TH1Ds for each parameter which hold the lag
     TString Title = "";
     double Prior = 1.0, PriorError = 1.0;
@@ -3972,7 +3795,6 @@ void MCMCProcessor::PrepareGPU_AutoCorr(const int nLags, const std::vector<doubl
 }
 #endif
 
-
 // **************************
 // KS: calc Effective Sample Size Following @cite StanManual
 // Furthermore we calculate Sampling efficiency following @cite hanson2008mcmc
@@ -3985,8 +3807,8 @@ void MCMCProcessor::CalculateESS(const int nLags, const std::vector<std::vector<
     throw MaCh3Exception(__FILE__ , __LINE__ );
   }
   MACH3LOG_INFO("Making ESS plots...");
-  TVectorD* EffectiveSampleSize = new TVectorD(nDraw);
-  TVectorD* SamplingEfficiency = new TVectorD(nDraw);
+  TVectorD EffectiveSampleSize(nDraw);
+  TVectorD SamplingEfficiency(nDraw);
   std::vector<double> TempDenominator(nDraw);
 
   constexpr int Nhists = 5;
@@ -4019,8 +3841,8 @@ void MCMCProcessor::CalculateESS(const int nLags, const std::vector<std::vector<
   //KS: Calculate ESS and MCMC efficiency for each parameter
   for (int j = 0; j < nDraw; ++j)
   {
-    (*EffectiveSampleSize)(j) = M3::_BAD_DOUBLE_;
-    (*SamplingEfficiency)(j) = M3::_BAD_DOUBLE_;
+    EffectiveSampleSize(j) = M3::_BAD_DOUBLE_;
+    SamplingEfficiency(j) = M3::_BAD_DOUBLE_;
     TempDenominator[j] = 0.;
     //KS: Firs sum over all Calculated autocorrelations
     for (int k = 0; k < nLags; ++k)
@@ -4028,19 +3850,19 @@ void MCMCProcessor::CalculateESS(const int nLags, const std::vector<std::vector<
       TempDenominator[j] += LagL[j][k];
     }
     TempDenominator[j] = 1+2*TempDenominator[j];
-    (*EffectiveSampleSize)(j) = double(nEntries)/TempDenominator[j];
+    EffectiveSampleSize(j) = double(nEntries)/TempDenominator[j];
     // 100 because we convert to percentage
-    (*SamplingEfficiency)(j) = 100 * 1/TempDenominator[j];
+    SamplingEfficiency(j) = 100 * 1/TempDenominator[j];
 
     for(int i = 0; i < Nhists; ++i)
     {
       EffectiveSampleSizeHist[i]->SetBinContent(j+1, 0);
       EffectiveSampleSizeHist[i]->SetBinError(j+1, 0);
 
-      const double TempEntry = std::fabs((*EffectiveSampleSize)(j)) / double(nEntries);
+      const double TempEntry = std::fabs(EffectiveSampleSize(j)) / double(nEntries);
       if(Thresholds[i] >= TempEntry && TempEntry > Thresholds[i+1])
       {
-        if( std::isnan((*EffectiveSampleSize)(j)) ) continue;
+        if( std::isnan(EffectiveSampleSize(j)) ) continue;
         EffectiveSampleSizeHist[i]->SetBinContent(j+1, TempEntry);
       }
     }
@@ -4049,8 +3871,8 @@ void MCMCProcessor::CalculateESS(const int nLags, const std::vector<std::vector<
   //KS Write to the output tree
   //Save to file
   OutputFile->cd();
-  EffectiveSampleSize->Write("EffectiveSampleSize");
-  SamplingEfficiency->Write("SamplingEfficiency");
+  EffectiveSampleSize.Write("EffectiveSampleSize");
+  SamplingEfficiency.Write("SamplingEfficiency");
 
   EffectiveSampleSizeHist[0]->SetTitle("Effective Sample Size");
   EffectiveSampleSizeHist[0]->Draw();
@@ -4067,10 +3889,6 @@ void MCMCProcessor::CalculateESS(const int nLags, const std::vector<std::vector<
   }  leg->Draw("SAME");
 
   Posterior->Write("EffectiveSampleSizeCanvas");
-
-  //Delete all variables
-  delete EffectiveSampleSize;
-  delete SamplingEfficiency;
 }
 
 // **************************
@@ -4142,9 +3960,9 @@ void MCMCProcessor::BatchedAnalysis() {
   }
 
   // Calculate variance estimator using batched means following @cite chakraborty2019estimating see Eq. 1.2
-  TVectorD* BatchedVariance = new TVectorD(nDraw);
+  TVectorD BatchedVariance(nDraw);
   //KS: The hypothesis is rejected if C > z α for a given confidence level α. If the batch means do not pass the test, Correlated is reported for the half-width on the statistical reports following @cite rossetti2024batch alternatively for more old-school see Alexopoulos and Seila 1998 section 3.4.3
-  TVectorD* C_Test_Statistics = new TVectorD(nDraw);
+  TVectorD C_Test_Statistics(nDraw);
  
   std::vector<double> OverallBatchMean(nDraw);
   std::vector<double> C_Rho_Nominator(nDraw);
@@ -4169,8 +3987,8 @@ void MCMCProcessor::BatchedAnalysis() {
     C_Nominator[j] = 0.0;
     C_Denominator[j] = 0.0;
 
-    (*BatchedVariance)(j) = 0.0;
-    (*C_Test_Statistics)(j) = 0.0;
+    BatchedVariance(j) = 0.0;
+    C_Test_Statistics(j) = 0.0;
     for (int i = 0; i < nBatches; ++i)
     {
       OverallBatchMean[j] += BatchedAverages[i][j];
@@ -4186,9 +4004,9 @@ void MCMCProcessor::BatchedAnalysis() {
   {
     for (int i = 0; i < nBatches; ++i)
     {
-      (*BatchedVariance)(j) += (OverallBatchMean[j] - BatchedAverages[i][j])*(OverallBatchMean[j] - BatchedAverages[i][j]);
+      BatchedVariance(j) += (OverallBatchMean[j] - BatchedAverages[i][j])*(OverallBatchMean[j] - BatchedAverages[i][j]);
     }
-    (*BatchedVariance)(j) = (BatchLength/(nBatches-1))* (*BatchedVariance)(j);
+    BatchedVariance(j) = (BatchLength/(nBatches-1)) * BatchedVariance(j);
   }
   
   //KS: Now we focus on C test statistic, again use nowait as next is calculation is independent
@@ -4229,7 +4047,7 @@ void MCMCProcessor::BatchedAnalysis() {
   #endif
   for (int j = 0; j < nDraw; ++j)
   {
-    (*C_Test_Statistics)(j) = std::sqrt((nBatches*nBatches - 1)/(nBatches-2)) * ( C_Rho_Nominator[j]/C_Rho_Denominator[j] + C_Nominator[j]/ C_Denominator[j]);
+    C_Test_Statistics(j) = std::sqrt((nBatches*nBatches - 1)/(nBatches-2)) * ( C_Rho_Nominator[j]/C_Rho_Denominator[j] + C_Nominator[j]/ C_Denominator[j]);
   }
 #ifdef MULTITHREAD
 } //End parallel region
@@ -4237,12 +4055,8 @@ void MCMCProcessor::BatchedAnalysis() {
 
   //Save to file
   OutputFile->cd();
-  BatchedVariance->Write("BatchedMeansVariance");
-  C_Test_Statistics->Write("C_Test_Statistics");
-
-  //Delete all variables
-  delete BatchedVariance;
-  delete C_Test_Statistics;
+  BatchedVariance.Write("BatchedMeansVariance");
+  C_Test_Statistics.Write("C_Test_Statistics");
 }
 
 // **************************
@@ -4309,7 +4123,7 @@ void MCMCProcessor::PowerSpectrumAnalysis() {
   TDirectory *PowerDir = OutputFile->mkdir("PowerSpectrum");
   PowerDir->cd();
 
-  TVectorD* PowerSpectrumStepSize = new TVectorD(nPrams);
+  TVectorD PowerSpectrumStepSize(nPrams);
   for (int j = 0; j < nPrams; ++j)
   {
     auto plot = std::make_unique<TGraph>(v_size, k_j[j].data(), P_j[j].data());
@@ -4348,11 +4162,10 @@ void MCMCProcessor::PowerSpectrumAnalysis() {
     func->Draw("SAME");
 
     //KS: I have no clue what is the reason behind this. Found this in Rick Calland code...
-    (*PowerSpectrumStepSize)(j) = std::sqrt(func->GetParameter(0)/float(v_size*0.5));
+    PowerSpectrumStepSize(j) = std::sqrt(func->GetParameter(0)/float(v_size*0.5));
   }
 
-  PowerSpectrumStepSize->Write("PowerSpectrumStepSize");
-  delete PowerSpectrumStepSize;
+  PowerSpectrumStepSize.Write("PowerSpectrumStepSize");
   PowerDir->Close();
   delete PowerDir;
 
@@ -4492,6 +4305,7 @@ void MCMCProcessor::GewekeDiagnostic() {
     delete[] ParStep[i];
   }
   delete[] ParStep;
+  ParStep = nullptr;
 
   GewekeDir->Close();
   delete GewekeDir;
@@ -4619,7 +4433,7 @@ void MCMCProcessor::PrintInfo() const {
   MACH3LOG_INFO("************************************************");
   MACH3LOG_INFO("Scanning output branches...");
   MACH3LOG_INFO("# Useful entries in tree: \033[1;32m {} \033[0m ", nDraw);
-  MACH3LOG_INFO("# Model params:  \033[1;32m {} starting at {} \033[0m ", nParam[kXSecPar], ParamTypeStartPos[kXSecPar]);
+  MACH3LOG_INFO("# Model params:  \033[1;32m {} starting at {} \033[0m ", nParam[kModelPar], ParamTypeStartPos[kModelPar]);
   MACH3LOG_INFO("# With following groups: ");
   for (const std::string& key : orderedKeys) {
     MACH3LOG_INFO(" # {} params: {}", key, paramCounts[key]);

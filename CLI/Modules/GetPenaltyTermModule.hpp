@@ -21,7 +21,7 @@ namespace M3{
 /// This module retrieves penalty terms from flux and cross-section systematic
 /// chains, since these systematic uncertainties are handled separately and the
 /// penalty term cannot be taken directly from the chain.
-class GetPenaltyTermModule: public IModuleBase{
+class GetPenaltyTermModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~GetPenaltyTermModule();

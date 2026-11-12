@@ -158,7 +158,7 @@ int BinningHandler::FindGlobalBin(const int NomSample,
     const double Var = *KinVar[i];
     const int Bin = Binning.FindBin(i, Var, NomBin[i]);
     // KS: If we are outside of range in only one dimension this mean out of bounds, we can simply quickly finish
-    if(Bin < 0) return M3::UnderOverFlowBin;
+    if(Bin == M3::UnderOverFlowBin) return M3::UnderOverFlowBin;
     // KS: inline GetBin computation to avoid any memory allocation, which in reweight loop is very costly
     GlobalBin += Bin * Binning.Strides[i];
   }
