@@ -703,25 +703,14 @@ void OscProcessor::MakePiePlot() {
   constexpr double radius     = 0.4;
   constexpr double rad_to_deg = 180.0 / TMath::Pi();
 
-  // Maximum number of sigma levels we are ever willing to draw
-  constexpr int max_sigma = 5;
-  // Fill colours for 1..5 sigma, farther out = lighter. Tweak to taste.
-  const std::array<Color_t, max_sigma> sigma_colors = {13, 12, 11, 17, 18};
-
   // get best fit for delta CP
   const double best_fit = (*Means_HPD)(DeltaCPIndex);
-  // Errors may be stored with a sign, we only care about the size
-  const double sigma_p  = std::abs((*Errors_HPD_Positive)(DeltaCPIndex));
-  const double sigma_n  = std::abs((*Errors_HPD_Negative)(DeltaCPIndex));
-
-  if (!std::isfinite(best_fit) || !std::isfinite(sigma_p) || !std::isfinite(sigma_n)) {
-    MACH3LOG_WARN("Will not {}, as HPD values are not finite", __func__);
-    return;
-  }
+  const double sigma_p = (*Errors_HPD_Positive)(DeltaCPIndex);
+  const double sigma_n = (*Errors_HPD_Negative)(DeltaCPIndex);
 
   // ROOT expects TEllipse angles in degrees, counterclockwise from the x-axis.
   // If phimax < phimin, ROOT draws counterclockwise across the full circle, causing overlaps.
-  // So we always make sure phimin < phimax, splitting wedges that cross +-pi.
+  // This ensures threesigA slice stays within the intended range.
   auto draw_wedge = [&](double lo, double hi, Color_t color) {
     auto draw = [&](double a_rad, double b_rad) {
       TEllipse e(0.5, 0.5, radius, radius, a_rad * rad_to_deg, b_rad * rad_to_deg);
@@ -747,32 +736,19 @@ void OscProcessor::MakePiePlot() {
     }
   };
 
-  // Unwrapped intervals for n sigma
+  // Unwrapped intervals for 1, 2, 3 sigma
   auto lower = [&](double n) { return best_fit - n * sigma_n; };
   auto upper = [&](double n) { return best_fit + n * sigma_p; };
 
-  // Smartly choose how many sigma levels to show:
-  // keep adding levels (up to max_sigma) until one of them covers the whole circle.
-  // Anything beyond that would be invisible, so there is no point drawing it.
-  //  - peaked posterior: 1,2,3 sigma wedges, plus 4/5 sigma if 3 sigma still leaves a gap
-  //  - flat posterior:   stops as soon as the circle is full (e.g. 1 and 2 sigma only)
-  int n_levels = max_sigma;
-  for (int n = 1; n <= max_sigma; ++n) {
-    if (upper(n) - lower(n) >= two_pi) {
-      n_levels = n;
-      break;
-    }
-  }
-  MACH3LOG_INFO("{}: drawing up to {} sigma", __func__, n_levels);
-
   // Dummy objects only used for legend colours
-  std::array<TEllipse, max_sigma> legend_ellipses;
-  for (int i = 0; i < max_sigma; ++i) {
-    legend_ellipses[i] = TEllipse(0.5, 0.5, radius, radius);
-    legend_ellipses[i].SetFillColor(sigma_colors[i]);
-  }
+  TEllipse onesig   (0.5, 0.5, radius, radius);
+  TEllipse twosigA  (0.5, 0.5, radius, radius);
+  TEllipse threesigA(0.5, 0.5, radius, radius);
+  onesig.SetFillColor(13);
+  twosigA.SetFillColor(12);
+  threesigA.SetFillColor(11);
 
-  // White background disc so the outline is always visible (region outside last sigma)
+  // White background disc so the outline is always visible (region outside 3 sigma)
   TEllipse bg(0.5, 0.5, radius, radius);
   bg.SetFillColor(0);
   bg.SetFillStyle(1001);
@@ -792,22 +768,19 @@ void OscProcessor::MakePiePlot() {
 
   bg.Draw();
   // Largest first, smaller ones paint over it. Overlaps resolve themselves.
-  for (int n = n_levels; n >= 1; --n) {
-    draw_wedge(lower(n), upper(n), sigma_colors[n - 1]);
-  }
+  draw_wedge(lower(3.0), upper(3.0), 11);
+  draw_wedge(lower(2.0), upper(2.0), 12);
+  draw_wedge(lower(1.0), upper(1.0), 13);
 
   line1.Draw();
   line2.Draw();
   bf.Draw();
 
-  // Legend grows with the number of levels shown
-  constexpr double leg_top        = 0.95;
-  constexpr double leg_row_height = 0.0375;
-  TLegend leg(0.0, leg_top - leg_row_height * (n_levels + 1), 0.23, leg_top);
-  leg.AddEntry(&bf, "Best Fit", "L");
-  for (int n = 1; n <= n_levels; ++n) {
-    leg.AddEntry(&legend_ellipses[n - 1], fmt::format("{}#sigma", n).c_str(), "F");
-  }
+  TLegend leg(0.0, 0.8, 0.23, 0.95);
+  leg.AddEntry(&bf,        "Best Fit", "L");
+  leg.AddEntry(&onesig,    "1#sigma",  "F");
+  leg.AddEntry(&twosigA,   "2#sigma",  "F");
+  leg.AddEntry(&threesigA, "3#sigma",  "F");
   leg.Draw();
 
   // KS: Simple lambda to avoid copy-pasting
