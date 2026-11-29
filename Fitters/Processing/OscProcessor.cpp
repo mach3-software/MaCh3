@@ -699,94 +699,115 @@ void OscProcessor::MakePiePlot() {
     return;
   }
   MACH3LOG_INFO("Starting {}", __func__);
+  constexpr double two_pi     = 2.0 * TMath::Pi();
+  constexpr double radius     = 0.4;
+  constexpr double rad_to_deg = 180.0 / TMath::Pi();
+
+  // Maximum number of sigma levels we are ever willing to draw
+  constexpr int max_sigma = 5;
+  // Fill colours for 1..5 sigma, farther out = lighter. Tweak to taste.
+  const std::array<Color_t, max_sigma> sigma_colors = {13, 12, 11, 17, 18};
 
   // get best fit for delta CP
   const double best_fit = (*Means_HPD)(DeltaCPIndex);
+  // Errors may be stored with a sign, we only care about the size
+  const double sigma_p  = std::abs((*Errors_HPD_Positive)(DeltaCPIndex));
+  const double sigma_n  = std::abs((*Errors_HPD_Negative)(DeltaCPIndex));
 
-  const double sigma_p = (*Errors_HPD_Positive)(DeltaCPIndex);
-  const double sigma_n = (*Errors_HPD_Negative)(DeltaCPIndex);
-  // make sure result is between -pi and pi
-  auto wrap_pi = [](double x) {
-    while (x > TMath::Pi())  x -= 2*TMath::Pi();
-    while (x < -TMath::Pi()) x += 2*TMath::Pi();
-    return x;
-  };
-
-  std::array<double, 6> bds;
-  bds[0] = wrap_pi(best_fit - 3.0 * sigma_n); // -3σ
-  bds[1] = wrap_pi(best_fit - 2.0 * sigma_n); // -2σ
-  bds[2] = wrap_pi(best_fit - 1.0 * sigma_n); // -1σ
-  bds[3] = wrap_pi(best_fit + 1.0 * sigma_p); // +1σ
-  bds[4] = wrap_pi(best_fit + 2.0 * sigma_p); // +2σ
-  bds[5] = wrap_pi(best_fit + 3.0 * sigma_p); // +3σ
-
-  constexpr double radius = 0.4;
-  constexpr double rad_to_deg = 180.0 / TMath::Pi();
+  if (!std::isfinite(best_fit) || !std::isfinite(sigma_p) || !std::isfinite(sigma_n)) {
+    MACH3LOG_WARN("Will not {}, as HPD values are not finite", __func__);
+    return;
+  }
 
   // ROOT expects TEllipse angles in degrees, counterclockwise from the x-axis.
   // If phimax < phimin, ROOT draws counterclockwise across the full circle, causing overlaps.
-  // This ensures threesigA slice stays within the intended range.
-  auto normalize_angle = [](double rad) {
-    // If rad is negative, add 2*pi to wrap into [0, 2*pi)
-    if (rad < 0) rad += 2.0 * TMath::Pi();
-    return rad;
+  // So we always make sure phimin < phimax, splitting wedges that cross +-pi.
+  auto draw_wedge = [&](double lo, double hi, Color_t color) {
+    auto draw = [&](double a_rad, double b_rad) {
+      TEllipse e(0.5, 0.5, radius, radius, a_rad * rad_to_deg, b_rad * rad_to_deg);
+      e.SetFillColor(color);
+      e.SetFillStyle(1001);
+      e.DrawClone(); // pad takes ownership of the clone
+    };
+
+    if (hi - lo >= two_pi) { // interval covers the whole circle
+      draw(0.0, two_pi);
+      return;
+    }
+
+    // Shift lo into [-pi, pi) while keeping the width unchanged
+    while (lo < -TMath::Pi())  { lo += two_pi; hi += two_pi; }
+    while (lo >= TMath::Pi())  { lo -= two_pi; hi -= two_pi; }
+
+    if (hi <= TMath::Pi()) {
+      draw(lo, hi);
+    } else { // crosses +-pi -> split into two wedges
+      draw(lo, TMath::Pi());
+      draw(-TMath::Pi(), hi - two_pi);
+    }
   };
 
-  TEllipse onesig   (0.5, 0.5, radius, radius, bds[2] * rad_to_deg, bds[4] * rad_to_deg);
-  TEllipse twosigA  (0.5, 0.5, radius, radius, bds[1] * rad_to_deg, bds[2] * rad_to_deg);
-  TEllipse twosigB  (0.5, 0.5, radius, radius, bds[3] * rad_to_deg, bds[4] * rad_to_deg);
+  // Unwrapped intervals for n sigma
+  auto lower = [&](double n) { return best_fit - n * sigma_n; };
+  auto upper = [&](double n) { return best_fit + n * sigma_p; };
 
-  // three sigma slices
-  TEllipse threesigA(0.5, 0.5, radius, radius, bds[0] * rad_to_deg, normalize_angle(bds[1]) * rad_to_deg);
-  TEllipse threesigB(0.5, 0.5, radius, radius, bds[4] * rad_to_deg, bds[5] * rad_to_deg);
+  // Smartly choose how many sigma levels to show:
+  // keep adding levels (up to max_sigma) until one of them covers the whole circle.
+  // Anything beyond that would be invisible, so there is no point drawing it.
+  //  - peaked posterior: 1,2,3 sigma wedges, plus 4/5 sigma if 3 sigma still leaves a gap
+  //  - flat posterior:   stops as soon as the circle is full (e.g. 1 and 2 sigma only)
+  int n_levels = max_sigma;
+  for (int n = 1; n <= max_sigma; ++n) {
+    if (upper(n) - lower(n) >= two_pi) {
+      n_levels = n;
+      break;
+    }
+  }
+  MACH3LOG_INFO("{}: drawing up to {} sigma", __func__, n_levels);
 
-  // Remaining slices
-  TEllipse rest(0.5, 0.5, radius, radius, bds[5]*rad_to_deg, bds[0]*rad_to_deg);
-  TEllipse restA(0.5, 0.5, radius, radius, bds[5]*rad_to_deg, 180.0);
-  TEllipse restB(0.5, 0.5, radius, radius, -180.0, bds[0]*rad_to_deg);
+  // Dummy objects only used for legend colours
+  std::array<TEllipse, max_sigma> legend_ellipses;
+  for (int i = 0; i < max_sigma; ++i) {
+    legend_ellipses[i] = TEllipse(0.5, 0.5, radius, radius);
+    legend_ellipses[i].SetFillColor(sigma_colors[i]);
+  }
 
-  onesig.SetFillColor(13);
-  twosigA.SetFillColor(12);
-  twosigB.SetFillColor(12);
-  threesigA.SetFillColor(11);
-  threesigB.SetFillColor(11);
+  // White background disc so the outline is always visible (region outside last sigma)
+  TEllipse bg(0.5, 0.5, radius, radius);
+  bg.SetFillColor(0);
+  bg.SetFillStyle(1001);
+
   TLine line1(0.5 - radius, 0.5, 0.5 + radius, 0.5);
   line1.SetLineWidth(3);
 
   TLine line2(0.5, 0.5 - radius, 0.5, 0.5 + radius);
   line2.SetLineWidth(3);
 
-  TArrow bf(0.5, 0.5, 0.5 + radius * cos(best_fit),0.5 + radius * sin(best_fit),0.04, "|>");
+  TArrow bf(0.5, 0.5, 0.5 + radius * cos(best_fit), 0.5 + radius * sin(best_fit), 0.04, "|>");
   bf.SetLineWidth(3);
   bf.SetLineColor(kRed);
   bf.SetFillColor(kRed);
 
   TCanvas canvas("canvas", "canvas", 0, 0, 1000, 1000);
-  onesig.Draw();
-  twosigA.Draw();
-  twosigB.Draw();
-  threesigA.Draw();
-  threesigB.Draw();
 
-  // Check if the rest wraps around the circle
-  if (bds[5] > 0) {
-    // Single rest slice
-    rest.Draw();
-  } else {
-    // Split rest into two slices
-    restA.Draw();
-    restB.Draw();
+  bg.Draw();
+  // Largest first, smaller ones paint over it. Overlaps resolve themselves.
+  for (int n = n_levels; n >= 1; --n) {
+    draw_wedge(lower(n), upper(n), sigma_colors[n - 1]);
   }
 
   line1.Draw();
   line2.Draw();
   bf.Draw();
 
-  TLegend leg(0.0, 0.8, 0.23, 0.95);
-  leg.AddEntry(&bf,        "Best Fit", "L");
-  leg.AddEntry(&onesig,    "1#sigma",  "F");
-  leg.AddEntry(&twosigA,   "2#sigma",  "F");
-  leg.AddEntry(&threesigA, "3#sigma",  "F");
+  // Legend grows with the number of levels shown
+  constexpr double leg_top        = 0.95;
+  constexpr double leg_row_height = 0.0375;
+  TLegend leg(0.0, leg_top - leg_row_height * (n_levels + 1), 0.23, leg_top);
+  leg.AddEntry(&bf, "Best Fit", "L");
+  for (int n = 1; n <= n_levels; ++n) {
+    leg.AddEntry(&legend_ellipses[n - 1], fmt::format("{}#sigma", n).c_str(), "F");
+  }
   leg.Draw();
 
   // KS: Simple lambda to avoid copy-pasting
@@ -844,9 +865,7 @@ void OscProcessor::MakePiePlot() {
     draw_text(tmp2);
   }
 
-  TLatex tbf(0.5 + (radius + 0.02) * cos(best_fit),
-             0.5 + (radius + 0.02) * sin(best_fit),
-             fmt::format("{:.2f}", best_fit).c_str());
+  TLatex tbf(tbf_x, tbf_y, fmt::format("{:.2f}", best_fit).c_str());
   draw_text(tbf, kRed);
 
   canvas.Print(CanvasName);
