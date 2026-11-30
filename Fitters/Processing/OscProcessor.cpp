@@ -77,17 +77,17 @@ void OscProcessor::LoadAdditionalInfo() {
   {
     Chain->SetAlias("J_cp", "TMath::Sqrt(sin2th_13)*TMath::Sqrt(1.-sin2th_13)*TMath::Sqrt(1.-sin2th_13)*TMath::Sqrt(sin2th_12)*TMath::Sqrt(1.-sin2th_12)*TMath::Sqrt(sin2th_23)*TMath::Sqrt(1.-sin2th_23)*TMath::Sin(delta_cp)");
     BranchNames.push_back("J_cp");
-    ParamType.push_back(kXSecPar);
-    nParam[kXSecPar]++;
+    ParamType.push_back(kModelPar);
+    nParam[kModelPar]++;
     nDraw++;
 
     /// @todo we should actually calculate central value and prior error but leave it for now...
-    ParamCentral[kXSecPar].push_back( 0. );
-    ParamErrors[kXSecPar].push_back( 1. );
+    ParamCentral[kModelPar].push_back( 0. );
+    ParamErrors[kModelPar].push_back( 1. );
     // Push back the name
-    ParamNames[kXSecPar].push_back("J_cp");
-    ParamFlat[kXSecPar].push_back( false );
-    ParamCircular[kXSecPar].push_back( false );
+    ParamNames[kModelPar].push_back("J_cp");
+    ParamFlat[kModelPar].push_back( false );
+    ParamCircular[kModelPar].push_back( false );
   } else if(PlotJarlskog && !OscEnabled) {
     MACH3LOG_ERROR("Trying to enable Jarlskog without oscillations");
     throw MaCh3Exception(__FILE__,__LINE__);
@@ -96,12 +96,11 @@ void OscProcessor::LoadAdditionalInfo() {
 
 // ***************
 // Calculate Jarlskog Invariant using oscillation parameters
-double OscProcessor::CalcJarlskog(const double s2th13, const double s2th23, const double s2th12, const double dcp) const {
+double OscProcessor::CalcJarlskog(const double s2th13, const double s2th23, const double s2th12, const double sdcp) const {
 // ***************
   const double s13  = std::sqrt(s2th13);
   const double s23  = std::sqrt(s2th23);
   const double s12  = std::sqrt(s2th12);
-  const double sdcp = std::sin(dcp);
   const double c13  = std::sqrt(1.-s2th13);
   const double c12  = std::sqrt(1.-s2th12);
   const double c23  = std::sqrt(1.-s2th23);
@@ -240,31 +239,31 @@ void OscProcessor::PerformJarlskogAnalysis() {
   jarl_th23->SetTitle("Jarlskog Invariant;J #equiv s_{13}c_{13}^{2}s_{12}c_{12}s_{23}c_{23}sin#delta;Posterior probability");
 
   // Clones
-  auto jarl_IH  = M3::Clone(jarl.get(), "jarl_IH");
-  auto jarl_NH  = M3::Clone(jarl.get(), "jarl_NH");
+  auto jarl_IH  = M3::Clone(jarl, "jarl_IH");
+  auto jarl_NH  = M3::Clone(jarl, "jarl_NH");
 
-  auto jarl_th23_IH  = M3::Clone(jarl_th23.get(), "jarl_th23_IH");
-  auto jarl_th23_NH  = M3::Clone(jarl_th23.get(), "jarl_th23_NH");
+  auto jarl_th23_IH  = M3::Clone(jarl_th23, "jarl_th23_IH");
+  auto jarl_th23_NH  = M3::Clone(jarl_th23, "jarl_th23_NH");
 
-  auto jarl_dcp_IH  = M3::Clone(jarl_dcp.get(), "jarl_dcp_IH");
-  auto jarl_dcp_NH  = M3::Clone(jarl_dcp.get(), "jarl_dcp_NH");
+  auto jarl_dcp_IH  = M3::Clone(jarl_dcp, "jarl_dcp_IH");
+  auto jarl_dcp_NH  = M3::Clone(jarl_dcp, "jarl_dcp_NH");
 
-  auto jarl_flatsindcp          = M3::Clone(jarl.get(), "jarl_flatsindcp");
-  auto jarl_IH_flatsindcp       = M3::Clone(jarl.get(), "jarl_IH_flatsindcp");
-  auto jarl_NH_flatsindcp       = M3::Clone(jarl.get(), "jarl_NH_flatsindcp");
+  auto jarl_flatsindcp          = M3::Clone(jarl, "jarl_flatsindcp");
+  auto jarl_IH_flatsindcp       = M3::Clone(jarl, "jarl_IH_flatsindcp");
+  auto jarl_NH_flatsindcp       = M3::Clone(jarl, "jarl_NH_flatsindcp");
 
   auto jarl_th23_flatsindcp     = M3::Clone(jarl_th23.get(), "jarl_th23_flatsindcp");
   auto jarl_th23_IH_flatsindcp  = M3::Clone(jarl_th23.get(), "jarl_th23_IH_flatsindcp");
   auto jarl_th23_NH_flatsindcp  = M3::Clone(jarl_th23.get(), "jarl_th23_NH_flatsindcp");
 
-  auto jarl_prior               = M3::Clone(jarl.get(), "jarl_prior");
-  auto jarl_prior_flatsindcp    = M3::Clone(jarl.get(), "jarl_prior_flatsindcp");
+  auto jarl_prior               = M3::Clone(jarl, "jarl_prior");
+  auto jarl_prior_flatsindcp    = M3::Clone(jarl, "jarl_prior_flatsindcp");
   std::unique_ptr<TH1D> jarl_wRC_prior, jarl_wRC_prior_flatsindcp, jarl_wRC_prior_t2kth23;
   // Only use this if chain has reweigh weight [mostly coming from Reactor Constrains]
   if(DoReweight){
-    jarl_wRC_prior            = M3::Clone(jarl.get(), "jarl_wRC_prior");
-    jarl_wRC_prior_flatsindcp = M3::Clone(jarl.get(), "jarl_wRC_prior_flatsindcp");
-    jarl_wRC_prior_t2kth23    = M3::Clone(jarl.get(), "jarl_wRC_prior_flatsindcp");
+    jarl_wRC_prior            = M3::Clone(jarl, "jarl_wRC_prior");
+    jarl_wRC_prior_flatsindcp = M3::Clone(jarl, "jarl_wRC_prior_flatsindcp");
+    jarl_wRC_prior_t2kth23    = M3::Clone(jarl, "jarl_wRC_prior_flatsindcp");
   }
 
   // to apply a prior that is flat in sin(dcp) intead of dcp
@@ -283,7 +282,7 @@ void OscProcessor::PerformJarlskogAnalysis() {
 
     if(step < BurnInCut) continue; // burn-in cut
 
-    const double j = CalcJarlskog(s2th13, s2th23, s2th12, dcp);
+    const double j = CalcJarlskog(s2th13, s2th23, s2th12, std::sin(dcp));
     const double prior_weight = prior3->Eval(dcp);
 
     jarl->Fill(j, weight);
@@ -300,31 +299,21 @@ void OscProcessor::PerformJarlskogAnalysis() {
     // KS: This is hardcoded but we always assume flat in delta CP so probably fine
     const double prior_sindcp = M3::rand::Uniform(-1., 1.);
 
-    const double prior_s13          = std::sqrt(prior_s2th13);
-    const double prior_s23          = std::sqrt(prior_s2th23);
-    const double prior_s12          = std::sqrt(prior_s2th12);
-    const double prior_sdcp         = std::sin(prior_dcp);
-    const double prior_c13          = std::sqrt(1.-prior_s2th13);
-    const double prior_c12          = std::sqrt(1.-prior_s2th12);
-    const double prior_c23          = std::sqrt(1.-prior_s2th23);
-    const double prior_j            = prior_s13*prior_c13*prior_c13*prior_s12*prior_c12*prior_s23*prior_c23*prior_sdcp;
-    const double prior_flatsindcp_j = prior_s13*prior_c13*prior_c13*prior_s12*prior_c12*prior_s23*prior_c23*prior_sindcp;
+    const double prior_j = CalcJarlskog(prior_s2th13, prior_s2th23, prior_s2th12, std::sin(prior_dcp));
+    const double prior_flatsindcp_j = CalcJarlskog(prior_s2th13, prior_s2th23, prior_s2th12, prior_sindcp);
 
     jarl_prior->Fill(prior_j);
     jarl_prior_flatsindcp->Fill(prior_flatsindcp_j);
 
     if(DoReweight) {
-      const double prior_wRC_s2th13       = M3::rand::Gaus(Sin13_NewPrior.first, Sin13_NewPrior.second);
-      const double prior_wRC_s13          = std::sqrt(prior_wRC_s2th13);
-      const double prior_wRC_c13          = std::sqrt(1.-prior_wRC_s2th13);
-      const double prior_wRC_j            = prior_wRC_s13*prior_wRC_c13*prior_wRC_c13*prior_s12*prior_c12*prior_s23*prior_c23*prior_sdcp;
-      const double prior_wRC_flatsindcp_j = prior_wRC_s13*prior_wRC_c13*prior_wRC_c13*prior_s12*prior_c12*prior_s23*prior_c23*prior_sindcp;
-      const double s23                    = std::sqrt(s2th23);
-      const double c23                    = std::sqrt(1.-s2th23);
+      const double prior_wRC_s2th13 = M3::rand::Gaus(Sin13_NewPrior.first, Sin13_NewPrior.second);
+      const double prior_wRC_j            = CalcJarlskog(prior_wRC_s2th13, prior_s2th23, prior_s2th12, std::sin(prior_dcp));
+      const double prior_wRC_flatsindcp_j = CalcJarlskog(prior_wRC_s2th13, prior_s2th23, prior_s2th12, prior_sindcp);
+      const double prior_wRC_t2kth23_j    = CalcJarlskog(prior_wRC_s2th13, s2th23,       prior_s2th12, std::sin(prior_dcp));
 
       jarl_wRC_prior->Fill(prior_wRC_j);
       jarl_wRC_prior_flatsindcp->Fill(prior_wRC_flatsindcp_j);
-      jarl_wRC_prior_t2kth23->Fill(prior_wRC_s13*prior_wRC_c13*prior_wRC_c13*prior_s12*prior_c12*s23*c23*prior_sdcp);
+      jarl_wRC_prior_t2kth23->Fill(prior_wRC_t2kth23_j);
     }
 
     if(dm2 > 0.) {
@@ -390,6 +379,46 @@ void OscProcessor::PerformJarlskogAnalysis() {
   OutputFile->cd();
 }
 
+// ***************
+void JarlskogCredible(TH1* h_copy, TH1* h_1sig, TH1* h_2sig, TH1* h_3sig,
+                      double bf, double cl1, double cl2, double cl3, double cl_max,
+                      double& low1, double& up1, double& low2, double& up2, double& low3, double& up3) {
+// ***************
+  const double integral = h_copy->Integral();
+  double tsum = 0.;
+
+  while ((tsum / integral) < cl_max) {
+    double tmax   = h_copy->GetMaximum();
+    int    bin    = h_copy->GetMaximumBin();
+    double xval   = h_copy->GetXaxis()->GetBinCenter(bin);
+    double xwidth = h_copy->GetXaxis()->GetBinWidth(bin);
+    double frac   = tsum / integral;
+
+    if (frac < cl1) {
+      h_copy->SetBinContent(bin, -1.0);
+      h_1sig->SetBinContent(bin, 0.);
+      h_2sig->SetBinContent(bin, 0.);
+      h_3sig->SetBinContent(bin, 0.);
+      if (xval < low1 && xval < bf) low1 = xval - xwidth / 2.;
+      if (xval > up1  && xval > bf) up1  = xval + xwidth / 2.;
+    }
+    else if (frac < cl2) {
+      h_copy->SetBinContent(bin, -5.0);
+      h_2sig->SetBinContent(bin, 0.);
+      h_3sig->SetBinContent(bin, 0.);
+      if (xval < low2 && xval < bf) low2 = xval - xwidth / 2.;
+      if (xval > up2  && xval > bf) up2  = xval + xwidth / 2.;
+    }
+    else if (frac < cl3) {
+      h_copy->SetBinContent(bin, -9.0);
+      h_3sig->SetBinContent(bin, 0.);
+      if (xval < low3 && xval < bf) low3 = xval - xwidth / 2.;
+      if (xval > up3  && xval > bf) up3  = xval + xwidth / 2.;
+    }
+
+    tsum += tmax;
+  }
+}
 
 // ***************
 void OscProcessor::MakeJarlskogPlot(const std::unique_ptr<TH1D>& jarl,
@@ -413,7 +442,7 @@ void OscProcessor::MakeJarlskogPlot(const std::unique_ptr<TH1D>& jarl,
       j_hist_sdcp = M3::Clone(jarl_NH_flatsindcp.get(), "");
       j_hist->SetTitle(";J_{CP} #equiv s_{13}c^{2}_{13}s_{12}c_{12}s_{23}c_{23}sin#delta_{CP};Posterior probability");
     } else if(hierarchy == 0) {
-      j_hist = M3::Clone(jarl.get(), "");
+      j_hist = M3::Clone(jarl, "");
       j_hist_sdcp = M3::Clone(jarl_flatsindcp.get(), "");
       j_hist->SetTitle(";J_{CP} #equiv s_{13}c^{2}_{13}s_{12}c_{12}s_{23}c_{23}sin#delta_{CP};Posterior probability");
     } else if(hierarchy == -1) {
@@ -474,6 +503,17 @@ void OscProcessor::MakeJarlskogPlot(const std::unique_ptr<TH1D>& jarl,
     double j_3sig_low = 9999999.;;
     double j_3sig_up  = -9999999.;
 
+    double contlevel1 = 0.68;
+    double contlevel2 = 0.90;
+    double contlevel4 = 0.99;
+    double contlevel5 = 0.9973;
+
+    // Get credible for Jarlskog with delta_CP
+    JarlskogCredible(j_hist_copy.get(), j_hist_1sig.get(), j_hist_2sig.get(), j_hist_3sig.get(),
+                     j_bf, contlevel1, contlevel2, contlevel4, contlevel5,
+                     j_1sig_low, j_1sig_up,
+                     j_2sig_low, j_2sig_up,
+                     j_3sig_low, j_3sig_up);
 
     std::unique_ptr<TH1D> j_hist_sdcp_copy = M3::Clone(j_hist_sdcp.get(), "j_hist_sdcp_copy");
     std::unique_ptr<TH1D> j_hist_sdcp_1sig = M3::Clone(j_hist_sdcp.get(), "j_hist_sdcp_1sig");
@@ -488,74 +528,12 @@ void OscProcessor::MakeJarlskogPlot(const std::unique_ptr<TH1D>& jarl,
     double j_sdcp_3sig_low = 9999999.;;
     double j_sdcp_3sig_up  = -9999999.;
 
-    double contlevel1 = 0.68;
-    double contlevel2 = 0.90;
-    double contlevel4 = 0.99;
-    double contlevel5 = 0.9973;
-    double integral, tsum = 0.;
-
-    integral = j_hist_copy->Integral();
-
-    while((tsum/integral)<contlevel5) {
-      double tmax = j_hist_copy->GetMaximum();
-      int bin = j_hist_copy->GetMaximumBin();
-      double xval = j_hist_copy->GetXaxis()->GetBinCenter(bin);
-      double xwidth = j_hist_copy->GetXaxis()->GetBinWidth(bin);
-      if((tsum/integral)<contlevel1) {
-        j_hist_copy->SetBinContent(bin,-1.0);
-        j_hist_1sig->SetBinContent(bin,0.);
-        j_hist_2sig->SetBinContent(bin,0.);
-        j_hist_3sig->SetBinContent(bin,0.);
-        if(xval<j_1sig_low && xval<j_bf) j_1sig_low = xval - xwidth/2.;
-        if(xval>j_1sig_up && xval>j_bf) j_1sig_up = xval + xwidth/2.;
-      }
-      if((tsum/integral)<contlevel2  && (tsum / integral > contlevel1) ) {
-        j_hist_copy->SetBinContent(bin,-5.0);
-        j_hist_2sig->SetBinContent(bin,0.);
-        j_hist_3sig->SetBinContent(bin,0.);
-        if(xval<j_2sig_low && xval<j_bf) j_2sig_low = xval - xwidth/2.;
-        if(xval>j_2sig_up && xval>j_bf) j_2sig_up = xval + xwidth/2.;
-      }
-      if((tsum/integral)<contlevel4  && (tsum / integral > contlevel1) ) {
-        j_hist_copy->SetBinContent(bin,-9.0);
-        j_hist_3sig->SetBinContent(bin,0.);
-        if(xval < j_3sig_low && xval <j_bf) j_3sig_low = xval - xwidth/2.;
-        if(xval > j_3sig_up && xval > j_bf) j_3sig_up = xval + xwidth/2.;
-      }
-      tsum+=tmax;
-    }
-
-    integral = j_hist_sdcp_copy->Integral();
-    tsum = 0.;
-
-    while((tsum/integral)<contlevel5) {
-      double tmax = j_hist_sdcp_copy->GetMaximum();
-      int bin = j_hist_sdcp_copy->GetMaximumBin();
-      double xval = j_hist_sdcp_copy->GetXaxis()->GetBinCenter(bin);
-      double xwidth = j_hist_sdcp_copy->GetXaxis()->GetBinWidth(bin);
-      if((tsum/integral)<contlevel1) {
-        j_hist_sdcp_copy->SetBinContent(bin,-1.0);
-        j_hist_sdcp_1sig->SetBinContent(bin,0.);
-        j_hist_sdcp_2sig->SetBinContent(bin,0.);
-        j_hist_sdcp_3sig->SetBinContent(bin,0.);
-        if(xval<j_sdcp_1sig_low && xval<j_bf) j_sdcp_1sig_low = xval - xwidth/2.;
-        if(xval>j_sdcp_1sig_up && xval>j_bf) j_sdcp_1sig_up = xval + xwidth/2.;
-      }
-      if((tsum/integral)<contlevel2  && (tsum / integral > contlevel1) ) {
-        j_hist_sdcp_copy->SetBinContent(bin,-5.0);
-        j_hist_sdcp_2sig->SetBinContent(bin,0.);
-        j_hist_sdcp_3sig->SetBinContent(bin,0.);
-        if(xval<j_sdcp_2sig_low && xval<j_bf) j_sdcp_2sig_low = xval - xwidth/2.;
-        if(xval>j_sdcp_2sig_up && xval>j_bf) j_sdcp_2sig_up = xval + xwidth/2.;
-      }
-      if((tsum/integral)<contlevel4  && (tsum / integral > contlevel1) ) {
-        j_hist_sdcp_copy->SetBinContent(bin,-9.0);
-        j_hist_sdcp_3sig->SetBinContent(bin,0.);
-        if(xval<j_sdcp_3sig_low && xval<j_bf) j_sdcp_3sig_low = xval - xwidth/2.;
-        if(xval>j_sdcp_3sig_up && xval>j_bf) j_sdcp_3sig_up = xval + xwidth/2.;
-      }
-      tsum+=tmax;
-    }
+    // Get credible for Jarlskog with sin(delta_CP)
+    JarlskogCredible(j_hist_sdcp_copy.get(), j_hist_sdcp_1sig.get(), j_hist_sdcp_2sig.get(), j_hist_sdcp_3sig.get(),
+                     j_bf, contlevel1, contlevel2, contlevel4, contlevel5,
+                     j_sdcp_1sig_low, j_sdcp_1sig_up,
+                     j_sdcp_2sig_low, j_sdcp_2sig_up,
+                     j_sdcp_3sig_low, j_sdcp_3sig_up);
 
     j_hist_1sig->SetLineStyle(9);
     j_hist_sdcp_1sig->SetLineStyle(9);
@@ -699,84 +677,78 @@ void OscProcessor::MakePiePlot() {
     return;
   }
   MACH3LOG_INFO("Starting {}", __func__);
+  constexpr double two_pi     = 2.0 * TMath::Pi();
+  constexpr double radius     = 0.4;
+  constexpr double rad_to_deg = 180.0 / TMath::Pi();
 
   // get best fit for delta CP
   const double best_fit = (*Means_HPD)(DeltaCPIndex);
-
   const double sigma_p = (*Errors_HPD_Positive)(DeltaCPIndex);
   const double sigma_n = (*Errors_HPD_Negative)(DeltaCPIndex);
-  // make sure result is between -pi and pi
-  auto wrap_pi = [](double x) {
-    while (x > TMath::Pi())  x -= 2*TMath::Pi();
-    while (x < -TMath::Pi()) x += 2*TMath::Pi();
-    return x;
-  };
-
-  std::array<double, 6> bds;
-  bds[0] = wrap_pi(best_fit - 3.0 * sigma_n); // -3σ
-  bds[1] = wrap_pi(best_fit - 2.0 * sigma_n); // -2σ
-  bds[2] = wrap_pi(best_fit - 1.0 * sigma_n); // -1σ
-  bds[3] = wrap_pi(best_fit + 1.0 * sigma_p); // +1σ
-  bds[4] = wrap_pi(best_fit + 2.0 * sigma_p); // +2σ
-  bds[5] = wrap_pi(best_fit + 3.0 * sigma_p); // +3σ
-
-  constexpr double radius = 0.4;
-  constexpr double rad_to_deg = 180.0 / TMath::Pi();
 
   // ROOT expects TEllipse angles in degrees, counterclockwise from the x-axis.
   // If phimax < phimin, ROOT draws counterclockwise across the full circle, causing overlaps.
   // This ensures threesigA slice stays within the intended range.
-  auto normalize_angle = [](double rad) {
-    // If rad is negative, add 2*pi to wrap into [0, 2*pi)
-    if (rad < 0) rad += 2.0 * TMath::Pi();
-    return rad;
+  auto draw_wedge = [&](double lo, double hi, Color_t color) {
+    auto draw = [&](double a_rad, double b_rad) {
+      TEllipse e(0.5, 0.5, radius, radius, a_rad * rad_to_deg, b_rad * rad_to_deg);
+      e.SetFillColor(color);
+      e.SetFillStyle(1001);
+      e.DrawClone(); // pad takes ownership of the clone
+    };
+
+    if (hi - lo >= two_pi) { // interval covers the whole circle
+      draw(0.0, two_pi);
+      return;
+    }
+
+    // Shift lo into [-pi, pi) while keeping the width unchanged
+    while (lo < -TMath::Pi())  { lo += two_pi; hi += two_pi; }
+    while (lo >= TMath::Pi())  { lo -= two_pi; hi -= two_pi; }
+
+    if (hi <= TMath::Pi()) {
+      draw(lo, hi);
+    } else { // crosses +-pi -> split into two wedges
+      draw(lo, TMath::Pi());
+      draw(-TMath::Pi(), hi - two_pi);
+    }
   };
 
-  TEllipse onesig   (0.5, 0.5, radius, radius, bds[2] * rad_to_deg, bds[4] * rad_to_deg);
-  TEllipse twosigA  (0.5, 0.5, radius, radius, bds[1] * rad_to_deg, bds[2] * rad_to_deg);
-  TEllipse twosigB  (0.5, 0.5, radius, radius, bds[3] * rad_to_deg, bds[4] * rad_to_deg);
+  // Unwrapped intervals for 1, 2, 3 sigma
+  auto lower = [&](double n) { return best_fit - n * sigma_n; };
+  auto upper = [&](double n) { return best_fit + n * sigma_p; };
 
-  // three sigma slices
-  TEllipse threesigA(0.5, 0.5, radius, radius, bds[0] * rad_to_deg, normalize_angle(bds[1]) * rad_to_deg);
-  TEllipse threesigB(0.5, 0.5, radius, radius, bds[4] * rad_to_deg, bds[5] * rad_to_deg);
-
-  // Remaining slices
-  TEllipse rest(0.5, 0.5, radius, radius, bds[5]*rad_to_deg, bds[0]*rad_to_deg);
-  TEllipse restA(0.5, 0.5, radius, radius, bds[5]*rad_to_deg, 180.0);
-  TEllipse restB(0.5, 0.5, radius, radius, -180.0, bds[0]*rad_to_deg);
-
+  // Dummy objects only used for legend colours
+  TEllipse onesig   (0.5, 0.5, radius, radius);
+  TEllipse twosigA  (0.5, 0.5, radius, radius);
+  TEllipse threesigA(0.5, 0.5, radius, radius);
   onesig.SetFillColor(13);
   twosigA.SetFillColor(12);
-  twosigB.SetFillColor(12);
   threesigA.SetFillColor(11);
-  threesigB.SetFillColor(11);
+
+  // White background disc so the outline is always visible (region outside 3 sigma)
+  TEllipse bg(0.5, 0.5, radius, radius);
+  bg.SetFillColor(0);
+  bg.SetFillStyle(1001);
+
   TLine line1(0.5 - radius, 0.5, 0.5 + radius, 0.5);
   line1.SetLineWidth(3);
 
   TLine line2(0.5, 0.5 - radius, 0.5, 0.5 + radius);
   line2.SetLineWidth(3);
 
-  TArrow bf(0.5, 0.5, 0.5 + radius * cos(best_fit),0.5 + radius * sin(best_fit),0.04, "|>");
+  TArrow bf(0.5, 0.5, 0.5 + radius * cos(best_fit), 0.5 + radius * sin(best_fit), 0.04, "|>");
   bf.SetLineWidth(3);
   bf.SetLineColor(kRed);
   bf.SetFillColor(kRed);
 
   TCanvas canvas("canvas", "canvas", 0, 0, 1000, 1000);
-  onesig.Draw();
-  twosigA.Draw();
-  twosigB.Draw();
-  threesigA.Draw();
-  threesigB.Draw();
 
-  // Check if the rest wraps around the circle
-  if (bds[5] > 0) {
-    // Single rest slice
-    rest.Draw();
-  } else {
-    // Split rest into two slices
-    restA.Draw();
-    restB.Draw();
-  }
+  bg.Draw();
+  // Largest first, smaller ones paint over it. Overlaps resolve themselves.
+  draw_wedge(lower(3.0), upper(3.0), 11);
+  draw_wedge(lower(2.0), upper(2.0), 12);
+  draw_wedge(lower(1.0), upper(1.0), 13);
 
   line1.Draw();
   line2.Draw();
@@ -844,9 +816,7 @@ void OscProcessor::MakePiePlot() {
     draw_text(tmp2);
   }
 
-  TLatex tbf(0.5 + (radius + 0.02) * cos(best_fit),
-             0.5 + (radius + 0.02) * sin(best_fit),
-             fmt::format("{:.2f}", best_fit).c_str());
+  TLatex tbf(tbf_x, tbf_y, fmt::format("{:.2f}", best_fit).c_str());
   draw_text(tbf, kRed);
 
   canvas.Print(CanvasName);
@@ -904,6 +874,32 @@ std::array<std::array<TComplex, 3>, 3> OscProcessor::CalculatePMNSElements(const
   return {{{U[0][0], U[0][1], U[0][2]}, {U[1][0], U[1][1], U[1][2]}, {U[2][0], U[2][1], U[2][2]}}};
 }
 
+void SetupReweightBranches(TChain* chain,
+                           const std::vector<std::string>& names,
+                           std::vector<double>& reweights)
+{
+  reweights.assign(names.size(), 1.0);
+
+  bool anyMissing = false;
+  for (const auto& name : names) {
+    if (!chain->GetBranch(name.c_str())) {
+      MACH3LOG_WARN("Reweight branch '{}' not found", name);
+      anyMissing = true;
+    }
+  }
+
+  if (anyMissing) {
+    MACH3LOG_WARN("Some reweight branches were missing — using partial weight");
+    reweights.clear();
+    return;
+  }
+
+  for (size_t i = 0; i < names.size(); ++i) {
+    chain->SetBranchStatus(names[i].c_str(), true);
+    chain->SetBranchAddress(names[i].c_str(), &reweights[i]);
+  }
+}
+
 // ***************
 // MP: Produce PMNS matrix elements
 void OscProcessor::ProducePMNSElements() {
@@ -920,7 +916,6 @@ void OscProcessor::ProducePMNSElements() {
   MACH3LOG_INFO("Starting {}", __func__);
 
   double s2th13, s2th23, s2th12, dcp = M3::_BAD_DOUBLE_;
-
 
   TDirectory *PMNSElementsDir = OutputFile->mkdir("PMNSElements");
   PMNSElementsDir->cd();
@@ -943,22 +938,8 @@ void OscProcessor::ProducePMNSElements() {
   Chain->SetBranchStatus("step", true);
   Chain->SetBranchAddress("step", &step);
 
-  double weight = 1.0;
-  std::vector<double> reweights(ReweightNames.size(), 1.0);
-  bool anyMissing = false;
-  for (size_t i = 0; i < ReweightNames.size(); ++i) {
-    const auto& name = ReweightNames[i];
-    if (Chain->GetBranch(name.c_str())) {
-      Chain->SetBranchStatus(name.c_str(), true);
-      Chain->SetBranchAddress(name.c_str(), &reweights[i]);
-    } else {
-      anyMissing = true;
-    }
-  }
-  if (anyMissing) {
-    MACH3LOG_WARN("Some reweight branches were missing — using partial weight");
-    reweights.clear();
-  }
+  std::vector<double> reweights;
+  SetupReweightBranches(Chain, ReweightNames, reweights);
   constexpr int n_bins = 1000;
 
   std::unique_ptr<TH1D> h_ue[3];
@@ -1080,7 +1061,7 @@ void OscProcessor::ProducePMNSElements() {
 
     const std::array<std::array<TComplex, 3>, 3> U = CalculatePMNSElements(s2th13, s2th23, s2th12, dcp);
     // KS: Calculate total weight
-    weight = 1.0;
+    double weight = 1.0;
     for (const auto& w : reweights) {
       weight *= w;
     }
@@ -1212,22 +1193,8 @@ void OscProcessor::ProduceUnitarityTriangles() {
   Chain->SetBranchStatus("step", true);
   Chain->SetBranchAddress("step", &step);
 
-  double weight = 1.0;
-  std::vector<double> reweights(ReweightNames.size(), 1.0);
-  bool anyMissing = false;
-  for (size_t i = 0; i < ReweightNames.size(); ++i) {
-    const auto& name = ReweightNames[i];
-    if (Chain->GetBranch(name.c_str())) {
-      Chain->SetBranchStatus(name.c_str(), true);
-      Chain->SetBranchAddress(name.c_str(), &reweights[i]);
-    } else {
-      anyMissing = true;
-    }
-  }
-  if (anyMissing) {
-    MACH3LOG_WARN("Some reweight branches were missing — using partial weight");
-    reweights.clear();
-  }
+  std::vector<double> reweights;
+  SetupReweightBranches(Chain, ReweightNames, reweights);
   constexpr int n_bins = 1000;
 
   std::unique_ptr<TH2D> h_tr_emu;
@@ -1264,7 +1231,7 @@ void OscProcessor::ProduceUnitarityTriangles() {
     if(step < BurnInCut) continue; // burn-in cut
 
     // KS: Calculate total weight
-    weight = 1.0;
+    double weight = 1.0;
     for (const auto& w : reweights) {
       weight *= w;
     }

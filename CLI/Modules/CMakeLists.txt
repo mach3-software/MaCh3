@@ -12,6 +12,7 @@ add_library(CLIModules SHARED
     CombineModule.cpp
     UmbrellaModule.cpp
     UmbrellaPlotModule.cpp
+    ConfigModule.cpp
 )
 
 target_link_libraries(CLIModules PRIVATE MaCh3::All)
@@ -26,3 +27,4 @@ target_include_directories(CLIModules PUBLIC
 install(TARGETS CLIModules LIBRARY DESTINATION lib)
 
 add_library(MaCh3::CLIModules ALIAS CLIModules)
+list(APPEND mach3_libs CLIModules)

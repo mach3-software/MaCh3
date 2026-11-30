@@ -3,7 +3,15 @@
 // ***************
 MR2T2::MR2T2(Manager *man) : MCMCBase(man) {
 // ***************
-    AlgorithmName = "MR2T2";
+    AnnealTemp = GetFromManager<double>(fitMan->raw()["General"]["MCMC"]["AnnealTemp"], -999, __FILE__ , __LINE__);
+    if (AnnealTemp < 0) {
+        anneal = false;
+        AlgorithmName = "MR2T2";
+    } else {
+        MACH3LOG_INFO("Enabling simulated annealing with T = {}", AnnealTemp);
+        anneal = true;
+        AlgorithmName = "MR2T2_Annealed";
+    }
 }
 
 // *******************
@@ -51,7 +59,6 @@ void MR2T2::ProposeStep() {
         // get the proposed value of delta_cp and apply the multicanonical penalty,
         // weighting it using the beta value to increase or decrease the strength of
         // the penalty
-
         double multicanonical_penalty = multicanonicalHandler->GetMulticanonicalWeight();
 
 #ifdef MACH3_DEBUG
@@ -103,7 +110,6 @@ void MR2T2::ProposeStep() {
                 debugFile << "LLH after sample " << i << " " << llh << std::endl;
 #endif
         }
-
         // For when we don't have to reweight, set sample to madness
     }
     else
@@ -130,10 +136,10 @@ double MR2T2::AcceptanceProbability() {
     double acc_prob = 0.0;
 
     // Calculate acceptance probability
-    if (anneal)
+    if (anneal) {
         acc_prob = std::min(1., std::exp(-(logLProp - logLCurr) / (std::exp(-step / AnnealTemp))));
-    else
+    } else {
         acc_prob = std::min(1., std::exp(logLCurr - logLProp));
-
+    }
     return acc_prob;
 }

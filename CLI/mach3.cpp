@@ -3,6 +3,8 @@
 ///
 /// This file contains the main function that initializes the MaCh3 program,
 /// registers core modules, loads dynamic plugins, and processes command-line arguments.
+///
+/// @author Alexander Richards
 
 #include "CLI/Modules/ProcessMCMCModule.hpp"
 #include "CLI/Modules/DiagModule.hpp"
@@ -11,9 +13,11 @@
 #include "CLI/Modules/SmearModule.hpp"
 #include "CLI/Modules/ReweightModule.hpp"
 #include "CLI/Modules/CombineModule.hpp"
+#include "CLI/Modules/ConfigModule.hpp"
 #include "CLI/Modules/Plot/PlotModule.hpp"
 #include "CLI/Modules/UmbrellaModule.hpp"
 #include "CLI/MaCh3Program.hpp"
+#include "CLI/ConfigData.hpp"
 
 /// @brief Main entry point for the MaCh3 application
 ///
@@ -25,7 +29,7 @@
 /// @return Exit code (0 on success, non-zero on error)
 // Fix startup errors: the outer boundary also covers construction, registration and discovery.
 int main(int argc, char *argv[]) try {
-    M3::MaCh3Program program("mach3");
+    M3::MaCh3Program program("mach3", M3::CLIConfig::Version);
 
     // Hidden completion option — accepts prefix + preceding words as context
     program.add_argument("--complete")
@@ -44,6 +48,7 @@ int main(int argc, char *argv[]) try {
     M3::SmearModule smear;
     M3::ReweightModule reweight;
     M3::CombineModule combine;
+    M3::ConfigModule config;
     M3::PlotModule plot;
     M3::UmbrellaModule umbrella;
 
@@ -54,6 +59,7 @@ int main(int argc, char *argv[]) try {
     program.add_core_module(smear);
     program.add_core_module(reweight);
     program.add_core_module(combine);
+    program.add_core_module(config);
     program.add_core_module(plot);
     program.add_core_module(umbrella);
     program.load_dynamic_plugins();
@@ -76,7 +82,6 @@ int main(int argc, char *argv[]) try {
         program.parse_args(argc, argv);
     }
     catch (const std::exception& err) {
-
         std::cerr << err.what() << std::endl;
         std::cerr << program.get_subcommand_used();
         // Fix error diagnostics: exception text is data, not a logger format string.
@@ -114,7 +119,6 @@ int main(int argc, char *argv[]) try {
         std::cerr << "An unknown exception occurred during program execution." << std::endl;
         return 3;
     }
-
 }
 catch (const std::exception& err) {
     MACH3LOG_ERROR("CLI initialisation failed: {}", err.what());

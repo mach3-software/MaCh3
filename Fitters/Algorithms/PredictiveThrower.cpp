@@ -145,7 +145,7 @@ void PredictiveThrower::SetupToyGeneration(std::vector<std::string>& ParameterGr
     auto AllowDifferentConfigs = GetFromManager<bool>(fitMan->raw()["Predictive"]["AllowDifferentConfigs"], false, __FILE__, __LINE__);
 
     ///Let's ask the manager what are the file with covariance matrix
-    YAML::Node ConfigInChain = Processor.GetCovConfig(kXSecPar);
+    YAML::Node ConfigInChain = Processor.GetCovConfig(kModelPar);
     if(ModelSystematic) {
       YAML::Node ConfigNow = ModelSystematic->GetConfig();
       if (!compareYAMLNodes(ConfigNow, ConfigInChain))
@@ -213,11 +213,11 @@ void PredictiveThrower::SetupToyGeneration(std::vector<std::string>& ParameterGr
   auto paramNode = fitMan->raw()["Predictive"]["ParameterBounds"];
   for (const auto& p : paramNode) {
     // Extract name
-    std::string name = p[0].as<std::string>();
+    auto name = Get<std::string>(p[0], __FILE__, __LINE__);
 
     // Extract bounds: min and max
-    double minVal = p[1][0].as<double>();
-    double maxVal = p[1][1].as<double>();
+    auto minVal = Get<double>(p[1][0], __FILE__, __LINE__);
+    auto maxVal = Get<double>(p[1][1], __FILE__, __LINE__);
     ParamBounds.emplace_back(minVal, maxVal);
 
     for (size_t s = 0; s < systematics.size(); ++s) {
@@ -650,11 +650,11 @@ void PredictiveThrower::ProduceToys() {
     // This set some params to prior value this way you can evaluate errors from subset of errors
     SetParamters(ParameterGroupsNotVaried, ParameterOnlyToVary);
 
-    Penalty = 0;
+    Penalty = 0.;
     if(FullLLH) {
       for (size_t s = 0; s < systematics.size(); ++s) {
         //KS: do times 2 because banff reports chi2
-        Penalty = 2.0 * systematics[s]->GetLikelihood();
+        Penalty += 2.0 * systematics[s]->GetLikelihood();
       }
     }
 

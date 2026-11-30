@@ -3,6 +3,7 @@
 
 #pragma once
 #include <argparse/argparse.hpp>
+#include <algorithm>
 
 using argparse::ArgumentParser;
 
@@ -126,6 +127,11 @@ namespace M3 {
                 m_default_subcommand = name;
             }
 
+            /// @brief Annotate visible command groups once after the parser tree is fully registered
+            void prepare_help(){
+                prepare_help(m_program_name);
+            }
+
             /// @brief Insert default subcommands into args where no explicit subcommand was given
             /// @param args Full argument list
             /// @param pos Index in args of this parser's own name (0 for the program itself)
@@ -152,6 +158,26 @@ namespace M3 {
             }
 
         private:
+            void prepare_help(const std::string& path){
+                for (const auto& subparser : m_subparsers) {
+                    auto& child = static_cast<MaCh3ArgumentParser&>(subparser.get());
+                    if (child.m_suppress) continue;
+
+                    const std::string child_path = path + " " + child.m_program_name;
+                    const bool has_visible_children = std::any_of(child.m_subparsers.begin(), child.m_subparsers.end(),
+                        [](const auto& entry) {
+                            return !static_cast<const MaCh3ArgumentParser&>(entry.get()).m_suppress;
+                        });
+                    if (has_visible_children) {
+                        if (!child.m_description.empty()) child.m_description += " ";
+                        const bool has_default = child.m_subparser_map.count(child.m_default_subcommand) != 0;
+                        child.m_description += has_default ? "[optional subcommands: run '" : "[subcommands: run '";
+                        child.m_description += child_path + " --help']";
+                    }
+                    child.prepare_help(child_path);
+                }
+            }
+
             std::string m_default_subcommand;
     };
 }
