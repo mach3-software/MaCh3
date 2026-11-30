@@ -180,7 +180,6 @@ void BinnedSplineMakerBase::AddSystematics() {
     
   for(int iSyst = 0; iSyst < numSysts; iSyst++){
     for(size_t iMode = 0; iMode < systematicProperties[iSyst].intModes.size(); iMode++){
-
       if(systematicProperties[iSyst].knotArray == nullptr) {
         MACH3LOG_ERROR("Knots for {} are not defined, you should play with LoadKnots", systematicProperties[iSyst].systName);
         throw MaCh3Exception(__FILE__, __LINE__);

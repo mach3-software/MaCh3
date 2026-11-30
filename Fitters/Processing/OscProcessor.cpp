@@ -904,6 +904,32 @@ std::array<std::array<TComplex, 3>, 3> OscProcessor::CalculatePMNSElements(const
   return {{{U[0][0], U[0][1], U[0][2]}, {U[1][0], U[1][1], U[1][2]}, {U[2][0], U[2][1], U[2][2]}}};
 }
 
+void SetupReweightBranches(TChain* chain,
+                           const std::vector<std::string>& names,
+                           std::vector<double>& reweights)
+{
+  reweights.assign(names.size(), 1.0);
+
+  bool anyMissing = false;
+  for (const auto& name : names) {
+    if (!chain->GetBranch(name.c_str())) {
+      MACH3LOG_WARN("Reweight branch '{}' not found", name);
+      anyMissing = true;
+    }
+  }
+
+  if (anyMissing) {
+    MACH3LOG_WARN("Some reweight branches were missing — using partial weight");
+    reweights.clear();
+    return;
+  }
+
+  for (size_t i = 0; i < names.size(); ++i) {
+    chain->SetBranchStatus(names[i].c_str(), true);
+    chain->SetBranchAddress(names[i].c_str(), &reweights[i]);
+  }
+}
+
 // ***************
 // MP: Produce PMNS matrix elements
 void OscProcessor::ProducePMNSElements() {
@@ -920,7 +946,6 @@ void OscProcessor::ProducePMNSElements() {
   MACH3LOG_INFO("Starting {}", __func__);
 
   double s2th13, s2th23, s2th12, dcp = M3::_BAD_DOUBLE_;
-
 
   TDirectory *PMNSElementsDir = OutputFile->mkdir("PMNSElements");
   PMNSElementsDir->cd();
@@ -943,22 +968,8 @@ void OscProcessor::ProducePMNSElements() {
   Chain->SetBranchStatus("step", true);
   Chain->SetBranchAddress("step", &step);
 
-  double weight = 1.0;
-  std::vector<double> reweights(ReweightNames.size(), 1.0);
-  bool anyMissing = false;
-  for (size_t i = 0; i < ReweightNames.size(); ++i) {
-    const auto& name = ReweightNames[i];
-    if (Chain->GetBranch(name.c_str())) {
-      Chain->SetBranchStatus(name.c_str(), true);
-      Chain->SetBranchAddress(name.c_str(), &reweights[i]);
-    } else {
-      anyMissing = true;
-    }
-  }
-  if (anyMissing) {
-    MACH3LOG_WARN("Some reweight branches were missing — using partial weight");
-    reweights.clear();
-  }
+  std::vector<double> reweights;
+  SetupReweightBranches(Chain, ReweightNames, reweights);
   constexpr int n_bins = 1000;
 
   std::unique_ptr<TH1D> h_ue[3];
@@ -1080,7 +1091,7 @@ void OscProcessor::ProducePMNSElements() {
 
     const std::array<std::array<TComplex, 3>, 3> U = CalculatePMNSElements(s2th13, s2th23, s2th12, dcp);
     // KS: Calculate total weight
-    weight = 1.0;
+    double weight = 1.0;
     for (const auto& w : reweights) {
       weight *= w;
     }
@@ -1212,22 +1223,8 @@ void OscProcessor::ProduceUnitarityTriangles() {
   Chain->SetBranchStatus("step", true);
   Chain->SetBranchAddress("step", &step);
 
-  double weight = 1.0;
-  std::vector<double> reweights(ReweightNames.size(), 1.0);
-  bool anyMissing = false;
-  for (size_t i = 0; i < ReweightNames.size(); ++i) {
-    const auto& name = ReweightNames[i];
-    if (Chain->GetBranch(name.c_str())) {
-      Chain->SetBranchStatus(name.c_str(), true);
-      Chain->SetBranchAddress(name.c_str(), &reweights[i]);
-    } else {
-      anyMissing = true;
-    }
-  }
-  if (anyMissing) {
-    MACH3LOG_WARN("Some reweight branches were missing — using partial weight");
-    reweights.clear();
-  }
+  std::vector<double> reweights;
+  SetupReweightBranches(Chain, ReweightNames, reweights);
   constexpr int n_bins = 1000;
 
   std::unique_ptr<TH2D> h_tr_emu;
@@ -1264,7 +1261,7 @@ void OscProcessor::ProduceUnitarityTriangles() {
     if(step < BurnInCut) continue; // burn-in cut
 
     // KS: Calculate total weight
-    weight = 1.0;
+    double weight = 1.0;
     for (const auto& w : reweights) {
       weight *= w;
     }

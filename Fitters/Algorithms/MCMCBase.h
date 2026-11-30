@@ -27,6 +27,7 @@ class MCMCBase : public FitterBase {
     /// @brief Set how long chain should be
     /// @param L new chain length
    void setChainLength(unsigned int L) { chainLength = L; };
+
  protected:
     /// @brief The full StartStep->DoStep->EndStep chain
     void DoMCMCStep();

@@ -44,6 +44,7 @@ class UnbinnedSplineHandler : public SplineBase {
     void PrepareSplineFile(std::string FileName) final;
     /// @copydoc SplineBase::LoadSplineFile
     void LoadSplineFile(std::string FileName) final;
+
   private:
     /// @brief KS: Set everything to null etc.
     void Initialise();
