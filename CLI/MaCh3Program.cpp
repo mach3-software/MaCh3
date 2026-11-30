@@ -138,6 +138,7 @@ namespace M3{
 
   void MaCh3Program::parse_args(int argc, const char *const argv[]) {
       std::vector<std::string> args(argv, argv + argc);
+      this->prepare_help();
       this->insert_default_subcommands(args);
       MaCh3ArgumentParser::parse_args(args);
   }
