@@ -342,6 +342,7 @@ class ParameterHandlerBase {
                                 std::vector<double>& BranchValues,
                                 std::vector<std::string>& BranchNames,
                                 const std::vector<std::string>& FancyNames = {});
+
  protected:
   /// @brief Initialisation of the class using matrix from root file
   void InitFromFile(const std::string& name, const std::string& file);

@@ -59,7 +59,6 @@ void MR2T2::ProposeStep() {
         // get the proposed value of delta_cp and apply the multicanonical penalty,
         // weighting it using the beta value to increase or decrease the strength of
         // the penalty
-
         double multicanonical_penalty = multicanonicalHandler->GetMulticanonicalWeight();
 
 #ifdef MACH3_DEBUG

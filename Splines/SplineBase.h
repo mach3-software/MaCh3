@@ -121,6 +121,7 @@ class SplineBase {
 
     /// Whether to use GPU or not
     bool useGPU;
+
   private:
      /// @brief Validates that the spline segment is correct for the given variation.
      /// @param i Index of the spline in SplineInfoArray.

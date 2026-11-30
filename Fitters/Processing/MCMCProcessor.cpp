@@ -3153,7 +3153,7 @@ void MCMCProcessor::ParameterEvolution(const std::vector<std::string>& Names,
 
       std::string TextTitle = "Steps = 0 - "+std::to_string(Counter*IntervalsSize+IntervalsSize);
       // Project BranchNames[ParamNo] onto hpost, applying stepcut
-        Chain->Project(BranchNames[ParamNo], BranchNames[ParamNo], CutPosterior1D.c_str());
+      Chain->Project(BranchNames[ParamNo], BranchNames[ParamNo], CutPosterior1D.c_str());
 
       EvePlot->SetLineWidth(2);
       EvePlot->SetLineColor(kBlue-1);
