@@ -17,7 +17,7 @@ set_target_properties(Utils PROPERTIES
     EXPORT_NAME Utils
 )
 
-target_link_libraries(Utils PUBLIC MaCh3::Manager)
+target_link_libraries(Utils PUBLIC MaCh3::Manager ROOT::ROOTDataFrame)
 target_link_libraries(Utils PRIVATE MaCh3Warnings)
 
 install(TARGETS Utils
