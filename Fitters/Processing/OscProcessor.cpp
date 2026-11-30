@@ -677,84 +677,78 @@ void OscProcessor::MakePiePlot() {
     return;
   }
   MACH3LOG_INFO("Starting {}", __func__);
+  constexpr double two_pi     = 2.0 * TMath::Pi();
+  constexpr double radius     = 0.4;
+  constexpr double rad_to_deg = 180.0 / TMath::Pi();
 
   // get best fit for delta CP
   const double best_fit = (*Means_HPD)(DeltaCPIndex);
-
   const double sigma_p = (*Errors_HPD_Positive)(DeltaCPIndex);
   const double sigma_n = (*Errors_HPD_Negative)(DeltaCPIndex);
-  // make sure result is between -pi and pi
-  auto wrap_pi = [](double x) {
-    while (x > TMath::Pi())  x -= 2*TMath::Pi();
-    while (x < -TMath::Pi()) x += 2*TMath::Pi();
-    return x;
-  };
-
-  std::array<double, 6> bds;
-  bds[0] = wrap_pi(best_fit - 3.0 * sigma_n); // -3σ
-  bds[1] = wrap_pi(best_fit - 2.0 * sigma_n); // -2σ
-  bds[2] = wrap_pi(best_fit - 1.0 * sigma_n); // -1σ
-  bds[3] = wrap_pi(best_fit + 1.0 * sigma_p); // +1σ
-  bds[4] = wrap_pi(best_fit + 2.0 * sigma_p); // +2σ
-  bds[5] = wrap_pi(best_fit + 3.0 * sigma_p); // +3σ
-
-  constexpr double radius = 0.4;
-  constexpr double rad_to_deg = 180.0 / TMath::Pi();
 
   // ROOT expects TEllipse angles in degrees, counterclockwise from the x-axis.
   // If phimax < phimin, ROOT draws counterclockwise across the full circle, causing overlaps.
   // This ensures threesigA slice stays within the intended range.
-  auto normalize_angle = [](double rad) {
-    // If rad is negative, add 2*pi to wrap into [0, 2*pi)
-    if (rad < 0) rad += 2.0 * TMath::Pi();
-    return rad;
+  auto draw_wedge = [&](double lo, double hi, Color_t color) {
+    auto draw = [&](double a_rad, double b_rad) {
+      TEllipse e(0.5, 0.5, radius, radius, a_rad * rad_to_deg, b_rad * rad_to_deg);
+      e.SetFillColor(color);
+      e.SetFillStyle(1001);
+      e.DrawClone(); // pad takes ownership of the clone
+    };
+
+    if (hi - lo >= two_pi) { // interval covers the whole circle
+      draw(0.0, two_pi);
+      return;
+    }
+
+    // Shift lo into [-pi, pi) while keeping the width unchanged
+    while (lo < -TMath::Pi())  { lo += two_pi; hi += two_pi; }
+    while (lo >= TMath::Pi())  { lo -= two_pi; hi -= two_pi; }
+
+    if (hi <= TMath::Pi()) {
+      draw(lo, hi);
+    } else { // crosses +-pi -> split into two wedges
+      draw(lo, TMath::Pi());
+      draw(-TMath::Pi(), hi - two_pi);
+    }
   };
 
-  TEllipse onesig   (0.5, 0.5, radius, radius, bds[2] * rad_to_deg, bds[4] * rad_to_deg);
-  TEllipse twosigA  (0.5, 0.5, radius, radius, bds[1] * rad_to_deg, bds[2] * rad_to_deg);
-  TEllipse twosigB  (0.5, 0.5, radius, radius, bds[3] * rad_to_deg, bds[4] * rad_to_deg);
+  // Unwrapped intervals for 1, 2, 3 sigma
+  auto lower = [&](double n) { return best_fit - n * sigma_n; };
+  auto upper = [&](double n) { return best_fit + n * sigma_p; };
 
-  // three sigma slices
-  TEllipse threesigA(0.5, 0.5, radius, radius, bds[0] * rad_to_deg, normalize_angle(bds[1]) * rad_to_deg);
-  TEllipse threesigB(0.5, 0.5, radius, radius, bds[4] * rad_to_deg, bds[5] * rad_to_deg);
-
-  // Remaining slices
-  TEllipse rest(0.5, 0.5, radius, radius, bds[5]*rad_to_deg, bds[0]*rad_to_deg);
-  TEllipse restA(0.5, 0.5, radius, radius, bds[5]*rad_to_deg, 180.0);
-  TEllipse restB(0.5, 0.5, radius, radius, -180.0, bds[0]*rad_to_deg);
-
+  // Dummy objects only used for legend colours
+  TEllipse onesig   (0.5, 0.5, radius, radius);
+  TEllipse twosigA  (0.5, 0.5, radius, radius);
+  TEllipse threesigA(0.5, 0.5, radius, radius);
   onesig.SetFillColor(13);
   twosigA.SetFillColor(12);
-  twosigB.SetFillColor(12);
   threesigA.SetFillColor(11);
-  threesigB.SetFillColor(11);
+
+  // White background disc so the outline is always visible (region outside 3 sigma)
+  TEllipse bg(0.5, 0.5, radius, radius);
+  bg.SetFillColor(0);
+  bg.SetFillStyle(1001);
+
   TLine line1(0.5 - radius, 0.5, 0.5 + radius, 0.5);
   line1.SetLineWidth(3);
 
   TLine line2(0.5, 0.5 - radius, 0.5, 0.5 + radius);
   line2.SetLineWidth(3);
 
-  TArrow bf(0.5, 0.5, 0.5 + radius * cos(best_fit),0.5 + radius * sin(best_fit),0.04, "|>");
+  TArrow bf(0.5, 0.5, 0.5 + radius * cos(best_fit), 0.5 + radius * sin(best_fit), 0.04, "|>");
   bf.SetLineWidth(3);
   bf.SetLineColor(kRed);
   bf.SetFillColor(kRed);
 
   TCanvas canvas("canvas", "canvas", 0, 0, 1000, 1000);
-  onesig.Draw();
-  twosigA.Draw();
-  twosigB.Draw();
-  threesigA.Draw();
-  threesigB.Draw();
 
-  // Check if the rest wraps around the circle
-  if (bds[5] > 0) {
-    // Single rest slice
-    rest.Draw();
-  } else {
-    // Split rest into two slices
-    restA.Draw();
-    restB.Draw();
-  }
+  bg.Draw();
+  // Largest first, smaller ones paint over it. Overlaps resolve themselves.
+  draw_wedge(lower(3.0), upper(3.0), 11);
+  draw_wedge(lower(2.0), upper(2.0), 12);
+  draw_wedge(lower(1.0), upper(1.0), 13);
 
   line1.Draw();
   line2.Draw();
@@ -822,9 +816,7 @@ void OscProcessor::MakePiePlot() {
     draw_text(tmp2);
   }
 
-  TLatex tbf(0.5 + (radius + 0.02) * cos(best_fit),
-             0.5 + (radius + 0.02) * sin(best_fit),
-             fmt::format("{:.2f}", best_fit).c_str());
+  TLatex tbf(tbf_x, tbf_y, fmt::format("{:.2f}", best_fit).c_str());
   draw_text(tbf, kRed);
 
   canvas.Print(CanvasName);
