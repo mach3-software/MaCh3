@@ -19,7 +19,7 @@ namespace M3{
 ///
 /// This module provides functionality for extracting submatrices, setting up
 /// canvases, and plotting and comparing matrices.
-class MatrixModule: public IModuleBase{
+class MatrixModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~MatrixModule();

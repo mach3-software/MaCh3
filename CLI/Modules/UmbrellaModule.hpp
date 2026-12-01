@@ -49,7 +49,7 @@ struct UmbrellaConfig {
 ///
 /// This module provides functionality for performing Umbrella sampling, a technique
 /// used to enhance sampling of rare events in MCMC simulations.
-class UmbrellaModule: public IModuleBase{
+class UmbrellaModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~UmbrellaModule();

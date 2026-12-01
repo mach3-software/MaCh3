@@ -47,9 +47,9 @@ namespace M3 {
             std::unique_ptr<MaCh3ArgumentParser> m_parser;  ///< Argument parser for this plugin
     };
 
-    /// @typedef IModuleBase
-    /// @brief Alias for IPluginBase, used for core modules
-    typedef PluginBase IModuleBase;
+    /// @typedef ModuleBase
+    /// @brief Alias for PluginBase, used for core modules
+    typedef PluginBase ModuleBase;
 }
 
 extern "C" {

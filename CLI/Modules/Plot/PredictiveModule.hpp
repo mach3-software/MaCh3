@@ -22,7 +22,7 @@ namespace M3{
 ///
 /// This module provides functionality for generating predictive plots,
 /// including overlayed 1D histograms, violin plots, and mode-specific predictive plots.
-class PredictiveModule: public IModuleBase{
+class PredictiveModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~PredictiveModule();
