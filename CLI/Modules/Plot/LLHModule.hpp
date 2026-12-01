@@ -20,7 +20,7 @@ namespace M3{
 ///
 /// This module provides functionality to create and manage plots for log-likelihood
 /// scans, including split-sample comparisons and ratio plots.
-class LLHModule: public IModuleBase{
+class LLHModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~LLHModule();

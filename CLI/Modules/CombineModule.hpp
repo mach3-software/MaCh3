@@ -26,7 +26,7 @@ _MaCh3_Safe_Include_End_ //}
 namespace M3{
 /// @class CombineModule
 /// @brief Allows you to combine multiple chains or ROOT files into a single output.
-class CombineModule: public IModuleBase{
+class CombineModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~CombineModule();

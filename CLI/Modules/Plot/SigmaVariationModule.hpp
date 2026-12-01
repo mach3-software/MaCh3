@@ -18,7 +18,7 @@ namespace M3{
 /// @brief Module for performing sigma variation analysis
 ///
 /// This module provides functionality for analyzing sigma variations in MCMC samples.
-class SigmaVariationModule: public IModuleBase{
+class SigmaVariationModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~SigmaVariationModule();

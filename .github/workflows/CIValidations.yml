@@ -37,8 +37,8 @@ jobs:
             test: MaCh3CLI --MultiCanonicalValidations
             compilation_flags:
             
-          - name: MaCh3 CLI Validations
-            test: MaCh3CLI --CLIValidations
+          - name: MaCh3 Processor Validations
+            test: MaCh3CLI --ProcessorValidations
             compilation_flags:
 
           - name: NuMCMC Tools Validations

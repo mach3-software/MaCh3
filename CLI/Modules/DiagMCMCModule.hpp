@@ -11,7 +11,7 @@ namespace M3{
 ///
 /// This module provides diagnostics such as convergence tests, autocorrelation
 /// analysis, and batch means calculations to assess the quality of MCMC samples.
-class DiagMCMCModule: public IModuleBase{
+class DiagMCMCModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~DiagMCMCModule();

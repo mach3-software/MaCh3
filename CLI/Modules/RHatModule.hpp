@@ -9,7 +9,7 @@ namespace M3{
 /// @brief Module for computing the R-hat diagnostic for MCMC chains
 ///
 /// This module calculates the R-hat statistic to assess the convergence of MCMC chains.
-class RHatModule: public IModuleBase{
+class RHatModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~RHatModule();
