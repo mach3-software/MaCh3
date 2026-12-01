@@ -1,14 +1,3 @@
-// C++
-#include <algorithm>
-#include <iomanip>
-
-// MACH3 PLOTTING
-#include "Utils/Plotting/PlottingManager.h"
-
-//this file has lots of usage of the ROOT plotting interface that only takes floats, turn this warning off for this CU for now
-#pragma GCC diagnostic ignored "-Wfloat-conversion"
-#pragma GCC diagnostic ignored "-Wconversion"
-
 /// @file PlotLLH.cpp
 /// @ingroup MaCh3Plotting
 /// @author Ewan Miller
