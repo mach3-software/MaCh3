@@ -11,7 +11,7 @@ namespace M3{
 ///
 /// This module provides functionality for generating plots related to Umbrella sampling,
 /// such as free energy profiles and convergence diagnostics.
-class UmbrellaPlotModule: public IModuleBase{
+class UmbrellaPlotModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~UmbrellaPlotModule();

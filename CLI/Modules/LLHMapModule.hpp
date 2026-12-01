@@ -19,7 +19,7 @@ namespace M3{
 ///
 /// This module provides functionality for processing LLHMap outputs, including
 /// generating 1D and 2D profiled likelihoods as defined in the configuration.
-class LLHMapModule: public IModuleBase{
+class LLHMapModule: public ModuleBase{
  public:
   /// @brief Destructor
   virtual ~LLHMapModule();
