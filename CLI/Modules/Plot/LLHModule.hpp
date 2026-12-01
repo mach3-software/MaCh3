@@ -34,10 +34,6 @@ class LLHModule: public IModuleBase{
   int Run() override;
 
  private:
-  /// @brief Rebuild the arguments used to invoke the PlotLLH module
-  /// @return The reconstructed command-line arguments
-  std::vector<std::string> rebuildCommandLine();
-
   void validateCommandLine();
 
   void SetTPads(TPad*& LLHPad, TPad*& ratioPad);

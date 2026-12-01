@@ -71,7 +71,6 @@ class PostFitParamModule: public IModuleBase{
   /// @return Exit code (0 on success)
   int Run() override;
  private:
-  std::vector<std::string> rebuildCommandLine();
   void validateCommandLine();
 
   void copyParToBlockHist(const int localBin, const std::string& paramName, TH1D* blockHist,
