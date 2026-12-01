@@ -13,12 +13,12 @@ MaCh3ArgumentParser* ProcessMCMCModule::get_parser(){
   m_parser = std::make_unique<MaCh3ArgumentParser>("process", "1.0", argparse::default_arguments::help);
   m_parser->add_description("Main executable responsible for different types of MCMC processing like drawing posteriors, triangle plots etc.");
   m_parser->add_epilog("""\
-  ProcessMCMC The main application for analysing the ND280 chain.\n\
+  ProcessMCMC The main application for analysing the MaCh3 chain.\n\
   It prints posterior distributions after the burn-in cut and allows comparison of two or three different chains.\n\
   Several options can be configured directly in the app, such as selection, burn-in cut, and whether to plot xsec+flux or only flux.\n\
   \n\
   Additional functionality includes:\n\
-    Produce a covariance matrix with multithreading (RAM intensive due to caching)\n\
+    Produce a covariance matrix\n\
     Violin plots\n\
     Credible intervals and regions\n\
     Calculation of Bayes factors with significance based on the Jeffreys scale\n\

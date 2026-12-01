@@ -375,25 +375,42 @@ void MCMCProcessor::MakePostfit(const std::map<std::string, std::pair<double, do
   TDirectory *PostHistDir = OutputFile->mkdir("Post_1d_hists");
 
   M3::EnableROOTMultiThreading();
-  auto dfToUse = GetFilteredDataFrame();
   OutputFile->cd();
+  std::vector<TString> Titles(nDraw);
+  std::vector<double> Mins(nDraw, M3::_BAD_DOUBLE_);
+  std::vector<double> Maxs(nDraw, M3::_BAD_DOUBLE_);
+  std::vector<ROOT::RDF::RResultPtr<double>> MinRes(nDraw), MaxRes(nDraw);
+  std::vector<bool> NeedsRange(nDraw, false);
+
+  // We do this to ignore burn in cut etc.
+  ROOT::RDataFrame dfRaw(*Chain);
+  for (int i = 0; i < nDraw; ++i) {
+    double Prior = 1.0, PriorError = 1.0;
+    GetNthParameter(i, Prior, PriorError, Titles[i]);
+
+    auto it = Edges.find(Titles[i].Data());
+    if (it != Edges.end()) {
+      Mins[i] = it->second.first;
+      Maxs[i] = it->second.second;
+    } else {
+      NeedsRange[i] = true;
+      MinRes[i] = dfRaw.Min(BranchNames[i].Data());
+      MaxRes[i] = dfRaw.Max(BranchNames[i].Data());
+    }
+  }
+  // First GetValue() triggers ONE event loop that fills every Min/Max
+  for (int i = 0; i < nDraw; ++i) {
+    if (!NeedsRange[i]) continue;
+    Mins[i] = MinRes[i].GetValue();
+    Maxs[i] = MaxRes[i].GetValue();
+  }
+  // now that we have min/max range let's do actual histogram filling
+  auto dfToUse = GetFilteredDataFrame();
   std::vector<ROOT::RDF::RResultPtr<TH1D>> Histograms(nDraw);
   for (int i = 0; i < nDraw; ++i) {
-    TString Title = "";
-    double Prior = 1.0, PriorError = 1.0;
-    GetNthParameter(i, Prior, PriorError, Title);
-    // Get bin edges for histograms
-    double maxi, mini = M3::_BAD_DOUBLE_;
-    if (Edges.find(Title.Data()) != Edges.end()) {
-      mini = Edges.at(Title.Data()).first;
-      maxi = Edges.at(Title.Data()).second;
-    } else {
-      maxi = Chain->GetMaximum(BranchNames[i]);
-      mini = Chain->GetMinimum(BranchNames[i]);
-    }
-    MACH3LOG_DEBUG("Initialising histogram for {} with binning {:.4f}, {:.4f}", Title, mini, maxi);
+    MACH3LOG_DEBUG("Initialising histogram for {} with binning {:.4f}, {:.4f}", Titles[i], Mins[i], Maxs[i]);
     // This holds the posterior density
-    hpost[i] = std::make_unique<TH1D>(BranchNames[i], BranchNames[i], nBins, mini, maxi);
+    hpost[i] = std::make_unique<TH1D>(BranchNames[i], BranchNames[i], nBins, Mins[i], Maxs[i]);
     hpost[i]->SetDirectory(nullptr);
     // Build the model (name, title, binning, range) from the existing histogram
     const ROOT::RDF::TH1DModel model(*hpost[i].get());
@@ -403,11 +420,8 @@ void MCMCProcessor::MakePostfit(const std::map<std::string, std::pair<double, do
 
   // The first GetPtr() triggers the RDF event loop.
   // Because ALL histograms have already been booked, RDF fills all of them in one pass.
-  if (!Histograms.empty()) {
-    TH1D *dummy = Histograms[0].GetPtr();
-    (void)dummy;
-  }
-  MACH3LOG_INFO("RDataFrame event loop took {:.2f}s for {} entries", clock.RealTime(), nEntries);
+  TH1D *dummy = Histograms[0].GetPtr();
+  (void)dummy;
 
   M3::DisableROOTMultiThreading();
   // Now we can plot actual histogram
