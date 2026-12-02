@@ -392,7 +392,7 @@ void SampleHandlerBase::FillArray() {
   //
   // We will hit <0.1 s/step eventually! :D
   [[maybe_unused]] const auto TotalBins = Binning->GetNBins();
-  [[maybe_unused]] const int W2Bins = FirstTimeW2 ? TotalBins : 0;
+  [[maybe_unused]] const int W2Bins = FirstTimeW2 ? TotalBins : 1;
   const unsigned int NumberOfEvents = GetNEvents();
 
   double* _restrict_ MC_Array_for_reduction = SampleHandler_array.data();
