@@ -315,7 +315,7 @@ void SigmaVariationModule::PlotRatio(const std::vector<std::unique_ptr<TH1D>>& P
     Poly[ik]->SetLineColor(Colours[ik]);
     Poly[ik]->SetLineStyle(Style[ik]);
     PlotMan->style().setTH1XRange(Poly[ik].get());
-    Integral[ik] = Poly[ik]->Integral();
+    Integral[ik] = Poly[ik]->Integral(); // DL: Calculate the integral before scaling
     auto BinWidthScale = PlotMan->style().getBinWidthScale(Poly[ik]->GetXaxis()->GetTitle());
     Poly[ik]->GetYaxis()->SetTitle(fmt::format("Events/{:.0f}", BinWidthScale).c_str());
     M3::ScaleHistogram(Poly[ik].get(), BinWidthScale);
