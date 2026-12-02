@@ -227,6 +227,8 @@ void FitterBase::SanitiseInputs() {
   for (size_t i = 0; i < samples.size(); ++i) {
     samples[i]->CleanMemoryBeforeFit();
   }
+  // KS: Attempt to recover memory
+  M3::TrimMemory();
 }
 
 // *******************

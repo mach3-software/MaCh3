@@ -1,4 +1,5 @@
 #include "UnbinnedSplineHandler.h"
+#include "Utils/IOUtils.h"
 
 #ifdef MaCh3_CUDA
 #include "Splines/gpuSplineUtils.cuh"
@@ -36,12 +37,12 @@ UnbinnedSplineHandler::UnbinnedSplineHandler(std::vector<std::vector<TResponseFu
   Initialise();
 
   // Convert the TSpline3 pointers to the reduced form and call the reduced constructor
-  PrepareForGPU(MasterSpline, SplineType);
+  TransferToMonolith(MasterSpline, SplineType);
 }
 
 // *****************************************
 // The shared initialiser from constructors of TSpline3 and TSpline3_red
-void UnbinnedSplineHandler::PrepareForGPU(std::vector<std::vector<TResponseFunction_red*> > &MasterSpline, const std::vector<RespFuncType> &SplineType) {
+void UnbinnedSplineHandler::TransferToMonolith(std::vector<std::vector<TResponseFunction_red*> > &MasterSpline, const std::vector<RespFuncType> &SplineType) {
 // *****************************************
   // Scan for the max number of knots, the number of events (number of splines), and number of parameters
   int maxnSplines = 0;
@@ -225,6 +226,9 @@ void UnbinnedSplineHandler::PrepareForGPU(std::vector<std::vector<TResponseFunct
   // Can pass the spline segments to the GPU instead of the values
   // Make these here and only refill them for each loop, avoiding unnecessary new/delete on each reconfigure
   SetupSegments();
+
+  // KS: Attempt to recover memory
+  M3::TrimMemory();
 }
 
 // *****************************************

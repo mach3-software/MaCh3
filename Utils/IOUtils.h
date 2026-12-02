@@ -15,7 +15,6 @@ inline std::string file_exists(std::string filename) {
   return filename;
 }
 
-
 namespace M3 {
 /// @brief Opens a ROOT file with the given name and mode.
 ///
@@ -34,4 +33,10 @@ TFile* Open(const std::string& Name, const std::string& Type, const std::string&
 void EnableROOTMultiThreading();
 /// @brief Simple wrapper around ROOT implicit multithreading functionality
 void DisableROOTMultiThreading();
+
+/// @brief Attempts to release unused heap memory back to the operating system.
+///
+/// Releases memory from previously destroyed objects that the memory allocator
+/// no longer needs, potentially reducing the process RSS (resident memory).
+void TrimMemory();
 } //end M3
