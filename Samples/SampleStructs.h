@@ -641,10 +641,8 @@ struct SampleBinningInfo {
         low_lower_edge = Bin_Edges[bin_i-1];
       }
 
-      if (bin_i + 2 < TotBins) {
+      if (bin_i + 1 < TotBins) {
         upper_upper_edge = Bin_Edges[bin_i + 2];
-      } else if (bin_i + 1 < TotBins) {
-        upper_upper_edge = Bin_Edges[bin_i + 1];
       }
 
       Bin_Lookup[bin_i].lower_binedge = low_edge;
