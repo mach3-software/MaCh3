@@ -308,12 +308,14 @@ void SigmaVariationModule::PlotRatio(const std::vector<std::unique_ptr<TH1D>>& P
 
   auto DialValues = GetDialValues(Poly);
   double max = 0;
+  std::vector<double> Integral(sigmaArray.size());
   for(int ik = 0; ik < static_cast<int>(sigmaArray.size()); ++ik)
   {
     Poly[ik]->SetLineWidth(2.);
     Poly[ik]->SetLineColor(Colours[ik]);
     Poly[ik]->SetLineStyle(Style[ik]);
     PlotMan->style().setTH1XRange(Poly[ik].get());
+    Integral[ik] = Poly[ik]->Integral(); // DL: Calculate the integral before scaling
     auto BinWidthScale = PlotMan->style().getBinWidthScale(Poly[ik]->GetXaxis()->GetTitle());
     Poly[ik]->GetYaxis()->SetTitle(fmt::format("Events/{:.0f}", BinWidthScale).c_str());
     M3::ScaleHistogram(Poly[ik].get(), BinWidthScale);
@@ -326,10 +328,6 @@ void SigmaVariationModule::PlotRatio(const std::vector<std::unique_ptr<TH1D>>& P
   {
     Poly[ik]->Draw("HIST SAME");
   }
-
-  std::vector<double> Integral(sigmaArray.size());
-  for(int ik = 0; ik < static_cast<int>(sigmaArray.size()); ++ik)
-    Integral[ik] = Poly[ik]->Integral();
 
   auto leg = MakeLegend(0.55, 0.55, 0.8, 0.88, 0.04);
   leg->SetTextSize(0.04);
