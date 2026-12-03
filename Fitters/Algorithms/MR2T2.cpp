@@ -10,6 +10,7 @@ MR2T2::MR2T2(Manager *man) : MCMCBase(man) {
 void MR2T2::DoStep() {
 // *******************
     ProposeStep();
+    RecordOrderingProposal();
     // Does the MCMC accept this step?
     accProb = AcceptanceProbability();
 

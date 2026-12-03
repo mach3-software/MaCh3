@@ -264,9 +264,12 @@ class ParameterHandlerBase {
   /// @brief Method to update adaptive MCMC
   /// @cite haario2001adaptive
   void UpdateAdaptiveCovariance();
+  void UpdateAdaptiveCovariance(const int source_ordering, const int proposed_ordering,
+                                const int current_ordering, const bool flip_triggered);
 
   /// @brief Accepted this step
   void AcceptStep() _noexcept_;
+  bool WasFlipProposalTriggered() const { return flip_proposal_triggered; }
 
   /// @brief Set all parameters to be fixed at prior values
   void SetFixAllParameters();
@@ -398,6 +401,7 @@ class ParameterHandlerBase {
 
   /// Check if any of special step proposal were enabled
   bool doSpecialStepProposal;
+  bool flip_proposal_triggered = false;
 
   /// The input root file we read in
   std::string inputFile;
@@ -482,6 +486,9 @@ class ParameterHandlerBase {
   /// @brief Toggle fixing parameter at prior values
   /// @param i Parameter index
   void ToggleFixParameter(const int i);
+  void UpdateAdaptiveCovarianceImpl(const int source_ordering, const int proposed_ordering,
+                                    const int current_ordering, const bool flip_triggered,
+                                    const bool ordering_aware);
   /// @brief Toggle fixing parameter at prior values
   /// @param name Name of parameter you want to fix
   void ToggleFixParameter(const std::string& name);

@@ -1,5 +1,16 @@
 #include "Algorithms/MCMCBase.h"
 
+#include <cmath>
+
+namespace {
+int GetOrderingIndex(const double value) {
+    if (!std::isfinite(value) || value == 0.) {
+        return -1;
+    }
+    return value > 0. ? 0 : 1;
+}
+}
+
 // *************************
 // Initialise the Manager and make it an object of mcmc class
 // Now we can dump Manager settings to the output file
@@ -55,6 +66,8 @@ void MCMCBase::RunMCMC() {
 
     // Remove obsolete memory and make other checks before fit starts
     SanitiseInputs();
+
+    ConfigureOrderingAdaptiveScale();
 
     // Print Progress before Propose Step
     PrintProgress(false);
@@ -223,9 +236,87 @@ void MCMCBase::AdaptiveStep() {
     for (const auto &syst : systematics)
     {
         if (syst->GetDoAdaption()){
-            syst->UpdateAdaptiveCovariance();
+            if (ordering_parameter_handler) {
+                syst->UpdateAdaptiveCovariance(proposal_source_ordering, proposal_target_ordering,
+                                               GetCurrentOrdering(), proposal_flip_triggered);
+            } else {
+                syst->UpdateAdaptiveCovariance();
+            }
         }
     }
+}
+
+// *************************
+void MCMCBase::ConfigureOrderingAdaptiveScale() {
+// *************************
+    const std::string ordering_parameter =
+        GetFromManager<std::string>(fitMan->raw()["AdaptionOptions"]["Settings"]["OrderingParameter"],
+                                    "", __FILE__, __LINE__);
+    if (ordering_parameter.empty()) {
+        return;
+    }
+
+    bool has_robbins_monro = false;
+    for (const auto& syst : systematics) {
+        if (syst->GetDoAdaption() && syst->GetAdaptiveHandler()->GetUseRobbinsMonro()) {
+            has_robbins_monro = true;
+        }
+
+        for (int i = 0; i < syst->GetNumParams(); ++i) {
+            if (syst->GetParName(i) != ordering_parameter) {
+                continue;
+            }
+            if (ordering_parameter_handler) {
+                MACH3LOG_ERROR("OrderingParameter {} is present in more than one covariance matrix",
+                               ordering_parameter);
+                throw MaCh3Exception(__FILE__, __LINE__);
+            }
+            ordering_parameter_handler = syst;
+            ordering_parameter_index = i;
+        }
+    }
+
+    if (!ordering_parameter_handler) {
+        MACH3LOG_ERROR("OrderingParameter {} was not found in the MCMC parameters", ordering_parameter);
+        throw MaCh3Exception(__FILE__, __LINE__);
+    }
+    if (!has_robbins_monro) {
+        MACH3LOG_ERROR("OrderingParameter is only supported when Robbins-Monro adaptation is enabled");
+        throw MaCh3Exception(__FILE__, __LINE__);
+    }
+
+    MACH3LOG_INFO("Using separate Robbins-Monro scales for the positive and negative sectors of {}",
+                  ordering_parameter);
+}
+
+// *************************
+void MCMCBase::RecordOrderingProposal() {
+// *************************
+    if (!ordering_parameter_handler) {
+        return;
+    }
+
+    proposal_source_ordering =
+        GetOrderingIndex(ordering_parameter_handler->GetParCurr(ordering_parameter_index));
+    proposal_target_ordering =
+        GetOrderingIndex(ordering_parameter_handler->GetParProp(ordering_parameter_index));
+
+    proposal_flip_triggered = false;
+    for (const auto& syst : systematics) {
+        if (syst->WasFlipProposalTriggered()) {
+            proposal_flip_triggered = true;
+            break;
+        }
+    }
+}
+
+// *************************
+int MCMCBase::GetCurrentOrdering() const {
+// *************************
+    if (!ordering_parameter_handler) {
+        return -1;
+    }
+    return GetOrderingIndex(ordering_parameter_handler->GetParCurr(ordering_parameter_index));
 }
 
 // *************************

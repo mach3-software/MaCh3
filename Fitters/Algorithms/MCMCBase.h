@@ -56,6 +56,12 @@ class MCMCBase : public FitterBase {
     /// @brief Adaptive MCMC step
     void AdaptiveStep();
 
+    /// Set AdaptionOptions.Settings.OrderingParameter to a parameter name to enable
+    /// positive/negative-sector Robbins-Monro scales.
+    void ConfigureOrderingAdaptiveScale();
+    void RecordOrderingProposal();
+    int GetCurrentOrdering() const;
+
     /// @brief Print the progress
     /// @param StepsPrint whether to print info about accepted steps and -LogL
     void PrintProgress(const bool StepsPrint = true);
@@ -82,4 +88,10 @@ class MCMCBase : public FitterBase {
 
     /// multi-canonical method toggle on/off
     bool multicanonical;
+
+    ParameterHandlerBase* ordering_parameter_handler = nullptr;
+    int ordering_parameter_index = -1;
+    int proposal_source_ordering = -1;
+    int proposal_target_ordering = -1;
+    bool proposal_flip_triggered = false;
 };

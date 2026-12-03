@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 // MaCh3 Includes
 #include "Manager/Manager.h"
 #include "Parameters/ParameterHandlerUtils.h"
@@ -242,6 +244,10 @@ class AdaptiveMCMCHandler
 
   /// Update the scale factor for Robbins-Monro adaption
   void UpdateRobbinsMonroScale();
+  /// Update the scale for an ordering-preserving proposal and select the current ordering's scale.
+  void UpdateRobbinsMonroScale(const int source_ordering, const int proposed_ordering,
+                               const int current_ordering, const bool flip_triggered);
+  void SelectOrderingScale(const int current_ordering);
 
 private:
   /// Calculate the constant step length for Robbins-Monro adaption
@@ -288,6 +294,9 @@ private:
 
   /// Scaling factor
   double adaption_scale;
+
+  /// Scale factors for positive- and negative-valued ordering sectors.
+  std::array<double, 2> adaption_scale_by_ordering{};
 
   /// Initial scaling factor
   double initial_scale;

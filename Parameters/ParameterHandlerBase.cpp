@@ -513,6 +513,8 @@ void ParameterHandlerBase::SetParCurrProp(const int parNo, const double parVal) 
 // Propose a step for the set of systematics parameters this covariance class holds
 void ParameterHandlerBase::ProposeStep() {
 // ************************************************
+  flip_proposal_triggered = false;
+
   // Make the random numbers for the step proposal
   Randomize();
   CorrelateSteps();
@@ -648,6 +650,7 @@ void ParameterHandlerBase::FlipParameterGroup(const std::string& group) {
   if (M3::rand::Uniform() >= 0.5) {
     return;
   }
+  flip_proposal_triggered = true;
 
   // store the proposed values before doing any flipping, so that the functional flip can see the unflipped values for any standard flips
   std::vector<double> proposed_values(_fNumPar, 0.0);
@@ -1253,17 +1256,54 @@ void ParameterHandlerBase::InitialiseAdaption(const YAML::Node& adapt_manager) {
 // Truely adaptive MCMC!
 void ParameterHandlerBase::UpdateAdaptiveCovariance() {
 // ********************************************
+  UpdateAdaptiveCovarianceImpl(-1, -1, -1, false, false);
+}
+
+// ********************************************
+void ParameterHandlerBase::UpdateAdaptiveCovariance(const int source_ordering,
+                                                    const int proposed_ordering,
+                                                    const int current_ordering,
+                                                    const bool flip_triggered) {
+// ********************************************
+  UpdateAdaptiveCovarianceImpl(source_ordering, proposed_ordering, current_ordering,
+                               flip_triggered, true);
+}
+
+// ********************************************
+void ParameterHandlerBase::UpdateAdaptiveCovarianceImpl(const int source_ordering,
+                                                        const int proposed_ordering,
+                                                        const int current_ordering,
+                                                        const bool flip_triggered,
+                                                        const bool ordering_aware) {
+// ********************************************
   // Updates adaptive matrix
   // First we update the total means
 
+  const bool skip_adaption = AdaptiveHandler->SkipAdaption();
+
+  if (ordering_aware && AdaptiveHandler->GetUseRobbinsMonro()) {
+    if (!skip_adaption && AdaptiveHandler->GetStartRobbinsMonro()) {
+      AdaptiveHandler->UpdateRobbinsMonroScale(source_ordering, proposed_ordering,
+                                               current_ordering, flip_triggered);
+    }
+
+    AdaptiveHandler->SelectOrderingScale(current_ordering);
+    bool verbose = false;
+    #ifdef MACH3_DEBUG
+    verbose = true;
+    #endif
+    SetStepScale(AdaptiveHandler->GetAdaptionScale(), verbose);
+    SetIndivStepScaleForSkippedAdaptParams();
+  }
+
   // Skip this if we're at a large number of steps
-  if(AdaptiveHandler->SkipAdaption()) {
+  if(skip_adaption) {
     AdaptiveHandler->IncrementNSteps();
     return;
   }
 
   /// Need to adjust the scale every step
-  if(AdaptiveHandler->GetStartRobbinsMonro()){
+  if(!ordering_aware && AdaptiveHandler->GetStartRobbinsMonro()){
     bool verbose=false;
     #ifdef MACH3_DEBUG
     verbose=true;

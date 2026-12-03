@@ -119,6 +119,7 @@ bool AdaptiveMCMCHandler::InitFromConfig(const YAML::Node& adapt_manager, const 
 
   // We'll use the same start scale for Robbins-Monro as standard adaption
   adaption_scale = 2.38/std::sqrt(GetNumParams()); 
+  adaption_scale_by_ordering.fill(adaption_scale);
 
   auto AdaptOptions = adapt_manager["AdaptionOptions"]["Covariance"][matrix_name_str];
   // HH: added ability to define blocks by parameter names
@@ -621,4 +622,48 @@ void AdaptiveMCMCHandler::UpdateRobbinsMonroScale(){
   else{
     adaption_scale -= target_acceptance * scale_factor;
   }
+}
+
+// ********************************************
+void AdaptiveMCMCHandler::SelectOrderingScale(const int current_ordering) {
+// ********************************************
+  if (current_ordering < 0 || current_ordering >= static_cast<int>(adaption_scale_by_ordering.size())) {
+    return;
+  }
+  adaption_scale = adaption_scale_by_ordering[current_ordering];
+}
+
+// ********************************************
+void AdaptiveMCMCHandler::UpdateRobbinsMonroScale(const int source_ordering,
+                                                  const int proposed_ordering,
+                                                  const int current_ordering,
+                                                  const bool flip_triggered) {
+// ********************************************
+  if ((total_steps > 0) && (total_steps % acceptance_rate_batch_size == 0)) {
+    n_rm_restarts++;
+  }
+
+  int batch_step;
+  if (n_rm_restarts > total_rm_restarts) {
+    batch_step = total_steps;
+  } else {
+    batch_step = total_steps % acceptance_rate_batch_size;
+  }
+
+  const bool valid_source_ordering =
+      source_ordering >= 0 && source_ordering < static_cast<int>(adaption_scale_by_ordering.size());
+  if (valid_source_ordering && source_ordering == proposed_ordering && !flip_triggered) {
+    const int non_fixed_pars = GetNumParams() - GetNFixed();
+    double& ordering_scale = adaption_scale_by_ordering[source_ordering];
+    const double scale_factor = ordering_scale * c_robbins_monro /
+        std::max(200.0, static_cast<double>(batch_step) / non_fixed_pars);
+
+    if (prev_step_accepted) {
+      ordering_scale += (1 - target_acceptance) * scale_factor;
+    } else {
+      ordering_scale -= target_acceptance * scale_factor;
+    }
+  }
+
+  SelectOrderingScale(current_ordering);
 }
