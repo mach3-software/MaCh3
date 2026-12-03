@@ -1226,12 +1226,14 @@ void ParameterHandlerBase::InitialiseAdaption(const YAML::Node& adapt_manager) {
     auto external_matrix_name = GetFromManager<std::string>(adapt_manager["AdaptionOptions"]["Covariance"][matrixName]["ExternalMatrixName"], "", __FILE__ , __LINE__);
     auto external_mean_name = GetFromManager<std::string>(adapt_manager["AdaptionOptions"]["Covariance"][matrixName]["ExternalMeansName"], "", __FILE__ , __LINE__);
 
-    AdaptiveHandler->SetThrowMatrixFromFile(external_file_name, external_matrix_name, external_mean_name, use_adaptive);
+    const bool resume_covariance = success && !AdaptiveHandler->GetUseRobbinsMonro();
+    AdaptiveHandler->SetThrowMatrixFromFile(external_file_name, external_matrix_name, external_mean_name, use_adaptive, resume_covariance);
     SetThrowMatrix(AdaptiveHandler->GetAdaptiveCovariance());
 
     ResetIndivStepScale();
-    // Frozen MaCh3 matrices already include the original global scale.
-    if (!use_adaptive) _fGlobalStepScaleInitial = 1.;
+    // MaCh3 matrices loaded from the output of a chain already include the original global scale.
+    if (!use_adaptive || resume_covariance) _fGlobalStepScaleInitial = 1.;
+    if (resume_covariance) SetStepScale(AdaptiveHandler->GetAdaptionScale());
     SetIndivStepScaleForSkippedAdaptParams();
 
     MACH3LOG_INFO("Successfully Set External Throw Matrix Stored in {}", external_file_name);
@@ -1276,7 +1278,7 @@ void ParameterHandlerBase::UpdateAdaptiveCovariance() {
   AdaptiveHandler->UpdateAdaptiveCovariance();
 
   // Set scales to 1 * optimal scale
-  if(AdaptiveHandler->IndivStepScaleAdapt()) {
+  if(!AdaptiveHandler->IsResumingCovariance() && AdaptiveHandler->IndivStepScaleAdapt()) {
     // Refresh the caputured step scales before the first adaptive throw
     // This ensure that any parameter which had it steps scale changed after adaptive intialisation (ie umbrella sampled params) are correctly stored
     CaptureAdaptiveStepScaleNominal();

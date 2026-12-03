@@ -1,5 +1,9 @@
 #include "Parameters/AdaptiveMCMCHandler.h"
 
+_MaCh3_Safe_Include_Start_ //{
+#include "TParameter.h"
+_MaCh3_Safe_Include_End_ //}
+
 // ********************************************
 AdaptiveMCMCHandler::AdaptiveMCMCHandler() {
 // ********************************************
@@ -255,7 +259,12 @@ void AdaptiveMCMCHandler::SaveAdaptiveToFile(const std::string &outFileName,
 
     adaptive_to_save->Write(adaptive_cov_name.c_str());
     outMeanVec->Write(mean_vec_name.c_str());
-
+    const int steps_after_adaptation = is_final && total_steps > end_adaptive_update ? total_steps - end_adaptive_update - 1 : 0;
+    // Save the adaptive scale and other metadata so we can pick up where we left off if resuming the chain
+    TParameter<double>((adaptive_cov_name + "_adaptive_scale").c_str(), GetAdaptionScale()).Write();
+    TParameter<int>((adaptive_cov_name + "_covariance_sample_count").c_str(), covariance_samples).Write();
+    // Save the number of steps after adaptation to warn the user of maybe weird behaviour
+    TParameter<int>((adaptive_cov_name + "_steps_after_adaptation").c_str(), steps_after_adaptation).Write();
     // HH: Also save the initial throw matrix for reference
     if (!initial_throw_matrix_saved) {
       std::string initial_cov_name = "0_" + systematicName + std::string("_initial_throw_matrix");
@@ -279,7 +288,8 @@ void AdaptiveMCMCHandler::SaveAdaptiveToFile(const std::string &outFileName,
 void AdaptiveMCMCHandler::SetThrowMatrixFromFile(const std::string& matrix_file_name,
                                                  const std::string& matrix_name,
                                                  const std::string& means_name,
-                                                 bool& use_adaptive) {
+                                                 bool& use_adaptive,
+                                                 bool resume_covariance) {
 // ********************************************
   // Lets you set the throw matrix externally
   // Open file
@@ -323,6 +333,44 @@ void AdaptiveMCMCHandler::SetThrowMatrixFromFile(const std::string& matrix_file_
     use_adaptive = false;
   }
 
+  if (resume_covariance) {
+    // If we are resuming covariance, we need to load the saved adaptive scale, sample count, and steps after adaptation.
+    const auto* saved_adaptive_scale = matrix_file->Get<TParameter<double>>((matrix_name + "_adaptive_scale").c_str());
+    const auto* saved_sample_count = matrix_file->Get<TParameter<int>>((matrix_name + "_covariance_sample_count").c_str());
+    const auto* steps_after_adaptation = matrix_file->Get<TParameter<int>>((matrix_name + "_steps_after_adaptation").c_str());
+
+    if (!means_vector || !saved_adaptive_scale || !saved_sample_count || !steps_after_adaptation ||
+        !std::isfinite(saved_adaptive_scale->GetVal()) || saved_adaptive_scale->GetVal() <= 0. ||
+        saved_sample_count->GetVal() < 1 || adaptive_covariance->GetNrows() != GetNumParams()) {
+      MACH3LOG_ERROR("Cannot resume covariance from {}:{} without matching means and valid restart metadata",
+                     matrix_file_name, matrix_name);
+      throw MaCh3Exception(__FILE__, __LINE__);
+    }
+
+    if (steps_after_adaptation->GetVal() > 0) {
+      // warn user that the previous chain ended with steps after adaptation, so the covariance may differ from where the chain settled
+      MACH3LOG_WARN("Previous chain ended with {} steps after adaptation stopped; resuming covariance with only its {} contributing samples",
+                    steps_after_adaptation->GetVal(), saved_sample_count->GetVal());
+    }
+    adaption_scale = saved_adaptive_scale->GetVal();
+    covariance_samples = saved_sample_count->GetVal();
+    resuming_covariance = true;
+    // Keep the skipped param block in saved units and undo the scale on adapted rows and columns.
+    initial_scale = 1.;
+    for (int i = 0; i < GetNumParams(); ++i) {
+      for (int j = 0; j < GetNumParams(); ++j) {
+        const bool skip_i = (*_param_skip_adapt_flags)[i];
+        const bool skip_j = (*_param_skip_adapt_flags)[j];
+        // If both parameters are skipped, we just copy the value from the adaptive covariance to the initial throw matrix.
+        if (skip_i && skip_j) {
+          (*initial_throw_matrix)(i, j) = (*adaptive_covariance)(i, j);
+        } else {
+          // If only one of the parameters is skipped, we need to take the adaptive scale into account for the non-skipped parameter.
+          (*adaptive_covariance)(i, j) /= (skip_i ? 1. : adaption_scale) * (skip_j ? 1. : adaption_scale);
+        }
+      }
+    }
+  }
   matrix_file->Close();
   MACH3LOG_INFO("Set up matrix from external file");
 }
@@ -331,7 +379,8 @@ void AdaptiveMCMCHandler::SetThrowMatrixFromFile(const std::string& matrix_file_
 void AdaptiveMCMCHandler::UpdateAdaptiveCovariance() {
 // ********************************************
   std::vector<double> par_means_prev = par_means;
-  int steps_post_burn = total_steps - start_adaptive_update;
+  const int steps_post_burn = resuming_covariance ? covariance_samples : total_steps - start_adaptive_update;
+  covariance_samples = steps_post_burn + 1;
 
   prev_step_accepted = false;
 

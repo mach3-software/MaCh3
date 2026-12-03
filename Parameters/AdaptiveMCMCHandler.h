@@ -69,7 +69,10 @@ class AdaptiveMCMCHandler
   void SetThrowMatrixFromFile(const std::string &matrix_file_name,
                               const std::string &matrix_name,
                               const std::string &means_name,
-                              bool &use_adaptive);
+                              bool &use_adaptive,
+                              bool resume_covariance);
+
+  bool IsResumingCovariance() const { return resuming_covariance; }
 
   /// @brief Check if there are structures in matrix that could result in failure of adaption fits.
   /// this mostly cover cases of highly correlated block which seem to results in adaption failure
@@ -277,6 +280,9 @@ private:
   /// Full adaptive covariance matrix
   TMatrixDSym *adaptive_covariance;
 
+  int covariance_samples = 0;
+  bool resuming_covariance = false;
+
   /// Total number of MCMC steps
   int total_steps;
 
@@ -320,7 +326,7 @@ private:
   const std::vector<bool>* _param_skip_adapt_flags;
 
   /// Initial throw matrix
-  const TMatrixDSym* initial_throw_matrix;
+  TMatrixDSym* initial_throw_matrix;
 
   /// Flag to check if initial throw matrix has been saved
   bool initial_throw_matrix_saved = false;

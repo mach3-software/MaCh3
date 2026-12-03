@@ -183,7 +183,7 @@ class ParameterHandlerBase {
   /// @brief Set number of MCMC step, when running adaptive MCMC it is updated with given frequency. We need number of steps to determine frequency.
   void SetNumberOfSteps(const int nsteps) {
     AdaptiveHandler->SetTotalSteps(nsteps);
-    if(AdaptiveHandler->AdaptionUpdate()) ResetIndivStepScale();
+    if(!AdaptiveHandler->IsResumingCovariance() && AdaptiveHandler->AdaptionUpdate()) ResetIndivStepScale();
   }
 
   /// @brief Get matrix used for step proposal
