@@ -7,6 +7,7 @@ on:
   schedule:
     # Saturday 18:00 UTC
     - cron: '0 18 * * 6'
+  push:
     tags:
       - 'v*'
   # Allows you to run this workflow manually from the Actions tab
