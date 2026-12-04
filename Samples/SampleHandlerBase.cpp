@@ -392,12 +392,13 @@ void SampleHandlerBase::FillArray() {
   //
   // We will hit <0.1 s/step eventually! :D
   [[maybe_unused]] const auto TotalBins = Binning->GetNBins();
+  [[maybe_unused]] const int W2Bins = FirstTimeW2 ? TotalBins : 1;
   const unsigned int NumberOfEvents = GetNEvents();
 
   double* _restrict_ MC_Array_for_reduction = SampleHandler_array.data();
   double* _restrict_ W2_array_for_reduction = SampleHandler_array_w2.data();
   #ifdef MULTITHREAD
-  #pragma omp parallel for reduction(+:MC_Array_for_reduction[:TotalBins], W2_array_for_reduction[:TotalBins])
+  #pragma omp parallel for reduction(+:MC_Array_for_reduction[:TotalBins], W2_array_for_reduction[:W2Bins])
   #endif
   for (unsigned int iEvent = 0; iEvent < NumberOfEvents; ++iEvent) {
     //ETA - generic functions to apply shifts to kinematic variables
