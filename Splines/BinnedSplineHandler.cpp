@@ -1,5 +1,5 @@
 #include "BinnedSplineHandler.h"
-#include <memory>
+#include "Utils/IOUtils.h"
 
 #ifdef MaCh3_CUDA
 #include "Splines/gpuSplineUtils.cuh"
@@ -74,6 +74,8 @@ void BinnedSplineHandler::CleanUpMemory() {
   CleanContainer(SplineBinning);
   CleanVector(UniqueSystIndices);
   CleanVector(monolith_index);
+  // KS: Attempt to recover memory
+  M3::TrimMemory();
 }
 
 //****************************************

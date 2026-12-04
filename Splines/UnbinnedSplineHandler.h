@@ -68,9 +68,9 @@ class UnbinnedSplineHandler : public SplineBase {
                                  unsigned int &nTF1Valid,
                                  unsigned int &nTF1_coeff,
                                  const std::vector<RespFuncType> &SplineType);
-    /// @brief CW: Prepare the TSpline3_red objects for the GPU
+    /// @brief CW: Prepare the TSpline3_red objects for the Monolith
     /// @param MasterSpline Vector of TResponseFunction_red pointers which we strip back
-    void PrepareForGPU(std::vector<std::vector<TResponseFunction_red*> > &MasterSpline, const std::vector<RespFuncType> &SplineType);
+    void TransferToMonolith(std::vector<std::vector<TResponseFunction_red*> > &MasterSpline, const std::vector<RespFuncType> &SplineType);
     /// @brief CW: The shared initialiser from constructors of TResponseFunction_red
     void MoveToGPU();
 

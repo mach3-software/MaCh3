@@ -1,4 +1,9 @@
 #include "Utils/IOUtils.h"
+#ifdef __GLIBC__
+#include <malloc.h>
+#elif defined(__APPLE__)
+#include <malloc/malloc.h>
+#endif
 
 _MaCh3_Safe_Include_Start_ //{
 #include <ROOT/RDataFrame.hxx>
@@ -39,7 +44,18 @@ void EnableROOTMultiThreading() {
 void DisableROOTMultiThreading() {
 // ***************************************************************************
   const bool IMTWasEnabled = ROOT::IsImplicitMTEnabled();
-  if(!IMTWasEnabled) ROOT::DisableImplicitMT();
+  if(IMTWasEnabled) ROOT::DisableImplicitMT();
 }
 
+// ***************************************************************************
+void TrimMemory() {
+// ***************************************************************************
+  #ifdef __GLIBC__
+  [[maybe_unused]] const int Released = malloc_trim(0);
+  MACH3LOG_DEBUG("malloc_trim returned {}", Released);
+  #elif defined(__APPLE__)
+  [[maybe_unused]] const size_t Released = malloc_zone_pressure_relief(nullptr, 0);
+  MACH3LOG_DEBUG("malloc_zone_pressure_relief released {:.2f} MB", Released / 1048576.0);
+  #endif
+}
 } //end M3 namespace
