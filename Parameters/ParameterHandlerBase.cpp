@@ -345,24 +345,14 @@ void ParameterHandlerBase::ReserveMemory(const int SizeVec) {
   _fFlatPrior       = std::vector<bool>(SizeVec, false);
   _fIndivStepScale  = std::vector<double>(SizeVec, 1.0);
 
-  corr_throw = new double[SizeVec];
+  corr_throw = new double[SizeVec]();
   // set random parameter vector (for correlated steps)
-  randParams = new double[SizeVec];
-
-  // Set the defaults to true
-  for(int i = 0; i < SizeVec; i++) {
-    corr_throw[i] = 0.0;
-    randParams[i] = 0.0;
-  }
+  randParams = new double[SizeVec]();
 
   InvertCovMatrix.resize(SizeVec, std::vector<double>(SizeVec, 0.0));
   throwMatrixCholDecomp = new double*[SizeVec]();
-  // Set the defaults to true
   for(int i = 0; i < SizeVec; i++) {
     throwMatrixCholDecomp[i] = new double[SizeVec]();
-    for (int j = 0; j < SizeVec; j++) {
-      throwMatrixCholDecomp[i][j] = 0.;
-    }
   }
 
   _fGlobalStepScale = 1.0;
@@ -1118,8 +1108,7 @@ void ParameterHandlerBase::SetSubThrowMatrix(int first_index, int last_index,
     throw MaCh3Exception(__FILE__, __LINE__);
   }
 
-  TMatrixDSym *current_ThrowMatrix =
-      static_cast<TMatrixDSym *>(throwMatrix->Clone());
+  TMatrixDSym *current_ThrowMatrix = static_cast<TMatrixDSym *>(throwMatrix->Clone());
   for (int i = first_index; i <= last_index; ++i) {
     for (int j = first_index; j <= last_index; ++j) {
       current_ThrowMatrix->operator()(i, j) =
@@ -1132,7 +1121,7 @@ void ParameterHandlerBase::SetSubThrowMatrix(int first_index, int last_index,
 }
 
 // ********************************************
-void ParameterHandlerBase::UpdateThrowMatrix(TMatrixDSym *cov) {
+void ParameterHandlerBase::UpdateThrowMatrix(const TMatrixDSym *cov) {
 // ********************************************
   delete throwMatrix;
   throwMatrix = nullptr;
@@ -1284,7 +1273,8 @@ void ParameterHandlerBase::UpdateAdaptiveCovariance() {
   }
 
   if(AdaptiveHandler->ShouldUpdateMatrixAdapt()) {
-    TMatrixDSym* update_matrix = static_cast<TMatrixDSym*>(AdaptiveHandler->GetAdaptiveCovariance()->Clone());
+    // KS: Do not clone it is const
+    const TMatrixDSym* update_matrix = AdaptiveHandler->GetAdaptiveCovariance();
     UpdateThrowMatrix(update_matrix); //Now we update and continue!
     //Also Save the adaptive to file
     AdaptiveHandler->SaveAdaptiveToFile(AdaptiveHandler->GetOutFileName(), GetName());

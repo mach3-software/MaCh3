@@ -176,7 +176,7 @@ class ParameterHandlerBase {
   void SetThrowMatrix(const TMatrixDSym *cov);
   void SetSubThrowMatrix(int first_index, int last_index, TMatrixDSym const &subcov);
   /// @brief Replaces old throw matrix with new one
-  void UpdateThrowMatrix(TMatrixDSym *cov);
+  void UpdateThrowMatrix(const TMatrixDSym *cov);
   /// @brief Set number of MCMC step, when running adaptive MCMC it is updated with given frequency. We need number of steps to determine frequency.
   void SetNumberOfSteps(const int nsteps) {
     AdaptiveHandler->SetTotalSteps(nsteps);
@@ -184,7 +184,7 @@ class ParameterHandlerBase {
   }
 
   /// @brief Get matrix used for step proposal
-  TMatrixDSym *GetThrowMatrix() const {return throwMatrix;}
+  const TMatrixDSym *GetThrowMatrix() const {return throwMatrix;}
   /// @brief Get matrix used for step proposal
   double GetThrowMatrix(const int i, const int j) const { return throwMatrixCholDecomp[i][j];}
 

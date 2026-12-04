@@ -502,7 +502,7 @@ public:
   /// @name File Specific Getters
   /// @{
   inline InputFile const &getFile(int fileId) const { return _fileVec[fileId]; }
-  inline std::string translateName(int fileId, fileTypeEnum fileType, std::string paramName) const {
+  inline std::string translateName(int fileId, fileTypeEnum fileType, const std::string& paramName) const {
     return getFitterSpecificParamName(_fileVec[fileId].fitter, fileType, paramName);
   }
   inline const std::vector<std::string> &getKnownLLHParameters(int fileId) const {
@@ -537,7 +537,7 @@ private:
   // any other token that gets added in future can also just be added here and added to end of the
   // argument list The string will also be split by the ":" delimeter into a directory and a name to
   // look for in that directory
-  std::vector<std::string> parseLocation(const std::string &locationString, std::string &fitter,
+  std::vector<std::string> parseLocation(const std::string &locationString, const std::string &fitter,
                                          fileTypeEnum fileType, const std::string &parameter = "",
                                          const std::string &sample = "", const std::string &parameter2 = "") const;
 
@@ -550,19 +550,19 @@ private:
 
   // Check the input file for a particular post fit error for a particular parameter. if
   // setInputFileError, will add the information to the InputFiles postFitErrors histogram.
-  bool findPostFitParamError(InputFile &inputFileDef, const std::string &parameter, std::string &fitter,
+  bool findPostFitParamError(InputFile &inputFileDef, const std::string &parameter, const std::string &fitter,
                              const std::string &errorType, const bool setInputFileError = false);
 
   // Check the input file for a particular post fit error for a particular parameter. if
   // setInputFileError, will add the information to the InputFiles postFitErrors histogram.
-  bool findBySampleLLH(InputFile &inputFileDef, const std::string &parameter, std::string &fitter,
+  bool findBySampleLLH(InputFile &inputFileDef, const std::string &parameter, const std::string &fitter,
                        const std::string &sample, bool setInputFileScan = false);
 
   // check the input file for raw MCMC step values for a particular parameter
-  bool findRawChainSteps(InputFile &inputFileDef, const std::string &parameter, std::string &fitter, bool setInputBranch = false ) const ;
+  bool findRawChainSteps(InputFile &inputFileDef, const std::string &parameter, const std::string &fitter, bool setInputBranch = false ) const ;
 
   // check the input file for processed 1d posteriors for a particular parameter
-  bool find1dPosterior(InputFile &inputFileDef, const std::string &parameter, std::string &fitter, bool setFileData = false) const ;
+  bool find1dPosterior(InputFile &inputFileDef, const std::string &parameter, const std::string &fitter, bool setFileData = false) const ;
 
   // fns tp read an input file
   void fillFileInfo(InputFile &inputFileDef, const bool printThoughts = true);
@@ -603,8 +603,8 @@ private:
 
   // specialised option getter for samples
   template <typename T>
-  inline bool getFitterSpecificSampleOption(const std::string &fitter, std::string option, T &ret,
-                                            std::string parameter) const {
+  inline bool getFitterSpecificSampleOption(const std::string &fitter, const std::string & option, T &ret,
+                                            const std::string & parameter) const {
     return getFitterSpecificOption<T>(fitter, option, ret, parameter, _samplesConfig);
   }
 
