@@ -621,7 +621,7 @@ public:
         ParAt(i, 2) = (m0 + m1 - 2*dy/dx) / (dx*dx);       // d
 
         MACH3LOG_TRACE("KB segment {}: dx={}, dy={}, b={}, c={}, d={}",
-                       i, dx, dy, Par[i][0], Par[i][1], Par[i][2]);
+                       i, dx, dy, ParAt(i, 0), ParAt(i, 1), ParAt(i, 2));
       }
       // Last "virtual" segment
       ParAt(nPoints-1, 0) = 0.0;
