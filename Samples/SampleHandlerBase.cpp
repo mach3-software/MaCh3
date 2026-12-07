@@ -307,7 +307,7 @@ void SampleHandlerBase::FillHist(const int Sample, TH1* Hist, std::vector<double
 
 
 // ************************************************
-bool SampleHandlerBase::IsEventSelected(const int iSample, const int iEvent) _noexcept_ {
+bool SampleHandlerBase::IsEventSelected(const int iSample, const int iEvent) const _noexcept_ {
 // ************************************************
   const auto& SampleSelection = Selection[iSample];
   const int SelectionSize = static_cast<int>(SampleSelection.size());

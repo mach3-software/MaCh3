@@ -32,7 +32,7 @@ class BinnedSplineHandler : public SplineBase {
     /// @note DB Add virtual so it can be overridden in experiment specific (if needed)
     virtual void FillSampleArray(const std::string& SampleTitle, const std::vector<std::string>& OscChanFileNames);
     /// @brief Return the splines which affect a given event
-    std::vector<SplineIndex> GetEventSplines(const std::string& SampleTitle, int iOscChan, int EventMode, const std::vector<double>& VarVals);
+    std::vector<SplineIndex> GetEventSplines(const std::string& SampleTitle, int iOscChan, int EventMode, const std::vector<double>& VarVals) const;
     /// @brief Count how many splines we have
     int CountNumberOfLoadedSplines(bool NonFlat=false, int Verbosity=0) const;
 
@@ -51,7 +51,7 @@ class BinnedSplineHandler : public SplineBase {
     /// Only need 1 indexing array everything else interfaces with this to get binning properties
     void BuildSampleIndexingArray(const std::string& SampleTitle);
     /// @brief Grab histograms with spline binning
-    std::vector<TAxis*> FindSplineBinning(const std::string& FileName, const std::string& SampleTitle);
+    std::vector<TAxis*> FindSplineBinning(const std::string& FileName, const std::string& SampleTitle) const;
 
     /// @brief Print spline binning
     void PrintBinning(TAxis* Axis) const;
