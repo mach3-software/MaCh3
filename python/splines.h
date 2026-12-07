@@ -100,21 +100,9 @@ void initSplinesModule(py::module &m_splines){
 
                     int length = int(xVals.size());
 
-                    if (length == 1)
-                    {
-                        M3::float_t xKnot = M3::float_t(xVals[0]);
-                        M3::float_t yKnot = M3::float_t(yVals[0]);
-
-                        std::vector<M3::float_t *> pars;
-                        pars.resize(3);
-                        pars[0] = new M3::float_t(0.0);
-                        pars[1] = new M3::float_t(0.0);
-                        pars[2] = new M3::float_t(0.0);
-                        delete pars[0];
-                        delete pars[1];
-                        delete pars[2];
-
-                        return new TSpline3_red(&xKnot, &yKnot, 1, pars.data());
+                    // flat spline so skip
+                    if (length == 1) {
+                        return nullptr;
                     }
 
                     TSpline3 *splineTmp = new TSpline3( "spline_tmp", xVals.data(), yVals.data(), length );
