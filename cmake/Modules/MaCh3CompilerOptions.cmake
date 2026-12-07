@@ -108,12 +108,6 @@ else()
     )
     #KS: add Link-Time Optimization (LTO)
     target_link_libraries(MaCh3CompilerOptions INTERFACE -flto=auto)
-  # Clang and IntelLLVM do not understand -flto=auto use ThinLTO instead
-  elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID MATCHES "IntelLLVM")
-    target_compile_options(MaCh3CompilerOptions INTERFACE
-      $<$<COMPILE_LANGUAGE:CXX>:-flto=thin>   # Enable ThinLTO (scalable, parallel LTO), don't apply it to CUDA or other languages!
-    )
-    target_link_libraries(MaCh3CompilerOptions INTERFACE -flto=thin)
   endif()
 endif()
 
