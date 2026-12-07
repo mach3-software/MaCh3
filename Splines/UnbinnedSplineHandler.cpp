@@ -132,6 +132,15 @@ void UnbinnedSplineHandler::TransferToMonolith(std::vector<std::vector<TResponse
         // If the number of knots are greater than 2 the spline is not a dummy and we should extract coefficients to load onto the GPU
         GetSplineCoeff_SepMany(CurrSpline, nPoints_tmp, x_tmp, many_tmp);
 
+        //KS: One knot means flat spline so ignore
+        if (nPoints_tmp == 1) {
+          //KS: Don't delete in debug
+          #ifndef MACH3_DEBUG
+          delete MasterSpline[EventCounter][ParamNumber];
+          MasterSpline[EventCounter][ParamNumber] = nullptr;
+          #endif
+          continue;
+        }
         for (int j = 0; j < _max_knots; ++j) {
           cpu_monolith->coeff_x[ParamNumber*_max_knots + j] = x_tmp[j];
         }
@@ -638,11 +647,6 @@ void UnbinnedSplineHandler::GetSplineCoeff_SepMany(TSpline3_red* &spl, int &nPoi
     MACH3LOG_ERROR("Error, number of points is greater than saved {}", _max_knots);
     MACH3LOG_ERROR("This _WILL_ cause problems with GPU splines and _SHOULD_ be fixed!");
     MACH3LOG_ERROR("nPoints = {}, _max_knots = {}", nPoints, _max_knots);
-    throw MaCh3Exception(__FILE__ , __LINE__ );
-  }
-  //KS: One knot means flat spline so igno
-  if (nPoints == 1) {
-    MACH3LOG_ERROR("Found spline with 1 knot which is flat, better delete and pass as nullptr");
     throw MaCh3Exception(__FILE__ , __LINE__ );
   }
   // The coefficients we're writing to
