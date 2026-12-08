@@ -386,7 +386,7 @@ void BinnedSplineHandler::BuildSampleIndexingArray(const std::string& SampleTitl
 
 //****************************************
 std::vector<TAxis *> BinnedSplineHandler::FindSplineBinning(const std::string& FileName,
-                                                            const std::string& SampleTitle) {
+                                                            const std::string& SampleTitle) const {
 //****************************************
   int iSample = GetSampleIndex(SampleTitle);
   TH1* Axis_Hist = nullptr;
@@ -760,7 +760,7 @@ void BinnedSplineHandler::PrintBinning(TAxis *Axis) const {
 
 //****************************************
 std::vector<SplineIndex> BinnedSplineHandler::GetEventSplines(const std::string& SampleTitle,
-                                                              int iOscChan, int EventMode, const std::vector<double>& VarVals) {
+                                                              int iOscChan, int EventMode, const std::vector<double>& VarVals) const {
 //****************************************
   std::vector<SplineIndex> ReturnVec;
   int SampleIndex = GetSampleIndex(SampleTitle);

@@ -1,27 +1,28 @@
 # KS: Compile and link options for more see https://github.com/cpp-best-practices/cppbestpractices/tree/master
 add_library(MaCh3Warnings INTERFACE)
 target_compile_options(MaCh3Warnings INTERFACE
-  -Wextra                 # Enable extra warning flags
-  -Wall                   # Enable all standard warning flags
-  -Wshadow                # Warn when a variable declaration shadows one from an outer scope
-  -Wuninitialized         # Warn about uninitialized variables
-  -Wnon-virtual-dtor      # Warn when a class with virtual functions has a non-virtual destructor
-  -Woverloaded-virtual    # Warn when a function declaration hides a virtual function from a base class
-  -Wformat=2              # Warn on security issues around functions that format output (ie printf)
-  -Wunused                # Warn on anything being unused
-  -Wredundant-decls       # Warn about multiple declarations of the same entity. Useful for code cleanup.
-  -Wstrict-aliasing=2     # Helps detect potential aliasing issues that could lead to undefined behavior.
-  -Wnull-dereference      # Warn if a null dereference is detected (only in GCC >= 6.0)
-  -Wold-style-cast        # Warn for c-style casts
-  -Wconversion            # Warn on type conversions that may lose data
-  -Wformat-security       # Warn on functions that are potentially insecure for formatting
-  -Walloca                # Warn if `alloca` is used, as it can lead to stack overflows
-  -Wswitch-enum           # Warn if a `switch` statement on an enum does not cover all values
-  -pedantic               # Enforce strict ISO compliance (all versions of GCC, Clang >= 3.2)
-  -Wcast-align            # Warn when a pointer cast may result in stricter alignment requirements
-  #-Wdouble-promotion     # Warn when float values are implicitly promoted to double
-  #-Wfloat-equal          # Warn if floating-point values are compared directly
-  #-Wpadded               # Warn when padding is added to a structure or class for alignment
+  -Wextra                         # Enable extra warning flags
+  -Wall                           # Enable all standard warning flags
+  -Wshadow                        # Warn when a variable declaration shadows one from an outer scope
+  -Wuninitialized                 # Warn about uninitialized variables
+  -Wnon-virtual-dtor              # Warn when a class with virtual functions has a non-virtual destructor
+  -Woverloaded-virtual            # Warn when a function declaration hides a virtual function from a base class
+  -Wformat=2                      # Warn on security issues around functions that format output (ie printf)
+  -Wunused                        # Warn on anything being unused
+  -Wredundant-decls               # Warn about multiple declarations of the same entity. Useful for code cleanup.
+  -Wstrict-aliasing=2             # Helps detect potential aliasing issues that could lead to undefined behavior.
+  -Wnull-dereference              # Warn if a null dereference is detected (only in GCC >= 6.0)
+  -Wold-style-cast                # Warn for c-style casts
+  -Wconversion                    # Warn on type conversions that may lose data
+  -Wformat-security               # Warn on functions that are potentially insecure for formatting
+  -Walloca                        # Warn if `alloca` is used, as it can lead to stack overflows
+  -Wswitch-enum                   # Warn if a `switch` statement on an enum does not cover all values
+  -pedantic                       # Enforce strict ISO compliance (all versions of GCC, Clang >= 3.2)
+  -Wcast-align                    # Warn when a pointer cast may result in stricter alignment requirements
+  -Wzero-as-null-pointer-constant # Warn when 0 or NULL is used as a null pointer instead of nullptr
+  #-Wdouble-promotion             # Warn when float values are implicitly promoted to double
+  #-Wfloat-equal                  # Warn if floating-point values are compared directly
+  #-Wpadded                       # Warn when padding is added to a structure or class for alignment
 )
 # KS Some compiler options are only available in GCC, in case we move to other compilers we will have to expand this
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
@@ -94,6 +95,8 @@ else()
     #-fno-signed-zeros                    # Allow optimisations that don't preserve the distinction between +0.0 and -0.0
     #-fno-trapping-math                   # Assume FP ops don’t trap (helps vectorisation)
     #--param=max-vartrack-size=100000000  # Set maximum size of variable tracking data to avoid excessive memory usage
+    #-fno-semantic-interposition          # Assume symbols in shared libs are not overridden at runtime, enabling more inlining
+    #-fno-plt                             # Call external functions via the GOT directly, skipping the PLT indirection
   )
   # KS Some compiler options are only available in GCC, in case we move to other compilers we will have to expand this
   #KS: Consider in future __attribute__((always_inline)) see https://indico.cern.ch/event/386232/sessions/159923/attachments/771039/1057534/always_inline_performance.pdf
@@ -103,8 +106,8 @@ else()
       -finline-limit=100000000                # Increase the limit for inlining functions to improve performance
       #-fipa-pta                              # Pointer analysis for better intraprocedural optimization, increases compilation time
     )
-  #KS: add Link-Time Optimization (LTO)
-  target_link_libraries(MaCh3CompilerOptions INTERFACE -flto=auto)
+    #KS: add Link-Time Optimization (LTO)
+    target_link_libraries(MaCh3CompilerOptions INTERFACE -flto=auto)
   endif()
 endif()
 

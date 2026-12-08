@@ -133,7 +133,14 @@ void UnbinnedSplineHandler::TransferToMonolith(std::vector<std::vector<TResponse
         GetSplineCoeff_SepMany(CurrSpline, nPoints_tmp, x_tmp, many_tmp);
 
         //KS: One knot means flat spline so ignore
-        if (nPoints_tmp == 1) continue;
+        if (nPoints_tmp == 1) {
+          //KS: Don't delete in debug
+          #ifndef MACH3_DEBUG
+          delete MasterSpline[EventCounter][ParamNumber];
+          MasterSpline[EventCounter][ParamNumber] = nullptr;
+          #endif
+          continue;
+        }
         for (int j = 0; j < _max_knots; ++j) {
           cpu_monolith->coeff_x[ParamNumber*_max_knots + j] = x_tmp[j];
         }
@@ -631,6 +638,7 @@ void UnbinnedSplineHandler::GetSplineCoeff_SepMany(TSpline3_red* &spl, int &nPoi
   }
   // Get number of points in spline
   int Np = spl->GetNp();
+
   // If spline is flat, set number of knots to 1.0,
   // This is used later to expedite the calculations for flat splines
   // tmpArray[0] is number of knots
@@ -641,7 +649,6 @@ void UnbinnedSplineHandler::GetSplineCoeff_SepMany(TSpline3_red* &spl, int &nPoi
     MACH3LOG_ERROR("nPoints = {}, _max_knots = {}", nPoints, _max_knots);
     throw MaCh3Exception(__FILE__ , __LINE__ );
   }
-
   // The coefficients we're writing to
   M3::float_t x, y, b, c, d;
   // TSpline3 can only take doubles, not floats

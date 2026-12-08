@@ -314,7 +314,7 @@ class SampleHandlerBase :  public SampleHandlerInterface
   // ----- end Functional Parameters -----
 
   /// @brief DB Function which determines if an event is selected based on @ref KinematicCut
-  bool IsEventSelected(const int iSample, const int iEvent) _noexcept_;
+  bool IsEventSelected(const int iSample, const int iEvent) const _noexcept_;
   /// @brief JM Function which determines if a subevent is selected
   bool IsSubEventSelected(const std::vector<KinematicCut> &SubEventCuts, const int iEvent, unsigned const int iSubEvent, size_t nsubevents);
 

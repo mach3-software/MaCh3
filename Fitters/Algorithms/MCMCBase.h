@@ -62,7 +62,7 @@ class MCMCBase : public FitterBase {
     void PrintProgress(const bool StepsPrint = true);
 
     /// @brief Check the acceptance rates
-    void CheckAcceptanceRates();
+    void CheckAcceptanceRates() const;
 
     /// multicanonical handler for umbrella sampling    
     std::unique_ptr<MulticanonicalMCMCHandler> multicanonicalHandler;

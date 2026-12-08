@@ -1481,7 +1481,7 @@ void WriteHistogramsByMode(SampleHandlerInterface *sample,
                            const bool by_channel,
                            const std::vector<TDirectory*>& SampleDir) {
 // *************************
-  MaCh3Modes *modes = sample->GetMaCh3Modes();
+  const MaCh3Modes *modes = sample->GetMaCh3Modes();
   for (int iSample = 0; iSample < sample->GetNSamples(); ++iSample) {
     SampleDir[iSample]->cd();
     const std::string sampleName = sample->GetSampleTitle(iSample);
