@@ -307,7 +307,7 @@ class ParameterHandlerBase {
   YAML::Node GetConfig() const { return _fYAMLDoc; }
 
   /// @brief Get pointer for AdaptiveHandler
-  AdaptiveMCMCHandler* GetAdaptiveHandler() const  {
+  AdaptiveMCMCHandler* GetAdaptiveHandler() const {
     if (!use_adaptive) {
       MACH3LOG_ERROR("Am not running in Adaptive mode");
       throw MaCh3Exception(__FILE__ , __LINE__ );

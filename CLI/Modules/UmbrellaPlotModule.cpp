@@ -243,13 +243,13 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
     } else if (refTree->GetBranch("delta_cp")) {
       hRefDcpShape = new TH1D("hRefDcpShape", "", nBins_dcp, -3.1415, 3.1415);
       refTree->Draw("delta_cp>>hRefDcpShape", "", "goff");
-      hRefDcpShape->SetDirectory(0);
+      hRefDcpShape->SetDirectory(nullptr);
       hasReferenceDcp = true;
       std::cout << "Loaded reference dcp histogram from " << referenceTreeName << std::endl;
       } else {
         hRefDcpShape = new TH1D("hRefDcpShape", "", nBins_dcp, -3.1415, 3.1415);
         refTree->Draw("dcp>>hRefDcpShape", "", "goff");
-        hRefDcpShape->SetDirectory(0);
+        hRefDcpShape->SetDirectory(nullptr);
         hasReferenceDcp = true;
         std::cout << "Loaded reference dcp histogram from " << referenceTreeName << std::endl;
       }
@@ -259,13 +259,13 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
       } else if (refTree->GetBranch("sin2th_23")) {
         hRefSin2Th23Shape = new TH1D("hRefSin2Th23Shape", "", nBins_sin2th23, sin2th23_min, sin2th23_max);
         refTree->Draw("sin2th_23>>hRefSin2Th23Shape", "", "goff");
-        hRefSin2Th23Shape->SetDirectory(0);
+        hRefSin2Th23Shape->SetDirectory(nullptr);
         hasReferenceSin2Th23 = true;
         std::cout << "Loaded reference sin^{2}(theta23) histogram from " << referenceTreeName << std::endl;
       } else {
         hRefSin2Th23Shape = new TH1D("hRefSin2Th23Shape", "", nBins_sin2th23, sin2th23_min, sin2th23_max);
         refTree->Draw("theta23>>hRefSin2Th23Shape", "", "goff");
-        hRefSin2Th23Shape->SetDirectory(0);
+        hRefSin2Th23Shape->SetDirectory(nullptr);
         hasReferenceSin2Th23 = true;
         std::cout << "Loaded reference sin^{2}(theta23) histogram from " << referenceTreeName << std::endl;
       }
@@ -281,7 +281,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
           refTree->Draw("delm2_23>>hRefDelm23NO_dbg", "delm2_23 > 0", "goff");
           printHistStats("Reference delm23 IO (raw)", hRefDelm23IO_dbg);
           printHistStats("Reference delm23 NO (raw)", hRefDelm23NO_dbg);
-          hRefDelm23Shape->SetDirectory(0);
+          hRefDelm23Shape->SetDirectory(nullptr);
           normalizeHist(hRefDelm23Shape);
           hasReferenceDelm23 = true;
           std::cout << "Loaded reference delm23 histogram from " << referenceTreeName << std::endl;
@@ -294,7 +294,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
           refTree->Draw("dm23>>hRefDm23NO_dbg", "dm23 > 0", "goff");
           printHistStats("Reference dm23 IO (raw)", hRefDm23IO_dbg);
           printHistStats("Reference dm23 NO (raw)", hRefDm23NO_dbg);
-          hRefDelm23Shape->SetDirectory(0);
+          hRefDelm23Shape->SetDirectory(nullptr);
           normalizeHist(hRefDelm23Shape);
           hasReferenceDelm23 = true;
           std::cout << "Loaded reference dm23 histograms from " << referenceTreeName << std::endl;
@@ -330,7 +330,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
               return;
             }
             outHist = (TH1D*)htmp->Clone((std::string("hRefLLH_") + name + "_clone").c_str());
-            outHist->SetDirectory(0);
+            outHist->SetDirectory(nullptr);
             // LLH scans are likelihoods (not log-likelihood) so area-normalize for overlay
             double I = outHist->Integral();
             if (I > 0) outHist->Scale(1.0 / I);
@@ -521,7 +521,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
     TH2F *wrapped = new TH2F(name.c_str(), "",
                             nBinsX, xMin, xMax,
                             nBinsY * 3, yMin - yRange, yMax + yRange);
-    wrapped->SetDirectory(0);
+    wrapped->SetDirectory(nullptr);
 
     // Fill with periodically wrapped data
     for (int i = 1; i <= nBinsX; ++i) {
@@ -615,8 +615,8 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
     tree->Draw(ioDrawExpr.c_str(), ioSelection.c_str(), "goff");
     tree->Draw(noDrawExpr.c_str(), noSelection.c_str(), "goff");
 
-    hAbsIO->SetDirectory(0);
-    hAbsNO->SetDirectory(0);
+    hAbsIO->SetDirectory(nullptr);
+    hAbsNO->SetDirectory(nullptr);
     printHistStats("Abs delm23 IO", hAbsIO);
     printHistStats("Abs delm23 NO", hAbsNO);
 
@@ -637,8 +637,8 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
     // Smooth the fine histograms for contours
     TH2F *hNO_contour = (TH2F *)hAbsNO->Clone("hNO_contour");
     TH2F *hIO_contour = (TH2F *)hAbsIO->Clone("hIO_contour");
-    hNO_contour->SetDirectory(0);
-    hIO_contour->SetDirectory(0);
+    hNO_contour->SetDirectory(nullptr);
+    hIO_contour->SetDirectory(nullptr);
 
     hNO_contour->Smooth(1, "k5a");
     hIO_contour->Smooth(1, "k5a");
@@ -1088,7 +1088,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
   if (hasReferenceDcp && hRefDcpShape) {
     std::cout << "Overlaying reference delta_cp shape on weighted histogram" << std::endl;
     TH1D *hRefOverlay = (TH1D*)hRefDcpShape->Clone("hRefDcpShape_overlay_linear");
-    hRefOverlay->SetDirectory(0);
+    hRefOverlay->SetDirectory(nullptr);
     double refIntegral = hRefOverlay->Integral();
     if (refIntegral > 0) {
       hRefOverlay->Scale(h1d_delta_cp->Integral() / refIntegral);
@@ -1113,7 +1113,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
     std::cout << "Overlaying LLH-scan reference dcp histogram on weighted histogram (resampled to umbrella bins)" << std::endl;
     // Resample LLH histogram to match umbrella binning
     TH1D *hLLHResamp = new TH1D("hRefLLH_dcp_resamp", "", h1d_delta_cp->GetNbinsX(), h1d_delta_cp->GetXaxis()->GetXmin(), h1d_delta_cp->GetXaxis()->GetXmax());
-    hLLHResamp->SetDirectory(0);
+    hLLHResamp->SetDirectory(nullptr);
       for (int i = 1; i <= hLLHResamp->GetNbinsX(); ++i) {
         double xlow = hLLHResamp->GetBinLowEdge(i);
         double xhigh = hLLHResamp->GetBinLowEdge(i+1);
@@ -1165,7 +1165,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
   TLegend *legRefDelm23All = nullptr;
   if (hasReferenceDelm23 && hRefDelm23Shape) {
     TH1D *hRefDelm23AllOverlay = (TH1D*)hRefDelm23Shape->Clone("hRefDelm23All_overlay_linear");
-    hRefDelm23AllOverlay->SetDirectory(0);
+    hRefDelm23AllOverlay->SetDirectory(nullptr);
     double refIntegral = hRefDelm23AllOverlay->Integral();
     if (refIntegral > 0) {
       hRefDelm23AllOverlay->Scale(h1d_delm23_all->Integral() / refIntegral);
@@ -1196,7 +1196,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
   TLegend *legRefDelm23IO = nullptr;
   if (hasReferenceDelm23 && hRefDelm23Shape) {
     TH1D *hRefDelm23IOOverlay = (TH1D*)hRefDelm23Shape->Clone("hRefDelm23IO_overlay_linear");
-    hRefDelm23IOOverlay->SetDirectory(0);
+    hRefDelm23IOOverlay->SetDirectory(nullptr);
     hRefDelm23IOOverlay->GetXaxis()->SetRangeUser(delm23_io_min, delm23_io_max);
     hRefDelm23IOOverlay->SetLineColor(kMagenta + 2);
     hRefDelm23IOOverlay->SetLineWidth(3);
@@ -1225,7 +1225,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
   if (hasReferenceDelm23 && hRefDelm23Shape) {
     std::cout << "Drawing reference delm23 shape for NO" << std::endl;
     TH1D *hRefDelm23NOOverlay = (TH1D*)hRefDelm23Shape->Clone("hRefDelm23NO_overlay_linear");
-    hRefDelm23NOOverlay->SetDirectory(0);
+    hRefDelm23NOOverlay->SetDirectory(nullptr);
     hRefDelm23NOOverlay->GetXaxis()->SetRangeUser(delm23_no_min, delm23_no_max);
     hRefDelm23NOOverlay->SetLineColor(kMagenta + 2);
     hRefDelm23NOOverlay->SetLineWidth(3);
@@ -1282,7 +1282,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
   TLegend *legRefSin = nullptr;
   if (hasReferenceSin2Th23 && hRefSin2Th23Shape) {
       TH1D *hRefSinOverlay = (TH1D*)hRefSin2Th23Shape->Clone("hRefSin2Th23_overlay_linear");
-      hRefSinOverlay->SetDirectory(0);
+      hRefSinOverlay->SetDirectory(nullptr);
       double refIntegral = hRefSinOverlay->Integral();
       if (refIntegral > 0) {
         hRefSinOverlay->Scale(h1d_sinth23->Integral() / refIntegral);
@@ -1411,7 +1411,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
   TLegend *legRefLog = nullptr;
   if (hasReferenceDcp && hRefDcpShape) {
     TH1D *hRefOverlayLog = (TH1D*)hRefDcpShape->Clone("hRefDcpShape_overlay_log");
-    hRefOverlayLog->SetDirectory(0);
+    hRefOverlayLog->SetDirectory(nullptr);
     double refIntegral = hRefOverlayLog->Integral();
     if (refIntegral > 0) {
       hRefOverlayLog->Scale(h1d_delta_cp_log->Integral() / refIntegral);
@@ -1432,7 +1432,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
   if (hasReferenceLLH_Dcp && hRefLLH_Dcp) {
     // Resample LLH histogram to match log-plot binning
     TH1D *hLLHResampLog = new TH1D("hRefLLH_dcp_resamp_log", "", h1d_delta_cp_log->GetNbinsX(), h1d_delta_cp_log->GetXaxis()->GetXmin(), h1d_delta_cp_log->GetXaxis()->GetXmax());
-    hLLHResampLog->SetDirectory(0);
+    hLLHResampLog->SetDirectory(nullptr);
     for (int i = 1; i <= hLLHResampLog->GetNbinsX(); ++i) {
       double xlow = hLLHResampLog->GetBinLowEdge(i);
       double xhigh = hLLHResampLog->GetBinLowEdge(i+1);
@@ -1500,7 +1500,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
   drawAsimovLineWithLegend(asimovDcp);
   if (hasReferenceLLH_Dcp_IO && hRefLLH_Dcp_IO) {
     TH1D *hLLHIO = new TH1D("hRefLLH_dcp_io_resamp", "", h1d_delta_cp_io_log->GetNbinsX(), h1d_delta_cp_io_log->GetXaxis()->GetXmin(), h1d_delta_cp_io_log->GetXaxis()->GetXmax());
-    hLLHIO->SetDirectory(0);
+    hLLHIO->SetDirectory(nullptr);
     for (int i = 1; i <= hLLHIO->GetNbinsX(); ++i) {
       double xlow = hLLHIO->GetBinLowEdge(i);
       double xhigh = hLLHIO->GetBinLowEdge(i+1);
@@ -1556,7 +1556,7 @@ void UmbrellaPlotModule::UmbrellaPlotting(std::string InputFile,
   drawAsimovLineWithLegend(asimovDcp);
   if (hasReferenceLLH_Dcp_NO && hRefLLH_Dcp_NO) {
     TH1D *hLLHNO = new TH1D("hRefLLH_dcp_no_resamp", "", h1d_delta_cp_no_log->GetNbinsX(), h1d_delta_cp_no_log->GetXaxis()->GetXmin(), h1d_delta_cp_no_log->GetXaxis()->GetXmax());
-    hLLHNO->SetDirectory(0);
+    hLLHNO->SetDirectory(nullptr);
     for (int i = 1; i <= hLLHNO->GetNbinsX(); ++i) {
       double xlow = hLLHNO->GetBinLowEdge(i);
       double xhigh = hLLHNO->GetBinLowEdge(i+1);

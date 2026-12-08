@@ -59,7 +59,7 @@ class SampleHandlerInterface
   /// @param Dir directory to which we save additional info
   virtual void SaveAdditionalInfo([[maybe_unused]] TDirectory* Dir) {};
   /// @brief Return pointer to MaCh3 modes
-  MaCh3Modes* GetMaCh3Modes() const { return Modes.get(); }
+  const MaCh3Modes* GetMaCh3Modes() const { return Modes.get(); }
   /// @brief main routine modifying MC prediction based on proposed parameter values
   virtual void Reweight()=0;
   /// @brief Return likelihood (-LogL) for all samples

@@ -329,8 +329,9 @@ std::pair<double, double> MCMCProcessor::GetHistRange(const int iParam) const {
 // Build RDataFrame for MCMC Processor
 ROOT::RDF::RNode MCMCProcessor::GetFilteredDataFrame() const {
 // *********************
+  // Burn-in cut and upper cut on step
+  std::string CutPosterior1D = "(" + StepCut + ") && (step < " + std::to_string(UpperCut) + ")";
   //KS: Apply additional Cuts, like mass ordering
-  std::string CutPosterior1D = StepCut;
   if (Posterior1DCut != "") {
     CutPosterior1D = "(" + StepCut + ") && (" + Posterior1DCut + ")";
   }
@@ -1069,9 +1070,10 @@ void MCMCProcessor::MakeCovariance(bool Mute) {
 
   // The first GetPtr() triggers the RDF event loop.
   // Because ALL histograms have already been booked, RDF fills all of them in one pass.
-  if (!Histograms.empty()) {
-    TH2D *dummy = Histograms[0].Result.GetPtr();
-    (void)dummy;
+  // never touches the (non-thread-safe) RResultPtr.
+  std::vector<TH2D*> Results(Histograms.size());
+  for (size_t k = 0; k < Histograms.size(); ++k) {
+    Results[k] = Histograms[k].Result.GetPtr();
   }
   clock.Stop();
   MACH3LOG_INFO("RDataFrame event loop took {:.2f}s for {} entries", clock.RealTime(), nEntries);
@@ -1080,14 +1082,18 @@ void MCMCProcessor::MakeCovariance(bool Mute) {
   TStopwatch processingClock;
   processingClock.Start();
 
-  for (auto &Entry : Histograms)
+  #ifdef MULTITHREAD
+  #pragma omp parallel for
+  #endif
+  for (size_t k = 0; k < Histograms.size(); ++k)
   {
+    const auto &Entry = Histograms[k];
     const int i = Entry.i;
     const int j = Entry.j;
 
     // Move RDF result into the pre-existing histogram (axis titles, min etc. already set)
     TH2D *hpost_2D = hpost2D[i][j].get();
-    hpost_2D->Add(Entry.Result.GetPtr());
+    hpost_2D->Add(Results[k]);
 
     if (ApplySmoothing) hpost_2D->Smooth();
 
@@ -1227,7 +1233,7 @@ void MCMCProcessor::MakeSubOptimality(const int NIntervals) {
   SubOptimality->SetLineColor(kBlue);
 
   for(int i = 0; i < NIntervals; ++i)
-    {
+  {
     //Reset our cov matrix
     Reset2DPosteriors();
 
@@ -1244,8 +1250,7 @@ void MCMCProcessor::MakeSubOptimality(const int NIntervals) {
 
     //KS: Converting from ROOT to vector as to make using other libraires (Eigen) easier in future
     std::vector<double> EigenValues(eigen_values.GetNrows());
-    for(unsigned int j = 0; j < EigenValues.size(); j++)
-  {
+    for(unsigned int j = 0; j < EigenValues.size(); j++) {
       EigenValues[j] = eigen_values(j);
     }
     const double SubOptimalityValue = GetSubOptimality(EigenValues, nDraw);
