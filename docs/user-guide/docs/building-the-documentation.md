@@ -127,24 +127,18 @@ authoritative specification. Review inferred constraints before production use.
 
 ## Automatic Python API reference
 
-The [pyMaCh3 guides](../../pymach3/index.md) use Sphinx autodoc to import each
-compiled module and document its classes, functions, and members. New public
-members of the existing modules appear automatically when the bindings are
-rebuilt. Add a guide and toctree entry when introducing an entirely new module.
+The [pyMaCh3 guides](../../pymach3/index.rst) use `sphinx-automodapi` to
+import the compiled modules and generate individual API pages through
+autodoc. New public members appear when the bindings are rebuilt. Add a
+reStructuredText guide using `automodapi` and a toctree entry when introducing
+a module. The templates in
+`docs/_templates/autosummary_core/` use the Python domain explicitly.
+Each module reference also includes an automatically generated class
+inheritance diagram.
+Generated pages in `docs/pymach3/generated/` are not committed; remove that
+directory before rebuilding after renaming or removing Python API objects.
 Keep binding docstrings in `python/*.h` up to date; autodoc does not automatically
 copy the underlying C++ Doxygen comments.
-
-Use an `eval-rst` block when embedding autodoc in Markdown so its generated
-reStructuredText is parsed correctly:
-
-````markdown
-```{eval-rst}
-.. automodule:: pyMaCh3._pyMaCh3.manager
-   :members:
-   :undoc-members:
-   :show-inheritance:
-```
-````
 
 Reference Python entries using fully qualified roles, for example
 `` {py:class}`pyMaCh3._pyMaCh3.manager.Manager` `` or

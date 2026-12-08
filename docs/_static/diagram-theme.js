@@ -23,6 +23,10 @@ document.addEventListener("DOMContentLoaded", () => {
       .node [fill="#bfbfbf" i] { fill: ${color("surface")}; }
       .edge [stroke="#1414ce" i] { stroke: ${dark ? "#fff" : "#000"}; }
       .edge [fill="#1414ce" i] { fill: ${dark ? "#fff" : "#000"}; }
+      ${dark && diagram.classList.contains("inheritance") ? `
+        .edge [stroke="black" i], .edge [stroke="#000000" i] { stroke: #fff; }
+        .edge [fill="black" i], .edge [fill="#000000" i] { fill: #fff; }
+      ` : ""}
       ${dark ? `
         .edge [stroke="#8b1a1a" i] { stroke: #f08080; }
         .edge [fill="#8b1a1a" i] { fill: #f08080; }

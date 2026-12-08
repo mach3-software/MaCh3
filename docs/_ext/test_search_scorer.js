@@ -14,6 +14,7 @@ assert.equal(scorer.score(result("api/class_example", 31)), 11);
 assert.equal(scorer.score(result("api/_navigation/symbols/index", 5)), -15);
 assert.equal(scorer.score(result("user-guide/example", 15)), 15);
 assert.equal(scorer.score(result("pymach3/samples", 15)), 15);
+assert.equal(scorer.score(result("pymach3/generated/pyMaCh3.samples.SampleHandlerBase", 15)), -5);
 assert.equal(scorer.score(result("pymach3/samples", 26, "#pyMaCh3._pyMaCh3.samples", "object")), 6);
 assert.equal(scorer.score(result("pymach3/splines", 26, "#module-pyMaCh3._pyMaCh3.splines")), 6);
 assert.equal(scorer.score(result("pymach3/splines", 15, "#api-reference", "title")), -5);

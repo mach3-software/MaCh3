@@ -16,6 +16,7 @@ Doc/sphinx/source/conf.py
 docs/api/
 docs/xml/
 docs/_build/
+docs/pymach3/generated/
 docs/_ext/__pycache__/
 .cache/
 

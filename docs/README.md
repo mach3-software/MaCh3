@@ -13,7 +13,7 @@ Run the publishing tests with
 `python -B -m unittest discover -s .github/CIscripts -p 'test_*.py' -v`
 from the repository root.
 
-The bibliography is
-shared with Doxygen from `Doc/MaCh3Web/bibliography.bib`; cite its entries in
-MyST with `{cite:p}\`luengo2020survey\``. The [Bibliography](bibliography.md)
-page lists all entries.
+The Sphinx bibliography is `bibliography.bib`; cite its entries in MyST with
+`{cite:p}\`luengo2020survey\``. The [Bibliography](bibliography.md) page lists
+all entries. The legacy Doxygen site uses its own copy at
+`../Doc/MaCh3Web/bibliography.bib`; keep both copies in sync when updating it.

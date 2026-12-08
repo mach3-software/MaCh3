@@ -1,5 +1,5 @@
 project = "MaCh3"
-copyright = "MaCh3 Collaboration"
+copyright = "%Y, MaCh3 Collaboration"
 author = "MaCh3 Collaboration"
 
 import os
@@ -9,38 +9,47 @@ from pathlib import Path
 
 from exhale.utils import makeCustomSpecificationsMapping
 
-sys.path.insert(0, str(Path(__file__).parent / "_ext"))
+sys.path.append(str(Path('_ext').resolve())) # for custom extensions
 
 extensions = [
-    "breathe",
-    "exhale",
-    "myst_parser",
-    "sphinx_design",
-    "sphinx.ext.graphviz",
-    "sphinx.ext.mathjax",
-    "sphinxcontrib.bibtex",
-    "sphinx.ext.autodoc",
-    "sphinx.ext.napoleon",
-    "sphinxcontrib.jquery",
-    "api_navigation",
-    "cli_help",
-    "config_reference",
+    "myst_parser", # enables parsing of Markdown files with MyST syntax
+    "sphinx_design", # provides layout components such as cards and grids
+    "sphinx.ext.mathjax", # renders LaTeX mathematics in the browser
+    "sphinxcontrib.bibtex", # adds citations and bibliographies from BibTeX files
+    
+    # C++ API 
+    "breathe", # reads doxygen XML and makes it available to Sphinx
+    "exhale", # generate doxygen XML and auto generates the C++ API pages
+    "sphinx.ext.graphviz", # renders class inheritance and collaboration diagrams
+    "sphinxcontrib.jquery", # supplies JavaScript needed by Exhale’s collapsible hierarchies
+    
+    # Python API    
+    "sphinx_automodapi.automodapi", # auto generates Python API
+    "sphinx.ext.napoleon", # supports Google and NumPy style docstrings
+    
+    # Custom extensions
+    "api_navigation", # groups generated API pages by source directory
+    "cli_help", # runs mach3 --help and its subcommands to generate the CLI reference
+    "config_reference", # auto generate docs from config schema
 ]
 
+# for auto CLI documentation generation
 mach3_executable = os.environ.get("MACH3_EXECUTABLE", "mach3")
 
-root_doc = "index"
-primary_domain = "cpp"
-nitpicky = True
+primary_domain = None # default is Python, set to None to force domains to be specified
+nitpicky = True # Warn about all references where the target cannot be found
 
-breathe_projects = {"MaCh3": "./xml"}
+breathe_projects = {"MaCh3": "./xml"} # generated xml from exhale+Doxygen will be found in ./xml
 breathe_default_project = "MaCh3"
-bibtex_bibfiles = ["../Doc/MaCh3Web/bibliography.bib"]
-autodoc_class_signature = "separated"
-napoleon_use_rtype = False
-napoleon_preprocess_types = True
 
-# Match PyData's API signatures, resolving fonts in the reader's browser.
+bibtex_bibfiles = ["bibliography.bib"]
+
+# Python API documentation settings
+autodoc_class_signature = "separated" # generate __init__ signature
+napoleon_preprocess_types = True # needed for processing type annotations in docstrings
+automodapi_toctreedirnm = "pymach3/generated" # directory for generated Python API documentation
+
+# match our sphinx style (PyData) fonts in Graphviz diagrams (e.g. inheritance graphs)
 graphviz_output_format = "svg"
 graphviz_font = (
     "ui-monospace, Cascadia Code, Source Code Pro, Menlo, Consolas, "
@@ -51,7 +60,6 @@ graphviz_dot_args = [
     f"-Nfontname={graphviz_font}",
     f"-Efontname={graphviz_font}",
 ]
-
 
 def breathe_specifications(kind):
     if kind in ("class", "struct"):
@@ -83,7 +91,7 @@ exhale_args = {
         CLASS_GRAPH = YES
         COLLABORATION_GRAPH = YES
         XML_OUTPUT = xml
-        CITE_BIB_FILES = ../Doc/MaCh3Web/bibliography.bib
+        CITE_BIB_FILES = bibliography.bib
         INPUT = ../CLI ../Doc/MaCh3Web/Definitions.dox ../Fitters ../Manager ../NuDock ../Parameters ../Samples ../Splines ../Utils/Plotting
         FILE_PATTERNS = *.h *.hh *.hpp *.hxx *.dox
         RECURSIVE = YES
