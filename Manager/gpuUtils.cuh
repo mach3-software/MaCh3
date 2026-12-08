@@ -91,6 +91,50 @@ size_t GetSharedMemoryPerBlock(const int device = 0);
 
 
 namespace M3 {
+/// @brief KS: We generally try to use floats on the GPU, however on the CPU we usually support
+/// both float and double. This converts (if needed) and copies in chunks, depending on whether
+/// T is double or float.
+/// @param device_dst Variable to which we copy to, lives on GPU
+/// @param host_src Variable from which we copy, lives on CPU
+template <typename T>
+void CopyToGPUAsFloat(float* device_dst, const T* host_src,
+                      const size_t n, const size_t chunk_elems = (1u << 22)) {
+  if constexpr (std::is_same_v<T, float>) {
+    // No conversion needed, copy straight from the source
+    cudaMemcpy(device_dst, host_src, n * sizeof(float), cudaMemcpyHostToDevice);
+    CudaCheckError();
+  } else {
+    // KS: We copy memory in chunks, it might be bit slower but if we copy huge a few GB stuff to GPU
+    // better to do in smaller parts to avoid creating in instant HUGE allocation
+    std::vector<float> staging(std::min(chunk_elems, n));
+    for (size_t off = 0; off < n; off += staging.size()) {
+      const size_t len = std::min(staging.size(), n - off);
+      for (long long i = 0; i < static_cast<long long>(len); ++i) {
+        staging[i] = static_cast<float>(host_src[off + i]);
+      }
+      cudaMemcpy(device_dst + off, staging.data(), len * sizeof(float), cudaMemcpyHostToDevice);
+      CudaCheckError();
+    }
+  }
+}
+
+/// @brief KS: GPU computes in float, while the CPU side may be float or double (M3::float_t).
+/// Copies n floats device -> host and converts to T if needed.
+template <typename T>
+inline void CopyFromGPUAsFloat(T* host_dst, const float* device_src, float* host_tmp, const size_t n) {
+  if constexpr (std::is_same_v<T, float>) {
+    // No conversion, copy straight into the destination
+    cudaMemcpy(host_dst, device_src, n * sizeof(float), cudaMemcpyDeviceToHost);
+    CudaCheckError();
+  } else {
+    cudaMemcpy(host_tmp, device_src, n * sizeof(float), cudaMemcpyDeviceToHost);
+    CudaCheckError();
+    for (long long i = 0; i < static_cast<long long>(n); ++i) {
+      host_dst[i] = static_cast<T>(host_tmp[i]);
+    }
+  }
+}
+
 #ifdef _LOW_MEMORY_STRUCTS_
   using float_t = float;
 #else

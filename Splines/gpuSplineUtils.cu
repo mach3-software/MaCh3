@@ -346,24 +346,10 @@ __host__ void SplineMonolithGPU::CopyToGPU_SplineMonolith_Binned(
   cudaMalloc(&gpu_spline_segment, n_params * sizeof(short int));
   #ifndef _LOW_MEMORY_STRUCTS_
   cpu_tmp_weights.resize(cpu_n_splines);
-  // Convert M3::float_t -> float for GPU
-  std::vector<float> coeff_many_float(manycoeff_arr, manycoeff_arr + total_nknots * _nCoeff_);
-  std::vector<float> coeff_x_float(xcoeff_arr, xcoeff_arr + spline_size * n_params);
-
-  // Copy the coefficient arrays to the GPU; this only happens once per entire Markov Chain so is OK to do multiple extensive memory copies
-  cudaMemcpy(gpu_coeff_many, coeff_many_float.data(), sizeof(float)*total_nknots*_nCoeff_, cudaMemcpyHostToDevice);
-  CudaCheckError();
-
-  cudaMemcpy(gpu_coeff_x, coeff_x_float.data(), sizeof(float)*spline_size*n_params, cudaMemcpyHostToDevice);
-  CudaCheckError();
-  #else
-  // Copy the coefficient arrays to the GPU; this only happens once per entire Markov Chain so is OK to do multiple extensive memory copies
-  cudaMemcpy(gpu_coeff_many, manycoeff_arr, sizeof(float)*total_nknots*_nCoeff_, cudaMemcpyHostToDevice);
-  CudaCheckError();
-
-  cudaMemcpy(gpu_coeff_x, xcoeff_arr, sizeof(float)*spline_size*n_params, cudaMemcpyHostToDevice);
-  CudaCheckError();
   #endif
+  M3::CopyToGPUAsFloat(gpu_coeff_many, manycoeff_arr, static_cast<size_t>(total_nknots) * _nCoeff_);
+  M3::CopyToGPUAsFloat(gpu_coeff_x,    xcoeff_arr,    static_cast<size_t>(spline_size) * n_params);
+
   //KS: Bind our texture with the GPU variable
   //KS: Tried also moving gpu_many_array to texture memory it only worked with restricted number of MC runs, most likely hit texture memory limit :(
   struct cudaResourceDesc resDesc_coeff_x;
@@ -630,22 +616,9 @@ __host__ void SplineMonolithGPU::RunGPU_SplineMonolith_Binned(
   );
   CudaCheckError();
 
-  #ifndef _LOW_MEMORY_STRUCTS_
-  // Here we have to make a somewhat large GPU->CPU transfer because it's all the splines' response
-  cudaMemcpy(cpu_tmp_weights.data(), gpu_weights, cpu_n_splines * sizeof(float), cudaMemcpyDeviceToHost);
-  CudaCheckError();
-  // KS: we need to perform conversion from float (this is what GPU uses) to M3::float_t
-  /// @todo add maybe some ifdef to avoid doing this when we actually have float
-  for (unsigned int i = 0; i < cpu_n_splines; ++i) {
-    cpu_spline_weights[i] = static_cast<M3::float_t>(cpu_tmp_weights[i]);
-  }
-  #else
   // Here we have to make a somewhat large GPU->CPU transfer because it's all the splines' response
   /// @todo KS: Make cpu_spline_weight pinned for faster load
-  cudaMemcpy(cpu_spline_weights, gpu_weights, cpu_n_splines * sizeof(float), cudaMemcpyDeviceToHost);
-  CudaCheckError();
-  #endif
-
+  M3::CopyFromGPUAsFloat(cpu_spline_weights, gpu_weights, cpu_tmp_weights.data(), static_cast<size_t>(cpu_n_splines));
   #ifdef MACH3_DEBUG
   printf("Copied GPU total weights to CPU with SUCCESS (drink more tea)\n");
   printf("Released calculated response from GPU with SUCCESS (drink most tea)\n");
