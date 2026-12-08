@@ -631,17 +631,17 @@ Public Attributes</h2></td></tr>
 
 <p>Initialise special lookup arrays allowing to more efficiently perform bin-migration These arrays store the lower and upper edges of each bin and their neighboring bins. </p>
 
-<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00678">678</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
-<div class="fragment"><div class="line"><a name="l00678"></a><span class="lineno">  678</span>&#160;                                                         {</div>
-<div class="line"><a name="l00679"></a><span class="lineno">  679</span>&#160;    <a class="code" href="structSampleBinningInfo.html#af904ff07b050cb7b25150a28b882d0ee">BinLookup</a>.resize(Dimension);</div>
-<div class="line"><a name="l00680"></a><span class="lineno">  680</span>&#160;    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; Dimension; ++i) {</div>
-<div class="line"><a name="l00681"></a><span class="lineno">  681</span>&#160;      <a class="code" href="structSampleBinningInfo.html#a0806529b8d28535fe35258593f4b2438">InitialiseLookUpSingleDimension</a>(<a class="code" href="structSampleBinningInfo.html#af904ff07b050cb7b25150a28b882d0ee">BinLookup</a>[i], <a class="code" href="structSampleBinningInfo.html#aa8669cafe2c37a2ded5e5b2fdc37d215">BinEdges</a>[i], <a class="code" href="structSampleBinningInfo.html#acc617c8e5f65d3174dc615e5f7a417e7">AxisNBins</a>[i]);</div>
-<div class="line"><a name="l00682"></a><span class="lineno">  682</span>&#160;    }</div>
-<div class="line"><a name="l00683"></a><span class="lineno">  683</span>&#160; </div>
-<div class="line"><a name="l00684"></a><span class="lineno">  684</span>&#160;    <a class="code" href="structSampleBinningInfo.html#a7ea575f988e7c12b94708cd87a3d2e8f">InitialiseStrides</a>(Dimension);</div>
-<div class="line"><a name="l00685"></a><span class="lineno">  685</span>&#160;  }</div>
+<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00676">676</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
+<div class="fragment"><div class="line"><a name="l00676"></a><span class="lineno">  676</span>&#160;                                                         {</div>
+<div class="line"><a name="l00677"></a><span class="lineno">  677</span>&#160;    <a class="code" href="structSampleBinningInfo.html#af904ff07b050cb7b25150a28b882d0ee">BinLookup</a>.resize(Dimension);</div>
+<div class="line"><a name="l00678"></a><span class="lineno">  678</span>&#160;    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; Dimension; ++i) {</div>
+<div class="line"><a name="l00679"></a><span class="lineno">  679</span>&#160;      <a class="code" href="structSampleBinningInfo.html#a0806529b8d28535fe35258593f4b2438">InitialiseLookUpSingleDimension</a>(<a class="code" href="structSampleBinningInfo.html#af904ff07b050cb7b25150a28b882d0ee">BinLookup</a>[i], <a class="code" href="structSampleBinningInfo.html#aa8669cafe2c37a2ded5e5b2fdc37d215">BinEdges</a>[i], <a class="code" href="structSampleBinningInfo.html#acc617c8e5f65d3174dc615e5f7a417e7">AxisNBins</a>[i]);</div>
+<div class="line"><a name="l00680"></a><span class="lineno">  680</span>&#160;    }</div>
+<div class="line"><a name="l00681"></a><span class="lineno">  681</span>&#160; </div>
+<div class="line"><a name="l00682"></a><span class="lineno">  682</span>&#160;    <a class="code" href="structSampleBinningInfo.html#a7ea575f988e7c12b94708cd87a3d2e8f">InitialiseStrides</a>(Dimension);</div>
+<div class="line"><a name="l00683"></a><span class="lineno">  683</span>&#160;  }</div>
 <div class="ttc" id="astructSampleBinningInfo_html_a0806529b8d28535fe35258593f4b2438"><div class="ttname"><a href="structSampleBinningInfo.html#a0806529b8d28535fe35258593f4b2438">SampleBinningInfo::InitialiseLookUpSingleDimension</a></div><div class="ttdeci">void InitialiseLookUpSingleDimension(std::vector&lt; BinShiftLookup &gt; &amp;Bin_Lookup, const std::vector&lt; double &gt; &amp;Bin_Edges, const int TotBins)</div><div class="ttdoc">Initializes lookup arrays for efficient bin migration in a single dimension.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00629">SampleStructs.h:629</a></div></div>
-<div class="ttc" id="astructSampleBinningInfo_html_a7ea575f988e7c12b94708cd87a3d2e8f"><div class="ttname"><a href="structSampleBinningInfo.html#a7ea575f988e7c12b94708cd87a3d2e8f">SampleBinningInfo::InitialiseStrides</a></div><div class="ttdeci">void InitialiseStrides(const int Dimension)</div><div class="ttdoc">Initialise stride factors for linear bin index calculation.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00666">SampleStructs.h:666</a></div></div>
+<div class="ttc" id="astructSampleBinningInfo_html_a7ea575f988e7c12b94708cd87a3d2e8f"><div class="ttname"><a href="structSampleBinningInfo.html#a7ea575f988e7c12b94708cd87a3d2e8f">SampleBinningInfo::InitialiseStrides</a></div><div class="ttdeci">void InitialiseStrides(const int Dimension)</div><div class="ttdoc">Initialise stride factors for linear bin index calculation.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00664">SampleStructs.h:664</a></div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -804,7 +804,7 @@ Public Attributes</h2></td></tr>
 <p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00629">629</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
 <div class="fragment"><div class="line"><a name="l00629"></a><span class="lineno">  629</span>&#160;                                                                                                                                     {</div>
 <div class="line"><a name="l00630"></a><span class="lineno">  630</span>&#160;    Bin_Lookup.resize(TotBins);</div>
-<div class="line"><a name="l00631"></a><span class="lineno">  631</span>&#160;    <span class="comment">//Set rw_pdf_bin and upper_binedge and lower_binedge for each skmc_base</span></div>
+<div class="line"><a name="l00631"></a><span class="lineno">  631</span>&#160;    <span class="comment">//Set upper_binedge and lower_binedge for each bin, this way we can do faster bin finding</span></div>
 <div class="line"><a name="l00632"></a><span class="lineno">  632</span>&#160;    <span class="keywordflow">for</span>(<span class="keywordtype">int</span> bin_i = 0; bin_i &lt; TotBins; bin_i++){</div>
 <div class="line"><a name="l00633"></a><span class="lineno">  633</span>&#160;      <span class="keywordtype">double</span> low_lower_edge = <a class="code" href="namespaceM3.html#af048bd7b66216c875643411b319f17b3">M3::_DEFAULT_RETURN_VAL_</a>;</div>
 <div class="line"><a name="l00634"></a><span class="lineno">  634</span>&#160;      <span class="keywordtype">double</span> low_edge = Bin_Edges[bin_i];</div>
@@ -817,18 +817,16 @@ Public Attributes</h2></td></tr>
 <div class="line"><a name="l00641"></a><span class="lineno">  641</span>&#160;        low_lower_edge = Bin_Edges[bin_i-1];</div>
 <div class="line"><a name="l00642"></a><span class="lineno">  642</span>&#160;      }</div>
 <div class="line"><a name="l00643"></a><span class="lineno">  643</span>&#160; </div>
-<div class="line"><a name="l00644"></a><span class="lineno">  644</span>&#160;      <span class="keywordflow">if</span> (bin_i + 2 &lt; TotBins) {</div>
+<div class="line"><a name="l00644"></a><span class="lineno">  644</span>&#160;      <span class="keywordflow">if</span> (bin_i + 1 &lt; TotBins) {</div>
 <div class="line"><a name="l00645"></a><span class="lineno">  645</span>&#160;        upper_upper_edge = Bin_Edges[bin_i + 2];</div>
-<div class="line"><a name="l00646"></a><span class="lineno">  646</span>&#160;      } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (bin_i + 1 &lt; TotBins) {</div>
-<div class="line"><a name="l00647"></a><span class="lineno">  647</span>&#160;        upper_upper_edge = Bin_Edges[bin_i + 1];</div>
-<div class="line"><a name="l00648"></a><span class="lineno">  648</span>&#160;      }</div>
-<div class="line"><a name="l00649"></a><span class="lineno">  649</span>&#160; </div>
-<div class="line"><a name="l00650"></a><span class="lineno">  650</span>&#160;      Bin_Lookup[bin_i].lower_binedge = low_edge;</div>
-<div class="line"><a name="l00651"></a><span class="lineno">  651</span>&#160;      Bin_Lookup[bin_i].upper_binedge = upper_edge;</div>
-<div class="line"><a name="l00652"></a><span class="lineno">  652</span>&#160;      Bin_Lookup[bin_i].lower_lower_binedge = low_lower_edge;</div>
-<div class="line"><a name="l00653"></a><span class="lineno">  653</span>&#160;      Bin_Lookup[bin_i].upper_upper_binedge = upper_upper_edge;</div>
-<div class="line"><a name="l00654"></a><span class="lineno">  654</span>&#160;    }</div>
-<div class="line"><a name="l00655"></a><span class="lineno">  655</span>&#160;  }</div>
+<div class="line"><a name="l00646"></a><span class="lineno">  646</span>&#160;      }</div>
+<div class="line"><a name="l00647"></a><span class="lineno">  647</span>&#160; </div>
+<div class="line"><a name="l00648"></a><span class="lineno">  648</span>&#160;      Bin_Lookup[bin_i].lower_binedge = low_edge;</div>
+<div class="line"><a name="l00649"></a><span class="lineno">  649</span>&#160;      Bin_Lookup[bin_i].upper_binedge = upper_edge;</div>
+<div class="line"><a name="l00650"></a><span class="lineno">  650</span>&#160;      Bin_Lookup[bin_i].lower_lower_binedge = low_lower_edge;</div>
+<div class="line"><a name="l00651"></a><span class="lineno">  651</span>&#160;      Bin_Lookup[bin_i].upper_upper_binedge = upper_upper_edge;</div>
+<div class="line"><a name="l00652"></a><span class="lineno">  652</span>&#160;    }</div>
+<div class="line"><a name="l00653"></a><span class="lineno">  653</span>&#160;  }</div>
 <div class="ttc" id="anamespaceM3_html_af048bd7b66216c875643411b319f17b3"><div class="ttname"><a href="namespaceM3.html#af048bd7b66216c875643411b319f17b3">M3::_DEFAULT_RETURN_VAL_</a></div><div class="ttdeci">constexpr static const double _DEFAULT_RETURN_VAL_</div><div class="ttdef"><b>Definition:</b> <a href="Core_8h_source.html#l00056">Core.h:56</a></div></div>
 </div><!-- fragment -->
 </div>
@@ -865,16 +863,16 @@ Public Attributes</h2></td></tr>
 <li>3D: stride[2] = nXBins * nYBins </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00666">666</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
-<div class="fragment"><div class="line"><a name="l00666"></a><span class="lineno">  666</span>&#160;                                              {</div>
-<div class="line"><a name="l00667"></a><span class="lineno">  667</span>&#160;    <a class="code" href="structSampleBinningInfo.html#aacd4128b88b6ce465cea47ce409c3895">Strides</a>.resize(Dimension);</div>
-<div class="line"><a name="l00668"></a><span class="lineno">  668</span>&#160;    <span class="keywordtype">int</span> stride = 1;</div>
-<div class="line"><a name="l00669"></a><span class="lineno">  669</span>&#160;    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; Dimension; ++i) {</div>
-<div class="line"><a name="l00670"></a><span class="lineno">  670</span>&#160;      <a class="code" href="structSampleBinningInfo.html#aacd4128b88b6ce465cea47ce409c3895">Strides</a>[i] = stride;</div>
-<div class="line"><a name="l00671"></a><span class="lineno">  671</span>&#160;      <span class="comment">// Multiply stride by the number of bins in this axis</span></div>
-<div class="line"><a name="l00672"></a><span class="lineno">  672</span>&#160;      stride *= <a class="code" href="structSampleBinningInfo.html#acc617c8e5f65d3174dc615e5f7a417e7">AxisNBins</a>[i];</div>
-<div class="line"><a name="l00673"></a><span class="lineno">  673</span>&#160;    }</div>
-<div class="line"><a name="l00674"></a><span class="lineno">  674</span>&#160;  }</div>
+<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00664">664</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
+<div class="fragment"><div class="line"><a name="l00664"></a><span class="lineno">  664</span>&#160;                                              {</div>
+<div class="line"><a name="l00665"></a><span class="lineno">  665</span>&#160;    <a class="code" href="structSampleBinningInfo.html#aacd4128b88b6ce465cea47ce409c3895">Strides</a>.resize(Dimension);</div>
+<div class="line"><a name="l00666"></a><span class="lineno">  666</span>&#160;    <span class="keywordtype">int</span> stride = 1;</div>
+<div class="line"><a name="l00667"></a><span class="lineno">  667</span>&#160;    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; Dimension; ++i) {</div>
+<div class="line"><a name="l00668"></a><span class="lineno">  668</span>&#160;      <a class="code" href="structSampleBinningInfo.html#aacd4128b88b6ce465cea47ce409c3895">Strides</a>[i] = stride;</div>
+<div class="line"><a name="l00669"></a><span class="lineno">  669</span>&#160;      <span class="comment">// Multiply stride by the number of bins in this axis</span></div>
+<div class="line"><a name="l00670"></a><span class="lineno">  670</span>&#160;      stride *= <a class="code" href="structSampleBinningInfo.html#acc617c8e5f65d3174dc615e5f7a417e7">AxisNBins</a>[i];</div>
+<div class="line"><a name="l00671"></a><span class="lineno">  671</span>&#160;    }</div>
+<div class="line"><a name="l00672"></a><span class="lineno">  672</span>&#160;  }</div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -972,7 +970,7 @@ Public Attributes</h2></td></tr>
 <div class="ttc" id="astructBinInfo_html"><div class="ttname"><a href="structBinInfo.html">BinInfo</a></div><div class="ttdoc">KS: This hold bin extents in N-Dimensions allowing to check if Bin falls into.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00196">SampleStructs.h:196</a></div></div>
 <div class="ttc" id="astructBinInfo_html_a8f29fd5c65ee5513046cd68a2af34d3f"><div class="ttname"><a href="structBinInfo.html#a8f29fd5c65ee5513046cd68a2af34d3f">BinInfo::Extent</a></div><div class="ttdeci">std::vector&lt; std::array&lt; double, 2 &gt; &gt; Extent</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00201">SampleStructs.h:201</a></div></div>
 <div class="ttc" id="astructSampleBinningInfo_html_a121182b48f8a6974d99ef038e4ec631e"><div class="ttname"><a href="structSampleBinningInfo.html#a121182b48f8a6974d99ef038e4ec631e">SampleBinningInfo::GlobalOffset</a></div><div class="ttdeci">int GlobalOffset</div><div class="ttdoc">If you have binning for multiple samples and trying to define 1D vector let's.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00252">SampleStructs.h:252</a></div></div>
-<div class="ttc" id="astructSampleBinningInfo_html_a2e66f185af8d00dcc05043727a29d46d"><div class="ttname"><a href="structSampleBinningInfo.html#a2e66f185af8d00dcc05043727a29d46d">SampleBinningInfo::InitialiseBinMigrationLookUp</a></div><div class="ttdeci">void InitialiseBinMigrationLookUp(const int Dimension)</div><div class="ttdoc">Initialise special lookup arrays allowing to more efficiently perform bin-migration These arrays stor...</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00678">SampleStructs.h:678</a></div></div>
+<div class="ttc" id="astructSampleBinningInfo_html_a2e66f185af8d00dcc05043727a29d46d"><div class="ttname"><a href="structSampleBinningInfo.html#a2e66f185af8d00dcc05043727a29d46d">SampleBinningInfo::InitialiseBinMigrationLookUp</a></div><div class="ttdeci">void InitialiseBinMigrationLookUp(const int Dimension)</div><div class="ttdoc">Initialise special lookup arrays allowing to more efficiently perform bin-migration These arrays stor...</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00676">SampleStructs.h:676</a></div></div>
 <div class="ttc" id="astructSampleBinningInfo_html_a4ba4ab3b2d7176f35344ba3d6f7c2301"><div class="ttname"><a href="structSampleBinningInfo.html#a4ba4ab3b2d7176f35344ba3d6f7c2301">SampleBinningInfo::InitialiseGridMapping</a></div><div class="ttdeci">void InitialiseGridMapping()</div><div class="ttdoc">Initialise Non-Uniform Binning.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00404">SampleStructs.h:404</a></div></div>
 <div class="ttc" id="astructSampleBinningInfo_html_aaf76ee286fe8d783566196dfa958ec4b"><div class="ttname"><a href="structSampleBinningInfo.html#aaf76ee286fe8d783566196dfa958ec4b">SampleBinningInfo::CheckBinsDoNotOverlap</a></div><div class="ttdeci">void CheckBinsDoNotOverlap(const std::vector&lt; BinInfo &gt; &amp;TestedBins) const</div><div class="ttdoc">Check that non-uniform bin extents do not overlap.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00302">SampleStructs.h:302</a></div></div>
 <div class="ttc" id="astructSampleBinningInfo_html_acdc68a72e9f6fee6e4081e78badcb278"><div class="ttname"><a href="structSampleBinningInfo.html#acdc68a72e9f6fee6e4081e78badcb278">SampleBinningInfo::Uniform</a></div><div class="ttdeci">bool Uniform</div><div class="ttdoc">Tells whether to use inform binning grid or non-uniform.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00258">SampleStructs.h:258</a></div></div>

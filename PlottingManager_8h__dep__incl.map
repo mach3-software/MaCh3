@@ -1,8 +1,7 @@
 <map id="Utils/Plotting/PlottingManager.h" name="Utils/Plotting/PlottingManager.h">
-<area shape="rect" id="node1" title=" " alt="" coords="229,5,436,32"/>
+<area shape="rect" id="node1" title=" " alt="" coords="108,5,315,32"/>
 <area shape="rect" id="node2" href="$PlottingManager_8cpp.html" title=" " alt="" coords="5,80,225,107"/>
-<area shape="rect" id="node3" href="$PlotLLH_8cpp.html" title=" " alt="" coords="249,80,416,107"/>
-<area shape="rect" id="node4" href="$plotting_8h.html" title=" " alt="" coords="440,80,559,107"/>
-<area shape="rect" id="node5" href="$pyMaCh3_8h.html" title=" " alt="" coords="433,155,565,181"/>
-<area shape="rect" id="node6" href="$pyMaCh3_8cpp.html" title=" " alt="" coords="426,229,573,256"/>
+<area shape="rect" id="node3" href="$plotting_8h.html" title=" " alt="" coords="249,80,368,107"/>
+<area shape="rect" id="node4" href="$pyMaCh3_8h.html" title=" " alt="" coords="243,155,375,181"/>
+<area shape="rect" id="node5" href="$pyMaCh3_8cpp.html" title=" " alt="" coords="235,229,382,256"/>
 </map>

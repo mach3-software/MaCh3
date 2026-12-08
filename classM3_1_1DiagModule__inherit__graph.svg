@@ -22,8 +22,8 @@
 <g id="node2" class="node">
 <title>Node2</title>
 <g id="a_node2"><a xlink:href="classM3_1_1PluginBase.html" target="_top" xlink:title="Base class for core modules in MaCh3.">
-<polygon fill="white" stroke="black" points="7,-56.5 7,-75.5 81,-75.5 81,-56.5 7,-56.5"/>
-<text text-anchor="middle" x="44" y="-63.5" font-family="Helvetica" font-size="10.00">IModuleBase</text>
+<polygon fill="white" stroke="black" points="8.5,-56.5 8.5,-75.5 79.5,-75.5 79.5,-56.5 8.5,-56.5"/>
+<text text-anchor="middle" x="44" y="-63.5" font-family="Helvetica" font-size="10.00">ModuleBase</text>
 </a>
 </g>
 </g>

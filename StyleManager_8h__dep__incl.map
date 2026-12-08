@@ -1,10 +1,9 @@
 <map id="Utils/Plotting/StyleManager.h" name="Utils/Plotting/StyleManager.h">
-<area shape="rect" id="node1" title=" " alt="" coords="397,5,589,32"/>
-<area shape="rect" id="node2" href="$PlottingManager_8h.html" title=" " alt="" coords="241,80,448,107"/>
-<area shape="rect" id="node5" href="$plotting_8h.html" title=" " alt="" coords="440,155,559,181"/>
-<area shape="rect" id="node8" href="$StyleManager_8cpp.html" title=" " alt="" coords="531,80,737,107"/>
+<area shape="rect" id="node1" title=" " alt="" coords="213,5,405,32"/>
+<area shape="rect" id="node2" href="$PlottingManager_8h.html" title=" " alt="" coords="64,80,271,107"/>
+<area shape="rect" id="node4" href="$plotting_8h.html" title=" " alt="" coords="249,155,368,181"/>
+<area shape="rect" id="node7" href="$StyleManager_8cpp.html" title=" " alt="" coords="347,80,553,107"/>
 <area shape="rect" id="node3" href="$PlottingManager_8cpp.html" title=" " alt="" coords="5,155,225,181"/>
-<area shape="rect" id="node4" href="$PlotLLH_8cpp.html" title=" " alt="" coords="249,155,416,181"/>
-<area shape="rect" id="node6" href="$pyMaCh3_8h.html" title=" " alt="" coords="433,229,565,256"/>
-<area shape="rect" id="node7" href="$pyMaCh3_8cpp.html" title=" " alt="" coords="426,304,573,331"/>
+<area shape="rect" id="node5" href="$pyMaCh3_8h.html" title=" " alt="" coords="243,229,375,256"/>
+<area shape="rect" id="node6" href="$pyMaCh3_8cpp.html" title=" " alt="" coords="235,304,382,331"/>
 </map>

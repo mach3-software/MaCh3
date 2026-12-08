@@ -79,33 +79,33 @@ var sectionId = 'dynsection-1';
 <path fill="none" stroke="midnightblue" d="M365.46,-276.37C342.61,-266.26 311.19,-252.35 291.24,-243.52"/>
 <polygon fill="midnightblue" stroke="midnightblue" points="364.11,-279.6 374.67,-280.44 366.94,-273.2 364.11,-279.6"/>
 </g>
-<!-- Node7 -->
-<g id="node7" class="node">
-<title>Node7</title>
-<g id="a_node7"><a xlink:href="plotting_8h.html" target="_top" xlink:title=" ">
+<!-- Node6 -->
+<g id="node6" class="node">
+<title>Node6</title>
+<g id="a_node6"><a xlink:href="plotting_8h.html" target="_top" xlink:title=" ">
 <polygon fill="white" stroke="black" points="330.5,-112.5 330.5,-131.5 419.5,-131.5 419.5,-112.5 330.5,-112.5"/>
 <text text-anchor="middle" x="375" y="-119.5" font-family="Helvetica" font-size="10.00">python/plotting.h</text>
 </a>
 </g>
 </g>
-<!-- Node1&#45;&gt;Node7 -->
-<g id="edge11" class="edge">
-<title>Node1&#45;&gt;Node7</title>
+<!-- Node1&#45;&gt;Node6 -->
+<g id="edge10" class="edge">
+<title>Node1&#45;&gt;Node6</title>
 <path fill="none" stroke="midnightblue" d="M391.82,-269.93C387.7,-233.92 378.92,-157.23 375.98,-131.57"/>
 <polygon fill="midnightblue" stroke="midnightblue" points="388.36,-270.54 392.98,-280.08 395.32,-269.74 388.36,-270.54"/>
 </g>
-<!-- Node10 -->
-<g id="node10" class="node">
-<title>Node10</title>
-<g id="a_node10"><a xlink:href="PlottingUtils_8cpp.html" target="_top" xlink:title=" ">
+<!-- Node9 -->
+<g id="node9" class="node">
+<title>Node9</title>
+<g id="a_node9"><a xlink:href="PlottingUtils_8cpp.html" target="_top" xlink:title=" ">
 <polygon fill="white" stroke="black" points="422,-224.5 422,-243.5 570,-243.5 570,-224.5 422,-224.5"/>
 <text text-anchor="middle" x="496" y="-231.5" font-family="Helvetica" font-size="10.00">Utils/Plotting/PlottingUtils.cpp</text>
 </a>
 </g>
 </g>
-<!-- Node1&#45;&gt;Node10 -->
-<g id="edge10" class="edge">
-<title>Node1&#45;&gt;Node10</title>
+<!-- Node1&#45;&gt;Node9 -->
+<g id="edge9" class="edge">
+<title>Node1&#45;&gt;Node9</title>
 <path fill="none" stroke="midnightblue" d="M419.33,-275.59C438.19,-265.61 463.38,-252.27 479.65,-243.65"/>
 <polygon fill="midnightblue" stroke="midnightblue" points="417.59,-272.55 410.39,-280.32 420.86,-278.74 417.59,-272.55"/>
 </g>
@@ -139,9 +139,9 @@ var sectionId = 'dynsection-1';
 <path fill="none" stroke="midnightblue" d="M264.54,-214.69C260.83,-205.59 256.52,-195.01 253.57,-187.75"/>
 <polygon fill="midnightblue" stroke="midnightblue" points="261.35,-216.14 268.37,-224.08 267.84,-213.5 261.35,-216.14"/>
 </g>
-<!-- Node2&#45;&gt;Node7 -->
-<g id="edge9" class="edge">
-<title>Node2&#45;&gt;Node7</title>
+<!-- Node2&#45;&gt;Node6 -->
+<g id="edge8" class="edge">
+<title>Node2&#45;&gt;Node6</title>
 <path fill="none" stroke="midnightblue" d="M297.08,-219.23C310.05,-211.28 325.52,-200.4 337,-188 353.17,-170.55 365.55,-145.06 371.36,-131.78"/>
 <polygon fill="midnightblue" stroke="midnightblue" points="295,-216.39 288.17,-224.49 298.56,-222.42 295,-216.39"/>
 </g>
@@ -149,65 +149,50 @@ var sectionId = 'dynsection-1';
 <g id="node5" class="node">
 <title>Node5</title>
 <g id="a_node5"><a xlink:href="PlottingManager_8cpp.html" target="_top" xlink:title=" ">
-<polygon fill="white" stroke="black" points="4.5,-112.5 4.5,-131.5 169.5,-131.5 169.5,-112.5 4.5,-112.5"/>
-<text text-anchor="middle" x="87" y="-119.5" font-family="Helvetica" font-size="10.00">Utils/Plotting/PlottingManager.cpp</text>
+<polygon fill="white" stroke="black" points="147.5,-112.5 147.5,-131.5 312.5,-131.5 312.5,-112.5 147.5,-112.5"/>
+<text text-anchor="middle" x="230" y="-119.5" font-family="Helvetica" font-size="10.00">Utils/Plotting/PlottingManager.cpp</text>
 </a>
 </g>
 </g>
 <!-- Node4&#45;&gt;Node5 -->
 <g id="edge4" class="edge">
 <title>Node4&#45;&gt;Node5</title>
-<path fill="none" stroke="midnightblue" d="M214.3,-165.17C183.6,-155 140.08,-140.59 112.71,-131.52"/>
-<polygon fill="midnightblue" stroke="midnightblue" points="213.58,-168.62 224.17,-168.44 215.78,-161.98 213.58,-168.62"/>
-</g>
-<!-- Node6 -->
-<g id="node6" class="node">
-<title>Node6</title>
-<g id="a_node6"><a xlink:href="PlotLLH_8cpp.html" target="_top" xlink:title=" ">
-<polygon fill="white" stroke="black" points="187.5,-112.5 187.5,-131.5 312.5,-131.5 312.5,-112.5 187.5,-112.5"/>
-<text text-anchor="middle" x="250" y="-119.5" font-family="Helvetica" font-size="10.00">CLI/Plotting/PlotLLH.cpp</text>
-</a>
-</g>
+<path fill="none" stroke="midnightblue" d="M243.22,-158.69C239.85,-149.59 235.93,-139.01 233.24,-131.75"/>
+<polygon fill="midnightblue" stroke="midnightblue" points="239.94,-159.92 246.7,-168.08 246.51,-157.49 239.94,-159.92"/>
 </g>
 <!-- Node4&#45;&gt;Node6 -->
 <g id="edge5" class="edge">
 <title>Node4&#45;&gt;Node6</title>
-<path fill="none" stroke="midnightblue" d="M250,-157.8C250,-148.91 250,-138.78 250,-131.75"/>
-<polygon fill="midnightblue" stroke="midnightblue" points="246.5,-158.08 250,-168.08 253.5,-158.08 246.5,-158.08"/>
-</g>
-<!-- Node4&#45;&gt;Node7 -->
-<g id="edge6" class="edge">
-<title>Node4&#45;&gt;Node7</title>
 <path fill="none" stroke="midnightblue" d="M279.24,-164.37C302.65,-154.26 334.84,-140.35 355.29,-131.52"/>
 <polygon fill="midnightblue" stroke="midnightblue" points="277.6,-161.26 269.81,-168.44 280.37,-167.69 277.6,-161.26"/>
+</g>
+<!-- Node7 -->
+<g id="node7" class="node">
+<title>Node7</title>
+<g id="a_node7"><a xlink:href="pyMaCh3_8h.html" target="_top" xlink:title=" ">
+<polygon fill="white" stroke="black" points="325.5,-56.5 325.5,-75.5 424.5,-75.5 424.5,-56.5 325.5,-56.5"/>
+<text text-anchor="middle" x="375" y="-63.5" font-family="Helvetica" font-size="10.00">python/pyMaCh3.h</text>
+</a>
+</g>
+</g>
+<!-- Node6&#45;&gt;Node7 -->
+<g id="edge6" class="edge">
+<title>Node6&#45;&gt;Node7</title>
+<path fill="none" stroke="midnightblue" d="M375,-101.8C375,-92.91 375,-82.78 375,-75.75"/>
+<polygon fill="midnightblue" stroke="midnightblue" points="371.5,-102.08 375,-112.08 378.5,-102.08 371.5,-102.08"/>
 </g>
 <!-- Node8 -->
 <g id="node8" class="node">
 <title>Node8</title>
-<g id="a_node8"><a xlink:href="pyMaCh3_8h.html" target="_top" xlink:title=" ">
-<polygon fill="white" stroke="black" points="325.5,-56.5 325.5,-75.5 424.5,-75.5 424.5,-56.5 325.5,-56.5"/>
-<text text-anchor="middle" x="375" y="-63.5" font-family="Helvetica" font-size="10.00">python/pyMaCh3.h</text>
+<g id="a_node8"><a xlink:href="pyMaCh3_8cpp.html" target="_top" xlink:title=" ">
+<polygon fill="white" stroke="black" points="320,-0.5 320,-19.5 430,-19.5 430,-0.5 320,-0.5"/>
+<text text-anchor="middle" x="375" y="-7.5" font-family="Helvetica" font-size="10.00">python/pyMaCh3.cpp</text>
 </a>
 </g>
 </g>
 <!-- Node7&#45;&gt;Node8 -->
 <g id="edge7" class="edge">
 <title>Node7&#45;&gt;Node8</title>
-<path fill="none" stroke="midnightblue" d="M375,-101.8C375,-92.91 375,-82.78 375,-75.75"/>
-<polygon fill="midnightblue" stroke="midnightblue" points="371.5,-102.08 375,-112.08 378.5,-102.08 371.5,-102.08"/>
-</g>
-<!-- Node9 -->
-<g id="node9" class="node">
-<title>Node9</title>
-<g id="a_node9"><a xlink:href="pyMaCh3_8cpp.html" target="_top" xlink:title=" ">
-<polygon fill="white" stroke="black" points="320,-0.5 320,-19.5 430,-19.5 430,-0.5 320,-0.5"/>
-<text text-anchor="middle" x="375" y="-7.5" font-family="Helvetica" font-size="10.00">python/pyMaCh3.cpp</text>
-</a>
-</g>
-</g>
-<!-- Node8&#45;&gt;Node9 -->
-<g id="edge8" class="edge">
-<title>Node8&#45;&gt;Node9</title>
 <path fill="none" stroke="midnightblue" d="M375,-45.8C375,-36.91 375,-26.78 375,-19.75"/>
 <polygon fill="midnightblue" stroke="midnightblue" points="371.5,-46.08 375,-56.08 378.5,-46.08 371.5,-46.08"/>
 </g>

@@ -174,9 +174,9 @@ Typedefs</h2></td></tr>
 <tr class="memitem:a5053b9d7dce6ad7a919acb6497a6686d"><td class="memItemLeft" align="right" valign="top">typedef <a class="el" href="classM3_1_1IPlugin.html">IPlugin</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceM3.html#a5053b9d7dce6ad7a919acb6497a6686d">IModule</a></td></tr>
 <tr class="memdesc:a5053b9d7dce6ad7a919acb6497a6686d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Alias for <a class="el" href="classM3_1_1IPlugin.html" title="Interface for MaCh3 plugins and modules.">IPlugin</a>, used for core modules.  <a href="namespaceM3.html#a5053b9d7dce6ad7a919acb6497a6686d">More...</a><br /></td></tr>
 <tr class="separator:a5053b9d7dce6ad7a919acb6497a6686d"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:afd98b2e1cfd69589744c3e3a8a155629"><td class="memItemLeft" align="right" valign="top">typedef <a class="el" href="classM3_1_1PluginBase.html">PluginBase</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceM3.html#afd98b2e1cfd69589744c3e3a8a155629">IModuleBase</a></td></tr>
-<tr class="memdesc:afd98b2e1cfd69589744c3e3a8a155629"><td class="mdescLeft">&#160;</td><td class="mdescRight">Alias for IPluginBase, used for core modules.  <a href="namespaceM3.html#afd98b2e1cfd69589744c3e3a8a155629">More...</a><br /></td></tr>
-<tr class="separator:afd98b2e1cfd69589744c3e3a8a155629"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aaa2a77e93a4bf3e1715a7a7070eb6877"><td class="memItemLeft" align="right" valign="top">typedef <a class="el" href="classM3_1_1PluginBase.html">PluginBase</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceM3.html#aaa2a77e93a4bf3e1715a7a7070eb6877">ModuleBase</a></td></tr>
+<tr class="memdesc:aaa2a77e93a4bf3e1715a7a7070eb6877"><td class="mdescLeft">&#160;</td><td class="mdescRight">Alias for <a class="el" href="classM3_1_1PluginBase.html" title="Base class for core modules in MaCh3.">PluginBase</a>, used for core modules.  <a href="namespaceM3.html#aaa2a77e93a4bf3e1715a7a7070eb6877">More...</a><br /></td></tr>
+<tr class="separator:aaa2a77e93a4bf3e1715a7a7070eb6877"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="enum-members"></a>
 Enumerations</h2></td></tr>
@@ -363,24 +363,6 @@ Variables</h2></td></tr>
 
 </div>
 </div>
-<a id="afd98b2e1cfd69589744c3e3a8a155629"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#afd98b2e1cfd69589744c3e3a8a155629">&#9670;&nbsp;</a></span>IModuleBase</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="namespaceM3.html#afd98b2e1cfd69589744c3e3a8a155629">M3::IModuleBase</a></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Alias for IPluginBase, used for core modules. </p>
-
-<p class="definition">Definition at line <a class="el" href="plugin_8hpp_source.html#l00052">52</a> of file <a class="el" href="plugin_8hpp_source.html">plugin.hpp</a>.</p>
-
-</div>
-</div>
 <a id="adb59b8ecdc4e1b2d5d4c826a13aa7463"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#adb59b8ecdc4e1b2d5d4c826a13aa7463">&#9670;&nbsp;</a></span>int_t</h2>
 
@@ -394,6 +376,24 @@ Variables</h2></td></tr>
 </div><div class="memdoc">
 
 <p class="definition">Definition at line <a class="el" href="Core_8h_source.html#l00038">38</a> of file <a class="el" href="Core_8h_source.html">Core.h</a>.</p>
+
+</div>
+</div>
+<a id="aaa2a77e93a4bf3e1715a7a7070eb6877"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aaa2a77e93a4bf3e1715a7a7070eb6877">&#9670;&nbsp;</a></span>ModuleBase</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceM3.html#aaa2a77e93a4bf3e1715a7a7070eb6877">M3::ModuleBase</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Alias for <a class="el" href="classM3_1_1PluginBase.html" title="Base class for core modules in MaCh3.">PluginBase</a>, used for core modules. </p>
+
+<p class="definition">Definition at line <a class="el" href="plugin_8hpp_source.html#l00052">52</a> of file <a class="el" href="plugin_8hpp_source.html">plugin.hpp</a>.</p>
 
 </div>
 </div>
@@ -702,7 +702,7 @@ Variables</h2></td></tr>
 <div class="line"><a name="l00302"></a><span class="lineno">  302</span>&#160;  outFile.close();</div>
 <div class="line"><a name="l00303"></a><span class="lineno">  303</span>&#160;}</div>
 <div class="ttc" id="aYamlHelper_8h_html_aae72fb06a391f1073add5eed6c6485dd"><div class="ttname"><a href="YamlHelper_8h.html#aae72fb06a391f1073add5eed6c6485dd">YAMLtoSTRING</a></div><div class="ttdeci">std::string YAMLtoSTRING(const YAML::Node &amp;node)</div><div class="ttdoc">KS: Convert a YAML node to a string representation.</div><div class="ttdef"><b>Definition:</b> <a href="YamlHelper_8h_source.html#l00111">YamlHelper.h:111</a></div></div>
-<div class="ttc" id="anamespaceM3_1_1Utils_html_a9c1c1d6d38585550e356e7d36bfdb704"><div class="ttname"><a href="namespaceM3_1_1Utils.html#a9c1c1d6d38585550e356e7d36bfdb704">M3::Utils::FormatDouble</a></div><div class="ttdeci">std::string FormatDouble(const double value, const int precision)</div><div class="ttdoc">Convert double into string for precision, useful for playing with yaml if you don't want to have in c...</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00775">SampleStructs.h:775</a></div></div>
+<div class="ttc" id="anamespaceM3_1_1Utils_html_a9c1c1d6d38585550e356e7d36bfdb704"><div class="ttname"><a href="namespaceM3_1_1Utils.html#a9c1c1d6d38585550e356e7d36bfdb704">M3::Utils::FormatDouble</a></div><div class="ttdeci">std::string FormatDouble(const double value, const int precision)</div><div class="ttdoc">Convert double into string for precision, useful for playing with yaml if you don't want to have in c...</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00773">SampleStructs.h:773</a></div></div>
 <div class="ttc" id="anamespaceM3_html_a68ab9b6b3d413a94604c740208c7895d"><div class="ttname"><a href="namespaceM3.html#a68ab9b6b3d413a94604c740208c7895d">M3::FixSampleNamesQuotes</a></div><div class="ttdeci">void FixSampleNamesQuotes(std::string &amp;yamlStr)</div><div class="ttdoc">KS: Yaml emitter has problem and drops &quot;&quot;, if you have special signs in you like * then there is prob...</div><div class="ttdef"><b>Definition:</b> <a href="ParameterHandlerUtils_8h_source.html#l00197">ParameterHandlerUtils.h:197</a></div></div>
 </div><!-- fragment -->
 </div>

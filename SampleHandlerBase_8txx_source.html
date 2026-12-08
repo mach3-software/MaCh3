@@ -186,8 +186,8 @@ $(function() {
 <div class="line"><a name="l00102"></a><span class="lineno">  102</span>&#160;  shift.par_vals.resize(par_indices.size());</div>
 <div class="line"><a name="l00103"></a><span class="lineno">  103</span>&#160;  shift.update_vals = [par_indices,this](std::vector&lt;double&gt; &amp;par_vals) {</div>
 <div class="line"><a name="l00104"></a><span class="lineno">  104</span>&#160;    for (size_t i = 0; i &lt; par_indices.size(); ++i) {</div>
-<div class="line"><a name="l00105"></a><span class="lineno">  105</span>&#160;      auto const &amp;fpi = par_indices[i];</div>
-<div class="line"><a name="l00106"></a><span class="lineno">  106</span>&#160;      par_vals[i] = ParHandler-&gt;GetParPropVec()[fpi];</div>
+<div class="line"><a name="l00105"></a><span class="lineno">  105</span>&#160;      const int fpi = par_indices[i];</div>
+<div class="line"><a name="l00106"></a><span class="lineno">  106</span>&#160;      par_vals[i] = ParHandler-&gt;GetParProp(fpi);</div>
 <div class="line"><a name="l00107"></a><span class="lineno">  107</span>&#160;    }</div>
 <div class="line"><a name="l00108"></a><span class="lineno">  108</span>&#160;  };</div>
 <div class="line"><a name="l00109"></a><span class="lineno">  109</span>&#160; </div>

@@ -350,13 +350,13 @@ template&lt;typename T &gt; </div>
 
 <p>Convert double into string for precision, useful for playing with yaml if you don't want to have in config floating point precision... </p>
 
-<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00775">775</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
-<div class="fragment"><div class="line"><a name="l00775"></a><span class="lineno">  775</span>&#160;                                                                         {</div>
-<div class="line"><a name="l00776"></a><span class="lineno">  776</span>&#160;  <span class="comment">// ***************************</span></div>
-<div class="line"><a name="l00777"></a><span class="lineno">  777</span>&#160;    std::ostringstream oss;</div>
-<div class="line"><a name="l00778"></a><span class="lineno">  778</span>&#160;    oss &lt;&lt; std::fixed &lt;&lt; std::setprecision(precision) &lt;&lt; value;</div>
-<div class="line"><a name="l00779"></a><span class="lineno">  779</span>&#160;    <span class="keywordflow">return</span> oss.str();</div>
-<div class="line"><a name="l00780"></a><span class="lineno">  780</span>&#160;  }</div>
+<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00773">773</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
+<div class="fragment"><div class="line"><a name="l00773"></a><span class="lineno">  773</span>&#160;                                                                         {</div>
+<div class="line"><a name="l00774"></a><span class="lineno">  774</span>&#160;  <span class="comment">// ***************************</span></div>
+<div class="line"><a name="l00775"></a><span class="lineno">  775</span>&#160;    std::ostringstream oss;</div>
+<div class="line"><a name="l00776"></a><span class="lineno">  776</span>&#160;    oss &lt;&lt; std::fixed &lt;&lt; std::setprecision(precision) &lt;&lt; value;</div>
+<div class="line"><a name="l00777"></a><span class="lineno">  777</span>&#160;    <span class="keywordflow">return</span> oss.str();</div>
+<div class="line"><a name="l00778"></a><span class="lineno">  778</span>&#160;  }</div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -903,31 +903,31 @@ template&lt;typename Container &gt; </div>
 
 <p>Convert from PDG flavour to NuOscillator type beware that in the case of anti-neutrinos the NuOscillator type simply gets multiplied by -1. </p>
 
-<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00747">747</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
-<div class="fragment"><div class="line"><a name="l00747"></a><span class="lineno">  747</span>&#160;                                                       {</div>
-<div class="line"><a name="l00748"></a><span class="lineno">  748</span>&#160;    <span class="keywordtype">int</span> NuOscillatorFlavour = <a class="code" href="namespaceM3.html#ac289df32a5b3b05c61a87cbac5702b25">M3::_BAD_INT_</a>;</div>
-<div class="line"><a name="l00749"></a><span class="lineno">  749</span>&#160;    <span class="keywordflow">switch</span>(std::abs(NuPdg)){</div>
-<div class="line"><a name="l00750"></a><span class="lineno">  750</span>&#160;      <span class="keywordflow">case</span> <a class="code" href="SampleStructs_8h.html#a0dfdd8cf84b8fa3495e9e5e520fe6cd2aab024bd4737ec207f00dcd86a5d05908">NuPDG::kNue</a>:</div>
-<div class="line"><a name="l00751"></a><span class="lineno">  751</span>&#160;        NuOscillatorFlavour = NuOscillator::kElectron;</div>
-<div class="line"><a name="l00752"></a><span class="lineno">  752</span>&#160;        <span class="keywordflow">break</span>;</div>
-<div class="line"><a name="l00753"></a><span class="lineno">  753</span>&#160;      <span class="keywordflow">case</span> <a class="code" href="SampleStructs_8h.html#a0dfdd8cf84b8fa3495e9e5e520fe6cd2ab0c6aa36beb10b27d1595708db570b20">NuPDG::kNumu</a>:</div>
-<div class="line"><a name="l00754"></a><span class="lineno">  754</span>&#160;        NuOscillatorFlavour = NuOscillator::kMuon;</div>
-<div class="line"><a name="l00755"></a><span class="lineno">  755</span>&#160;        <span class="keywordflow">break</span>;</div>
-<div class="line"><a name="l00756"></a><span class="lineno">  756</span>&#160;      <span class="keywordflow">case</span> <a class="code" href="SampleStructs_8h.html#a0dfdd8cf84b8fa3495e9e5e520fe6cd2a3845eaeb2a574c79e40ccb2e7b0c0a21">NuPDG::kNutau</a>:</div>
-<div class="line"><a name="l00757"></a><span class="lineno">  757</span>&#160;        NuOscillatorFlavour = NuOscillator::kTau;</div>
-<div class="line"><a name="l00758"></a><span class="lineno">  758</span>&#160;        <span class="keywordflow">break</span>;</div>
-<div class="line"><a name="l00759"></a><span class="lineno">  759</span>&#160;      <span class="keywordflow">default</span>:</div>
-<div class="line"><a name="l00760"></a><span class="lineno">  760</span>&#160;        <a class="code" href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a>(<span class="stringliteral">&quot;Unknown Neutrino PDG {}, cannot convert to NuOscillator type&quot;</span>, NuPdg);</div>
-<div class="line"><a name="l00761"></a><span class="lineno">  761</span>&#160;        <span class="keywordflow">break</span>;</div>
-<div class="line"><a name="l00762"></a><span class="lineno">  762</span>&#160;    }</div>
-<div class="line"><a name="l00763"></a><span class="lineno">  763</span>&#160; </div>
-<div class="line"><a name="l00764"></a><span class="lineno">  764</span>&#160;    <span class="comment">//This is very cheeky but if the PDG is negative then multiply the PDG by -1</span></div>
-<div class="line"><a name="l00765"></a><span class="lineno">  765</span>&#160;    <span class="comment">// This is consistent with the treatment that NuOscillator expects as enums only</span></div>
-<div class="line"><a name="l00766"></a><span class="lineno">  766</span>&#160;    <span class="comment">// exist for the generic matter flavour and not the anti-matter version</span></div>
-<div class="line"><a name="l00767"></a><span class="lineno">  767</span>&#160;    <span class="keywordflow">if</span>(NuPdg &lt; 0){NuOscillatorFlavour *= -1;}</div>
-<div class="line"><a name="l00768"></a><span class="lineno">  768</span>&#160; </div>
-<div class="line"><a name="l00769"></a><span class="lineno">  769</span>&#160;    <span class="keywordflow">return</span> NuOscillatorFlavour;</div>
-<div class="line"><a name="l00770"></a><span class="lineno">  770</span>&#160;  }</div>
+<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00745">745</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
+<div class="fragment"><div class="line"><a name="l00745"></a><span class="lineno">  745</span>&#160;                                                       {</div>
+<div class="line"><a name="l00746"></a><span class="lineno">  746</span>&#160;    <span class="keywordtype">int</span> NuOscillatorFlavour = <a class="code" href="namespaceM3.html#ac289df32a5b3b05c61a87cbac5702b25">M3::_BAD_INT_</a>;</div>
+<div class="line"><a name="l00747"></a><span class="lineno">  747</span>&#160;    <span class="keywordflow">switch</span>(std::abs(NuPdg)){</div>
+<div class="line"><a name="l00748"></a><span class="lineno">  748</span>&#160;      <span class="keywordflow">case</span> <a class="code" href="SampleStructs_8h.html#a0dfdd8cf84b8fa3495e9e5e520fe6cd2aab024bd4737ec207f00dcd86a5d05908">NuPDG::kNue</a>:</div>
+<div class="line"><a name="l00749"></a><span class="lineno">  749</span>&#160;        NuOscillatorFlavour = NuOscillator::kElectron;</div>
+<div class="line"><a name="l00750"></a><span class="lineno">  750</span>&#160;        <span class="keywordflow">break</span>;</div>
+<div class="line"><a name="l00751"></a><span class="lineno">  751</span>&#160;      <span class="keywordflow">case</span> <a class="code" href="SampleStructs_8h.html#a0dfdd8cf84b8fa3495e9e5e520fe6cd2ab0c6aa36beb10b27d1595708db570b20">NuPDG::kNumu</a>:</div>
+<div class="line"><a name="l00752"></a><span class="lineno">  752</span>&#160;        NuOscillatorFlavour = NuOscillator::kMuon;</div>
+<div class="line"><a name="l00753"></a><span class="lineno">  753</span>&#160;        <span class="keywordflow">break</span>;</div>
+<div class="line"><a name="l00754"></a><span class="lineno">  754</span>&#160;      <span class="keywordflow">case</span> <a class="code" href="SampleStructs_8h.html#a0dfdd8cf84b8fa3495e9e5e520fe6cd2a3845eaeb2a574c79e40ccb2e7b0c0a21">NuPDG::kNutau</a>:</div>
+<div class="line"><a name="l00755"></a><span class="lineno">  755</span>&#160;        NuOscillatorFlavour = NuOscillator::kTau;</div>
+<div class="line"><a name="l00756"></a><span class="lineno">  756</span>&#160;        <span class="keywordflow">break</span>;</div>
+<div class="line"><a name="l00757"></a><span class="lineno">  757</span>&#160;      <span class="keywordflow">default</span>:</div>
+<div class="line"><a name="l00758"></a><span class="lineno">  758</span>&#160;        <a class="code" href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a>(<span class="stringliteral">&quot;Unknown Neutrino PDG {}, cannot convert to NuOscillator type&quot;</span>, NuPdg);</div>
+<div class="line"><a name="l00759"></a><span class="lineno">  759</span>&#160;        <span class="keywordflow">break</span>;</div>
+<div class="line"><a name="l00760"></a><span class="lineno">  760</span>&#160;    }</div>
+<div class="line"><a name="l00761"></a><span class="lineno">  761</span>&#160; </div>
+<div class="line"><a name="l00762"></a><span class="lineno">  762</span>&#160;    <span class="comment">//This is very cheeky but if the PDG is negative then multiply the PDG by -1</span></div>
+<div class="line"><a name="l00763"></a><span class="lineno">  763</span>&#160;    <span class="comment">// This is consistent with the treatment that NuOscillator expects as enums only</span></div>
+<div class="line"><a name="l00764"></a><span class="lineno">  764</span>&#160;    <span class="comment">// exist for the generic matter flavour and not the anti-matter version</span></div>
+<div class="line"><a name="l00765"></a><span class="lineno">  765</span>&#160;    <span class="keywordflow">if</span>(NuPdg &lt; 0){NuOscillatorFlavour *= -1;}</div>
+<div class="line"><a name="l00766"></a><span class="lineno">  766</span>&#160; </div>
+<div class="line"><a name="l00767"></a><span class="lineno">  767</span>&#160;    <span class="keywordflow">return</span> NuOscillatorFlavour;</div>
+<div class="line"><a name="l00768"></a><span class="lineno">  768</span>&#160;  }</div>
 <div class="ttc" id="aSampleStructs_8h_html_a0dfdd8cf84b8fa3495e9e5e520fe6cd2a3845eaeb2a574c79e40ccb2e7b0c0a21"><div class="ttname"><a href="SampleStructs_8h.html#a0dfdd8cf84b8fa3495e9e5e520fe6cd2a3845eaeb2a574c79e40ccb2e7b0c0a21">kNutau</a></div><div class="ttdeci">@ kNutau</div><div class="ttdoc">Tau neutrino.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00099">SampleStructs.h:99</a></div></div>
 <div class="ttc" id="aSampleStructs_8h_html_a0dfdd8cf84b8fa3495e9e5e520fe6cd2aab024bd4737ec207f00dcd86a5d05908"><div class="ttname"><a href="SampleStructs_8h.html#a0dfdd8cf84b8fa3495e9e5e520fe6cd2aab024bd4737ec207f00dcd86a5d05908">kNue</a></div><div class="ttdeci">@ kNue</div><div class="ttdoc">Electron neutrino.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00097">SampleStructs.h:97</a></div></div>
 <div class="ttc" id="aSampleStructs_8h_html_a0dfdd8cf84b8fa3495e9e5e520fe6cd2ab0c6aa36beb10b27d1595708db570b20"><div class="ttname"><a href="SampleStructs_8h.html#a0dfdd8cf84b8fa3495e9e5e520fe6cd2ab0c6aa36beb10b27d1595708db570b20">kNumu</a></div><div class="ttdeci">@ kNumu</div><div class="ttdoc">Muon neutrino.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00098">SampleStructs.h:98</a></div></div>
