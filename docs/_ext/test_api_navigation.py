@@ -24,12 +24,15 @@ class NavigationTests(unittest.TestCase):
             unabridged_api_file=str(self.listing),
             unabridged_orphan_file=str(self.orphan),
             all_nodes=self.nodes,
+            groups=[],
+        ), confdir=str(self.api), srcdir=str(self.api), config=SimpleNamespace(
+            breathe_projects={"MaCh3": "xml"}, breathe_default_project="MaCh3",
         ))
 
     def node(self, name, kind="class", location=None):
         filename = f"{kind}_{len(self.nodes)}.rst"
         node = SimpleNamespace(
-            name=name, kind=kind, file_name=filename,
+            name=name, kind=kind, file_name=filename, refid=f"{kind}_{len(self.nodes)}",
             def_in_file=SimpleNamespace(location=location) if location else None,
         )
         if kind == "file":
@@ -53,6 +56,49 @@ class NavigationTests(unittest.TestCase):
             f"   {node.file_name}\n" for node in self.nodes if node.kind in ("file", "dir")
         ))
         generate_navigation(self.app)
+
+    def group(self, content):
+        xml = self.api / "xml"
+        xml.mkdir(exist_ok=True)
+        (xml / "group_test.xml").write_text(
+            '<doxygen><compounddef id="group_test" kind="group">'
+            + content + "</compounddef></doxygen>"
+        )
+        self.app.exhale_root.groups = [SimpleNamespace(name="TestGroup", refid="group_test")]
+
+    def test_group_links_use_existing_pages_for_classes_files_and_functions(self):
+        zeta = self.node("Zeta", location="Fitters/Zeta.h")
+        alpha = self.node("Alpha", location="Fitters/Alpha.h")
+        header = self.node("Factory.h", kind="file", location="Fitters/Factory.h")
+        function = self.node("Factory", kind="function", location="Fitters/Factory.h")
+        self.group(
+            f'<innerclass refid="{zeta.refid}">Zeta</innerclass>'
+            f'<innerclass refid="{alpha.refid}">Alpha</innerclass>'
+            f'<innerclass refid="{alpha.refid}">Alpha</innerclass>'
+            f'<innerfile refid="{header.refid}">Factory.h</innerfile>'
+            f'<sectiondef><memberdef id="{function.refid}"/></sectiondef>'
+        )
+        self.generate()
+        content = (self.api / "_navigation/groups/TestGroup.rst.include").read_text()
+        self.assertIn(f":doc:`Alpha </{alpha.file_name.removesuffix('.rst')}>`", content)
+        self.assertLess(content.index("Alpha"), content.index("Zeta"))
+        self.assertEqual(content.count(":doc:`Alpha"), 1)
+        self.assertIn("Functions\n---------", content)
+        self.assertIn(f":doc:`Factory </{function.file_name.removesuffix('.rst')}>`", content)
+        self.assertIn("Files\n-----", content)
+        self.assertIn(f":doc:`Factory.h </{header.file_name.removesuffix('.rst')}>`", content)
+
+    def test_group_unknown_member_fails_explicitly(self):
+        self.group('<innerclass refid="missing">Missing</innerclass>')
+        with self.assertRaisesRegex(ExtensionError, "TestGroup has an unknown member: missing"):
+            self.generate()
+
+    def test_group_member_without_page_fails_explicitly(self):
+        node = self.node("Missing", location="Missing.h")
+        (self.api / node.file_name).unlink()
+        self.group(f'<innerclass refid="{node.refid}">Missing</innerclass>')
+        with self.assertRaisesRegex(ExtensionError, "member page does not exist"):
+            self.generate()
 
     def test_source_directory_section_precedes_preserved_hierarchies(self):
         self.node("Handler", location="Samples/Handler.h")

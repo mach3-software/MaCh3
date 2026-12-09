@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 from pathlib import Path
+from xml.etree import ElementTree
 
 from sphinx.errors import ExtensionError
 from sphinx.util import logging
@@ -21,6 +22,60 @@ ENTITY_TITLES = {
     "typedef": "Type aliases",
     "define": "Macros",
 }
+
+
+def generate_group_links(root, xml_directory, navigation, source_directory):
+    nodes = {node.refid: node for node in root.all_nodes}
+    titles = {**ENTITY_TITLES, "file": "Files", "namespace": "Namespaces"}
+    for group in root.groups:
+        if not re.fullmatch(r"[A-Za-z0-9_]+", group.name):
+            raise ExtensionError(f"Unsupported Doxygen group name: {group.name}")
+        xml_file = xml_directory / f"{group.refid}.xml"
+        try:
+            compound = ElementTree.parse(xml_file).getroot().find("compounddef")
+        except (OSError, ElementTree.ParseError) as error:
+            raise ExtensionError(f"Cannot read Doxygen group XML {xml_file}: {error}") from error
+        if compound is None or compound.get("id") != group.refid:
+            raise ExtensionError(f"Invalid Doxygen group XML: {xml_file}")
+
+        members = []
+        for element in compound:
+            if element.tag in ("innerclass", "innerfile", "innernamespace", "innergroup"):
+                members.append(element.get("refid"))
+            elif element.tag == "sectiondef":
+                members.extend(member.get("id") for member in element.findall("memberdef"))
+
+        sections = {}
+        seen = set()
+        for refid in members:
+            if not refid or refid not in nodes:
+                raise ExtensionError(f"Group {group.name} has an unknown member: {refid}")
+            if refid in seen:
+                continue
+            seen.add(refid)
+            node = nodes[refid]
+            if node.kind not in titles or not node.file_name:
+                raise ExtensionError(
+                    f"Group {group.name} member {node.name} has no supported Exhale page"
+                )
+            page = Path(root.root_directory) / Path(node.file_name).name
+            if not page.is_file():
+                raise ExtensionError(f"Group {group.name} member page does not exist: {page}")
+            docname = "/" + page.relative_to(source_directory).as_posix().removesuffix(".rst")
+            sections.setdefault(node.kind, []).append((node.name, docname))
+
+        content = ""
+        for kind, title in titles.items():
+            if kind not in sections:
+                continue
+            content += f"{title}\n{'-' * len(title)}\n\n"
+            for name, docname in sorted(sections[kind], key=lambda entry: (entry[0].casefold(), entry[1])):
+                name = name.replace("\\", "\\\\").replace("`", "\\`").replace("<", "\\<")
+                content += f"* :doc:`{name} <{docname}>`\n"
+            content += "\n"
+        output = navigation / "groups" / f"{group.name}.rst.include"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(content, encoding="utf-8")
 
 
 def toctree(path, pages):
@@ -102,6 +157,8 @@ def generate_navigation(app):
     navigation = api / "_navigation"
     if navigation.exists():
         shutil.rmtree(navigation)
+    xml_directory = Path(app.confdir) / app.config.breathe_projects[app.config.breathe_default_project]
+    generate_group_links(root, xml_directory, navigation, Path(app.srcdir))
     symbols = {}
     files = {}
     indexes = {"namespace": [], "page": []}

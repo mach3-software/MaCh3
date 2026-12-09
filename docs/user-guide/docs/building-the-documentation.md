@@ -62,12 +62,25 @@ directory before rebuilding to avoid retaining obsolete Exhale pages.
 Sphinx checks references strictly. External `std` and ROOT names are excluded
 from missing-reference warnings using full-match patterns; MaCh3 API references
 remain checked.
+The internal `M3::detail` namespace is excluded from Doxygen output.
+
+The [API topics](../../api-groups/index.rst) pages use Breathe's
+`doxygengroup` directive to show the group descriptions from
+`Doc/MaCh3Web/Definitions.dox`. Update those Doxygen comments rather than
+copying the descriptions into the Sphinx pages. The directives render only
+the descriptions to avoid duplicating API declarations. The
+`api_navigation` extension reads group membership from the Doxygen XML and
+generates links to the corresponding Exhale pages below each description.
+The links update automatically when group membership changes. Add a page and
+toctree entry under `docs/api-groups/` for any new group.
 
 Doxygen records class inheritance and collaboration relationships in the XML.
 Exhale adds Breathe's graph option to every generated class and struct page,
 and Sphinx renders available diagrams with Graphviz. These diagrams are
 regenerated automatically on every documentation build; no per-class pages
 or diagram files need to be maintained by hand.
+The generated class and struct pages include public, protected, and private
+members, including undocumented members.
 Diagrams use SVG with the same monospace font stack as PyData's API signatures,
 so labels use the reader's available fonts rather than a font baked into a PNG.
 The matching Graphviz font stack is configured in `docs/conf.py`.
@@ -81,11 +94,12 @@ their JavaScript dependency independently of the theme.
 
 ## Automatic C++ API navigation
 
-The C++ API landing page starts with **By source directory**, followed by
-Exhale's hierarchy views.
+The C++ API landing page links to the API topics and the code reference.
+The code reference starts with **By source directory**, followed by Exhale's
+hierarchy views.
 The left sidebar groups API entities by the directory containing their declaring
 header, including nested source directories. For example, classes declared in
-`Fitters/Algorithms/` appear beneath **C++ API > Fitters > Algorithms**.
+`Fitters/Algorithms/` appear beneath **C++ API > Code reference > Fitters > Algorithms**.
 Each directory has one overview page with section headings for classes, structs,
 unions, enums, functions, variables, type aliases, and macros, rather than
 separate category pages. Individual entries retain their own API pages.

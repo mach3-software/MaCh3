@@ -98,10 +98,10 @@
   /// while allowing the user as much freedom as possible when it comes plot style and formatting.
   ///
   /// The plotting Library consists primarily of 3 main manager classes:
-  /// - @ref MaCh3Plotting::PlottingManager : This controls the high level stuff. It deals with application level options, command line options,
+  /// - @ref M3::Plotting::PlottingManager : This controls the high level stuff. It deals with application level options, command line options,
   /// and holds references to the other managers. This is the main class you should interact with on the user level.
-  /// - @ref MaCh3Plotting::InputManager    : This deals with the details of how input files (the outputs of the fitters) should be read and stored. This should be accessed via `<Plotting Manager Instance>.input()`.
-  /// - @ref MaCh3Plotting::StyleManager    : This provides some helpful utilities for creating plots.
+  /// - @ref M3::Plotting::InputManager    : This deals with the details of how input files (the outputs of the fitters) should be read and stored. This should be accessed via `<Plotting Manager Instance>.input()`.
+  /// - @ref M3::Plotting::StyleManager    : This provides some helpful utilities for creating plots.
   /// This should be accessed via `<Plotting Manager Instance>.style()`.
   ///
   /// ---------------------------------------------------------------------------
@@ -117,19 +117,21 @@
   ///
   /// The plotting Library consists primarily of 3 main manager classes:
   ///
-  /// - @ref MaCh3Plotting::PlottingManager
+  /// - @ref M3::Plotting::PlottingManager
   ///   This controls the high level stuff. It deals with application level options,
   ///   command line options, and holds references to the other managers. This is the
   ///   main class you should interact with on the user level.
   ///
-  /// - @ref MaCh3Plotting::InputManager
+  /// - @ref M3::Plotting::InputManager
   ///   This deals with the details of how input files (the outputs of the fitters)
   ///   should be read and stored. This should be accessed via
   ///   `<Plotting Manager Instance>.input()`.
   ///
-  /// - @ref MaCh3Plotting::StyleManager
+  /// - @ref M3::Plotting::StyleManager
   ///   This provides some helpful utilities for creating plots. This should be
-  ///   accessed via `<Plotting Manager Instance>.style()`./// @section config_files Config Files
+  ///   accessed via `<Plotting Manager Instance>.style()`.
+  ///
+  /// @section config_files Config Files
   ///
   /// In order to achieve a high level of flexibility, MaCh3s plotting library makes
   /// heavy use of config files so that the behavior of the code can be adapted easily
@@ -947,7 +949,7 @@
   /// @endcode
   ///
   /// ### Flip Parameter Value
-  /// Parameters like delta_M2_32 can @ref ParameterHandlerBase::FlipParameterValue between normal and inverted ordering.
+  /// Parameters like delta_M2_32 can flip between normal and inverted ordering.
   ///
   /// Example YAML configuration:
   /// @code{yaml}

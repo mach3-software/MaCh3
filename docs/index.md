@@ -31,13 +31,14 @@ first fit to developing samples and systematic uncertainties.
 :::
 
 :::{grid-item-card} C++ API reference
-:link: api/library_root
+:link: cpp-api
 :link-type: doc
 
 {material-outlined}`code;3em;sd-text-primary`
 
 Browse classes, functions, and source directories. Explore the public C++ API
 and its automatically generated inheritance and collaboration diagrams.
+Read the {doc}`API topics <api-groups/index>` for Doxygen group overviews.
 
 :::
 
@@ -85,7 +86,7 @@ reference generated from the Python bindings.
 
 user-guide/index
 tutorials/index
-api/library_root
+cpp-api
 pymach3/index
 Doxygen <https://mach3-software.github.io/MaCh3/.Archive/v2.7.0/index.html>
 ```

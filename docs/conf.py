@@ -61,27 +61,32 @@ graphviz_dot_args = [
     f"-Efontname={graphviz_font}",
 ]
 
+# Breathe specifications for C++ classes and structs
+# Function passed via exhale's customSpecificationsMapping setting
 def breathe_specifications(kind):
     if kind in ("class", "struct"):
         return [
-            ":members:",
-            ":protected-members:",
-            ":undoc-members:",
-            ":allow-dot-graphs:",
+            ":members:", # include class members
+            ":protected-members:", # include protected members
+            ":private-members:", # include private members
+            ":undoc-members:",  # include undocumented members
+            ":allow-dot-graphs:", # allow inheritance and collaboration diagrams
         ]
     return []
 
 
 exhale_args = {
-    "containmentFolder": "./api",
-    "rootFileName": "library_root.rst",
-    "rootFileTitle": "C++ API",
-    "doxygenStripFromPath": "..",
-    "createTreeView": True,
+    "containmentFolder": "./api", # directory for generated C++ API documentation
+    "rootFileName": "library_root.rst", # file name of root/index 
+    "rootFileTitle": "Code reference", # title (shown on webpage)
+    "doxygenStripFromPath": "..", # strip this path from Doxygen file paths
+    "createTreeView": True, # makes generated hierachies collapsable
+    # custom specifications for C++ classes and structs (see above)
     "customSpecificationsMapping": makeCustomSpecificationsMapping(
         breathe_specifications
     ),
-    "exhaleExecutesDoxygen": True,
+    "exhaleExecutesDoxygen": True, # run Doxygen during Sphinx build
+    # Doxygen configuration
     "exhaleDoxygenStdin": """
         PROJECT_NAME = MaCh3
         GENERATE_HTML = NO
@@ -95,24 +100,22 @@ exhale_args = {
         INPUT = ../CLI ../Doc/MaCh3Web/Definitions.dox ../Fitters ../Manager ../NuDock ../Parameters ../Samples ../Splines ../Utils/Plotting
         FILE_PATTERNS = *.h *.hh *.hpp *.hxx *.dox
         RECURSIVE = YES
-        EXCLUDE_PATTERNS = */third_party/* */third-party/* */external/* */_deps/* */build/* */test/* */tests/* */detail/* */details/*
-        EXCLUDE_SYMBOLS = std::* M3::detail::* *IsSubEventSelected* create_plugin_t destroy_plugin_t MakeVector MaCh3FitterFactory M3::MatrixVectorMulti M3::MatrixVectorMultiSingle
+        EXCLUDE_SYMBOLS = std::* M3::detail::*
         EXTRACT_ALL = YES
-        EXTRACT_PRIVATE = NO
-        EXTRACT_STATIC = NO
+        EXTRACT_PRIVATE = YES
+        EXTRACT_STATIC = YES
         FULL_PATH_NAMES = YES
         ENABLE_PREPROCESSING = YES
         MACRO_EXPANSION = YES
-        PREDEFINED = _noexcept_:=noexcept _restrict_:= _MaCh3_Safe_Include_Start_:= _MaCh3_Safe_Include_End_:= ClassDef(name,version)= MULTITHREAD
-        EXPAND_AS_DEFINED = _noexcept_ _restrict_ _MaCh3_Safe_Include_Start_ _MaCh3_Safe_Include_End_ ClassDef
+        PREDEFINED = _noexcept_:= _restrict_:= _MaCh3_Safe_Include_Start_:= _MaCh3_Safe_Include_End_:= ClassDef(name,version)= MULTITHREAD
         QUIET = YES
     """,
 }
 
 myst_enable_extensions = [
-    "dollarmath",
-    "amsmath",
-    "colon_fence",
+    "dollarmath", # my inline math like $a^2 + b^2 = c^2$
+    "amsmath", # enables LaTeX math
+    "colon_fence", # allows ::: instead of ``` to denote directives
 ]
 
 nitpick_ignore = [
@@ -142,14 +145,13 @@ nitpick_ignore_regex = [
     ),
 ]
 
-exclude_patterns = ["_build", "README.md"]
+exclude_patterns = ["_build", "README.md"] # exclude these when looking for source files
 html_theme = "pydata_sphinx_theme"
-html_title = "MaCh3 documentation"
-html_show_sourcelink = False
-html_search_scorer = str(Path(__file__).resolve().parent / "_static/search-scorer.js")
-html_logo = "_static/mach3logo.png"
+html_title = "MaCh3 Documentation" # name shown in the browser title bar
+html_show_sourcelink = False # do not show the "View page source" link
+html_search_scorer = "_static/search-scorer.js" # javascript for search scoring
 html_favicon = "_static/mach3logo.png"
-html_static_path = ["_static"]
+html_static_path = ["_static"] # path to static files like CSS and JS
 html_css_files = ["custom.css"]
 templates_path = ["_templates"]
 html_js_files = ["version-switcher.js", "diagram-theme.js"]
