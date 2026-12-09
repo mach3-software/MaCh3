@@ -77,6 +77,7 @@ class MaCh3Program: public MaCh3ArgumentParser{
       std::set<std::string> m_attempted_plugin_paths;  // keeps track of dynamic plugin paths that have been attempted for loading
       std::map<const MaCh3ArgumentParser*, std::unique_ptr<DynamicPlugin>> m_dynamic_plugin_map;  ///< Map of parsers to dynamic plugins (owning)
 
+      /// @cond
       static constexpr std::string_view BASH_COMPLETION = R"(
 _mach3_complete() {
     local cur prev words cword
@@ -95,7 +96,7 @@ _mach3_complete() {
 }
 complete -F _mach3_complete mach3
 )";
-            static constexpr std::string_view ZSH_COMPLETION = R"(
+      static constexpr std::string_view ZSH_COMPLETION = R"(
 #compdef mach3
 
 _mach3() {
@@ -115,5 +116,6 @@ _mach3() {
 
 _mach3
 )";
+      /// @endcond
     };
 }

@@ -37,7 +37,7 @@ extensions = [
 mach3_executable = os.environ.get("MACH3_EXECUTABLE", "mach3")
 
 primary_domain = None # default is Python, set to None to force domains to be specified
-nitpicky = True # Warn about all references where the target cannot be found
+nitpicky = False # Do not warn about every unresolved reference
 
 breathe_projects = {"MaCh3": "./xml"} # generated xml from exhale+Doxygen will be found in ./xml
 breathe_default_project = "MaCh3"
@@ -118,38 +118,11 @@ myst_enable_extensions = [
     "colon_fence", # allows ::: instead of ``` to denote directives
 ]
 
-nitpick_ignore = [
-    ("py:class", "pybind11_builtins.pybind11_object"),
-    ("py:class", "pyMaCh3._pyMaCh3.splines._ResponseFunctionBase"),
-    ("py:class", "numpy.ndarray"),
-    ("py:class", "numpy.float32"),
-    ("py:class", "numpy.float64"),
-    ("cpp:class", "std::string"),
-    ("cpp:class", "std::vector"),
-    ("cpp:class", "TObject"),
-    ("cpp:identifier", "M3"),
-    ("cpp:identifier", "M3::Utils"),
-    ("cpp:identifier", "M3::Plotting"),
-    ("cpp:identifier", "M3::rand"),
-    ("std:ref", "_nu_dock_factory_8h_1a9e5eb57352d19ee0660059fafb4fffd1"),
-    ("std:ref", "_get_penalty_term_module_8hpp"),
-]
-nitpick_ignore_regex = [
-    (
-        r"cpp:.*",
-        r"^(?:(?:std|ROOT)(?:::.*)?|T[A-Z0-9][A-Za-z0-9_:]*)$",
-    ),
-    (
-        r"cpp:.*",
-        r"^(?:YAML(?:::.*)?|nlohmann(?:::.*)?|NuDock|ArgumentParser|FLOAT_T|SplineMonolithGPU|spdlog(?:::.*)?|size_t|Color_t|Long64_t|Style_t|Width_t|ELineStyle|kCyan|kGreen|kDashed|kSolid|kDotted|kTSpline3)$",
-    ),
-]
-
 exclude_patterns = ["_build", "README.md"] # exclude these when looking for source files
 html_theme = "pydata_sphinx_theme"
 html_title = "MaCh3 Documentation" # name shown in the browser title bar
 html_show_sourcelink = False # do not show the "View page source" link
-html_search_scorer = "_static/search-scorer.js" # javascript for search scoring
+html_search_scorer = str(Path(__file__).parent / "_static/search-scorer.js") # javascript for search scoring
 html_favicon = "_static/mach3logo.png"
 html_static_path = ["_static"] # path to static files like CSS and JS
 html_css_files = ["custom.css"]

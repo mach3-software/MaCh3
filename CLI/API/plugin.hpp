@@ -54,14 +54,14 @@ namespace M3 {
 
 extern "C" {
     /// @brief Function pointer type for the plugin API-version query
-    typedef std::uint32_t (*plugin_api_version_t)();
+    using plugin_api_version_t = std::uint32_t (*)();
 
     /// @brief Function pointer type for the plugin factory
-    typedef M3::IPlugin* (*create_plugin_t)();
+    using create_plugin_t = M3::IPlugin* (*)();
 
     /// @typedef destroy_plugin_t
     /// @brief Function pointer type for plugin destructor function
-    typedef void (*destroy_plugin_t)(M3::IPlugin*);
+    using destroy_plugin_t = void (*)(M3::IPlugin*);
 }
 
 /// @def MACH3_REGISTER_PLUGIN

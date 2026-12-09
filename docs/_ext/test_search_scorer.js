@@ -6,7 +6,12 @@ const vm = require("node:vm");
 const source = fs.readFileSync(
   path.join(__dirname, "../_static/search-scorer.js"), "utf8",
 );
-const scorer = vm.runInNewContext(`${source}\nScorer`);
+const defaults = { objNameMatch: 123, objPrio: { 0: 456 }, title: 789 };
+const scorer = vm.runInNewContext(`${source}\nScorer`, { Scorer: defaults });
+assert.equal(scorer, defaults);
+assert.equal(scorer.objNameMatch, 123);
+assert.equal(scorer.objPrio[0], 456);
+assert.equal(scorer.title, 789);
 const result = (docname, score, anchor = "", kind = undefined) =>
   [docname, "", anchor, "", score, "", kind];
 

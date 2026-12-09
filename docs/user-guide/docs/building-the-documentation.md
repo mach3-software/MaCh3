@@ -1,8 +1,9 @@
 # Building the documentation
 
-The documentation build needs Python 3.12 or newer, compiled pyMaCh3 bindings
+The documentation build needs Python 3.13 or newer, compiled pyMaCh3 bindings
 and their ROOT/MaCh3 runtime libraries, Doxygen 1.9.8 or newer, Graphviz
-(`dot`), BibTeX, and Perl. Doxygen 1.9.8 (Ubuntu 24.04) requires the
+(`dot`), BibTeX, and Perl. CI uses Python 3.14 and Doxygen 1.18.0.
+Doxygen 1.9.8 (Ubuntu 24.04) requires the
 `bibtex` and `perl` executables to generate the API bibliography.
 On Ubuntu, install the system dependencies with:
 
@@ -25,7 +26,7 @@ extensions. Use the same Python interpreter to build the bindings and the
 documentation:
 
 ```sh
-python3 -m venv .venv
+python3.14 -m venv .venv
 source .venv/bin/activate
 python -m pip install "cmake>=3.24,<4" numpy -r docs/requirements.txt
 cmake -S . -B build-docs \
@@ -57,11 +58,11 @@ also set `DYLD_LIBRARY_PATH` to the build's `lib` directory.
 Exhale runs Doxygen during the Sphinx build and writes XML for Breathe to
 consume. The generated API pages are written to `docs/api/` and are not
 committed.
-After upstream moves or removes headers, delete the generated `docs/api/`
-directory before rebuilding to avoid retaining obsolete Exhale pages.
-Sphinx checks references strictly. External `std` and ROOT names are excluded
-from missing-reference warnings using full-match patterns; MaCh3 API references
-remain checked.
+After upgrading Doxygen or upstream moves or removes headers, delete the
+generated `docs/api/` directory before rebuilding to avoid retaining obsolete
+Exhale pages.
+Sphinx's nitpicky mode is disabled, so not every unresolved reference produces
+a warning. References that explicitly request warnings are still checked.
 The internal `M3::detail` namespace is excluded from Doxygen output.
 
 The [API topics](../../api-groups/index.rst) pages use Breathe's
@@ -162,7 +163,7 @@ Reference Python entries using fully qualified roles, for example
 
 The Documentation workflow builds the checked-out MaCh3 revision and its Python
 bindings in the MaCh3 container, then builds Sphinx using the same interpreter.
-It builds Doxygen 1.9.8 because AlmaLinux's older Doxygen misparses C++17
+It builds Doxygen 1.18.0 because AlmaLinux's older Doxygen misparses C++17
 attributes in some public headers.
 The container supplies the build environment, not the version of pyMaCh3 to
 document. Every successful build uploads a `SphinxHTML` artifact for review,
@@ -251,4 +252,5 @@ GitHub Pages serves the static site, including Sphinx's browser-side search.
 Read the Docs' server-side search and page-ranking configuration are not used.
 The custom search scorer demotes C++ API pages and Python API entries relative
 to similarly relevant guide pages; API entries remain searchable. Python guide
-text and headings are not demoted.
+text and headings are not demoted. It extends Sphinx's default scorer, retaining
+Sphinx's built-in weights for object names, titles, and search terms.

@@ -36,11 +36,11 @@ jobs:
 
       - name: Install system dependencies
         run: |
-          dnf install --assumeyes python3.12 python3.12-devel flex bison graphviz texlive-scheme-basic perl
+          dnf install --assumeyes python3.14 python3.14-devel flex bison graphviz texlive-scheme-basic perl
 
       - name: Install documentation dependencies
         run: |
-          python3.12 -m venv .venv
+          python3.14 -m venv .venv
           .venv/bin/python -m pip install "cmake>=3.24,<4" numpy -r docs/requirements.txt
 
       - name: Test versioned publishing
@@ -49,13 +49,14 @@ jobs:
       - name: Test documentation extensions
         run: .venv/bin/python -m unittest discover -s docs/_ext -p 'test_*.py' -v
 
-      - name: Build Doxygen 1.9.8
+      - name: Build Doxygen 1.18.0
         run: |
           curl --fail --location --retry 3 \
-            https://codeload.github.com/doxygen/doxygen/tar.gz/refs/tags/Release_1_9_8 \
+            https://github.com/doxygen/doxygen/releases/download/Release_1_18_0/doxygen-1.18.0.src.tar.gz \
             --output "$RUNNER_TEMP/doxygen.tar.gz"
+          echo "a1deed70a6785bbec95a2b2a9e419dc7f7b223a9d74a8644ae611c8e2dcdd354  $RUNNER_TEMP/doxygen.tar.gz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/doxygen.tar.gz" -C "$RUNNER_TEMP"
-          .venv/bin/cmake -S "$RUNNER_TEMP/doxygen-Release_1_9_8" \
+          .venv/bin/cmake -S "$RUNNER_TEMP/doxygen-1.18.0" \
             -B "$RUNNER_TEMP/doxygen-build" -DCMAKE_BUILD_TYPE=Release
           .venv/bin/cmake --build "$RUNNER_TEMP/doxygen-build" --target doxygen --parallel 4
           echo "$RUNNER_TEMP/doxygen-build/bin" >> "$GITHUB_PATH"
