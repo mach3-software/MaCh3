@@ -1,3 +1,6 @@
+// Adjusts Graphviz diagrams’ text, boxes and arrows to match the site’s light or dark theme. 
+// It updates them automatically when the theme changes.
+// For inheritance and collaboration diagrams.
 document.addEventListener("DOMContentLoaded", () => {
   const diagrams = document.querySelectorAll("object.graphviz");
   const update = (diagram) => {

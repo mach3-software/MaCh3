@@ -39,8 +39,8 @@ from pathlib import Path
 import yaml
 from jsonschema import Draft7Validator
 
-schema = yaml.safe_load(Path("docs/schemas/fitter-config.schema.yaml").read_text())
-config = yaml.safe_load(Path("docs/examples/FitterConfig.yaml").read_text())
+schema = yaml.safe_load(Path("Doc/unified_docs/_src/schemas/fitter-config.schema.yaml").read_text())
+config = yaml.safe_load(Path("Doc/unified_docs/_src/examples/FitterConfig.yaml").read_text())
 Draft7Validator.check_schema(schema)
 Draft7Validator(schema).validate(config)
 print("Configuration matches the demonstration schema")

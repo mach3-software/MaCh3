@@ -9,7 +9,7 @@ from pathlib import Path
 
 from exhale.utils import makeCustomSpecificationsMapping
 
-sys.path.append(str(Path('_ext').resolve())) # for custom extensions
+sys.path.append(str(Path(__file__).parent / "_ext")) # for custom extensions
 
 extensions = [
     "myst_parser", # enables parsing of Markdown files with MyST syntax
@@ -39,10 +39,10 @@ mach3_executable = os.environ.get("MACH3_EXECUTABLE", "mach3")
 primary_domain = None # default is Python, set to None to force domains to be specified
 nitpicky = False # Do not warn about every unresolved reference
 
-breathe_projects = {"MaCh3": "./xml"} # generated xml from exhale+Doxygen will be found in ./xml
+breathe_projects = {"MaCh3": "./_build/xml"} # generated Doxygen XML
 breathe_default_project = "MaCh3"
 
-bibtex_bibfiles = ["bibliography.bib"]
+bibtex_bibfiles = ["_src/bibliography.bib"]
 
 # Python API documentation settings
 autodoc_class_signature = "separated" # generate __init__ signature
@@ -76,10 +76,10 @@ def breathe_specifications(kind):
 
 
 exhale_args = {
-    "containmentFolder": "./api", # directory for generated C++ API documentation
+    "containmentFolder": "./_src/api", # directory for generated C++ API documentation
     "rootFileName": "library_root.rst", # file name of root/index 
     "rootFileTitle": "Code reference", # title (shown on webpage)
-    "doxygenStripFromPath": "..", # strip this path from Doxygen file paths
+    "doxygenStripFromPath": "../..", # strip this path from Doxygen file paths
     "createTreeView": True, # makes generated hierachies collapsable
     # custom specifications for C++ classes and structs (see above)
     "customSpecificationsMapping": makeCustomSpecificationsMapping(
@@ -96,8 +96,8 @@ exhale_args = {
         CLASS_GRAPH = YES
         COLLABORATION_GRAPH = YES
         XML_OUTPUT = xml
-        CITE_BIB_FILES = bibliography.bib
-        INPUT = ../CLI ../Doc/MaCh3Web/Definitions.dox ../Fitters ../Manager ../NuDock ../Parameters ../Samples ../Splines ../Utils/Plotting
+        CITE_BIB_FILES = _src/bibliography.bib
+        INPUT = ../../CLI ../../Doc/MaCh3Web/Definitions.dox ../../Fitters ../../Manager ../../NuDock ../../Parameters ../../Samples ../../Splines ../../Utils/Plotting
         FILE_PATTERNS = *.h *.hh *.hpp *.hxx *.dox
         RECURSIVE = YES
         EXCLUDE_SYMBOLS = std::* M3::detail::*
@@ -145,6 +145,7 @@ html_theme_options = {
 
 
 # Some pybind11 signatures retain C++ names for types registered later.
+# TODO: investigate why this is needed, copilot suggested changing py binding order
 binding_type_aliases = {
     "pyMaCh3.m_parameters.SystematicType": "pyMaCh3._pyMaCh3.parameters.SystematicType",
     "pyMaCh3.samples.SampleHandlerInterface": "pyMaCh3._pyMaCh3.samples.SampleHandlerInterface",

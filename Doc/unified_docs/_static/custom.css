@@ -1,22 +1,28 @@
+/* Version switcher box limited width */
 .docs-version-switcher {
   box-sizing: content-box;
   width: 10ch;
 }
 
+/* use the theme’s primary colour and a larger font for homepage card titles */
 .mach3-home-grid .sd-card-title {
   color: var(--pst-color-primary);
   font-size: 1.4rem;
 }
 
+/* Settings for the documentation of the yaml configs */
+/* vertical spacing  */
 .config-setting {
   margin-block: 1.5rem;
 }
 
+/* use a consistent font size and allow long names to wrap */
 .config-setting > :is(h2, h3, h4, h5, h6) {
   font-size: 1.1rem;
   overflow-wrap: anywhere;
 }
 
+/* uses smaller, muted text for the metadata */
 .config-setting-metadata {
   color: var(--pst-color-text-muted);
   font-size: 0.9rem;

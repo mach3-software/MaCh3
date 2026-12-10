@@ -6,7 +6,7 @@ import yaml
 from jsonschema import Draft7Validator
 
 
-DOCS = Path(__file__).resolve().parents[1]
+DOCS = Path(__file__).resolve().parents[1] / "_src"
 
 
 class ConfigurationSchemaTests(unittest.TestCase):

@@ -28,7 +28,7 @@ documentation:
 ```sh
 python3.14 -m venv .venv
 source .venv/bin/activate
-python -m pip install "cmake>=3.24,<4" numpy -r docs/requirements.txt
+python -m pip install "cmake>=3.24,<4" numpy -r Doc/unified_docs/requirements.txt
 cmake -S . -B build-docs \
   -DMaCh3_PYTHON_ENABLED=ON \
   -DPython_EXECUTABLE="$VIRTUAL_ENV/bin/python" \
@@ -40,7 +40,7 @@ export PYTHONPATH="$PWD/build-docs${PYTHONPATH:+:$PYTHONPATH}"
 export LD_LIBRARY_PATH="$PWD/build-docs/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export MACH3_EXECUTABLE="$PWD/build-docs/bin/mach3"
 python -c "from pyMaCh3 import manager, samples, splines, fitters, parameters, plotting"
-sphinx-build -W --keep-going -b html docs docs/_build/html
+sphinx-build -W --keep-going -b html -c Doc/unified_docs Doc/unified_docs/_src Doc/unified_docs/_build/html
 ```
 
 ROOT and the normal MaCh3 build prerequisites must already be installed.
@@ -55,11 +55,11 @@ Missing executables, unsuccessful help commands, and runtime errors fail the
 documentation build. On macOS, if the executable cannot locate its libraries,
 also set `DYLD_LIBRARY_PATH` to the build's `lib` directory.
 
-Exhale runs Doxygen during the Sphinx build and writes XML for Breathe to
-consume. The generated API pages are written to `docs/api/` and are not
-committed.
+Exhale runs Doxygen during the Sphinx build and writes XML to `Doc/unified_docs/_build/xml/`
+for Breathe to consume. The generated API pages are written to `Doc/unified_docs/_src/api/`
+and are not committed.
 After upgrading Doxygen or upstream moves or removes headers, delete the
-generated `docs/api/` directory before rebuilding to avoid retaining obsolete
+generated `Doc/unified_docs/_src/api/` directory before rebuilding to avoid retaining obsolete
 Exhale pages.
 Sphinx's nitpicky mode is disabled, so not every unresolved reference produces
 a warning. References that explicitly request warnings are still checked.
@@ -73,7 +73,7 @@ the descriptions to avoid duplicating API declarations. The
 `api_navigation` extension reads group membership from the Doxygen XML and
 generates links to the corresponding Exhale pages below each description.
 The links update automatically when group membership changes. Add a page and
-toctree entry under `docs/api-groups/` for any new group.
+toctree entry under `Doc/unified_docs/_src/api-groups/` for any new group.
 
 Doxygen records class inheritance and collaboration relationships in the XML.
 Exhale adds Breathe's graph option to every generated class and struct page,
@@ -84,7 +84,7 @@ The generated class and struct pages include public, protected, and private
 members, including undocumented members.
 Diagrams use SVG with the same monospace font stack as PyData's API signatures,
 so labels use the reader's available fonts rather than a font baked into a PNG.
-The matching Graphviz font stack is configured in `docs/conf.py`.
+The matching Graphviz font stack is configured in `Doc/unified_docs/conf.py`.
 The diagram canvas is transparent. `diagram-theme.js` styles the embedded SVG
 boxes and labels using PyData's active theme colours, updates them when the
 theme changes, and brightens dark relationship colours while preserving their
@@ -114,27 +114,27 @@ Doxygen file locations and generated page names to create nested toctrees.
 New entities and source directories appear automatically; no class lists need
 maintenance. Existing API pages, cross-reference targets, diagrams, and the
 landing page's hierarchy views are preserved. Generated navigation lives under
-`docs/api/_navigation/` and is ignored along with the rest of `docs/api/`.
+`Doc/unified_docs/_src/api/_navigation/` and is ignored along with the rest of `Doc/unified_docs/_src/api/`.
 
 The normal `sphinx-build` command runs this step both locally and in CI.
 To run its tests separately:
 
 ```sh
-python -B -m unittest discover -s docs/_ext -p 'test_*.py' -v
+python -B -m unittest discover -s Doc/unified_docs/_ext -p 'test_*.py' -v
 ```
 
 ## Schema-driven configuration reference
 
 The [configuration reference](../configuration.md) is a proof of concept built
 with the local `config_reference` extension. Its JSON Schema is written in
-YAML at `docs/schemas/fitter-config.schema.yaml`; MyST `config-reference`
+YAML at `Doc/unified_docs/_src/schemas/fitter-config.schema.yaml`; MyST `config-reference`
 directives take a schema filename and a top-level property name. They render
 linked setting entries with types, constraints, descriptions, and YAML examples,
 including nested properties, dynamic map keys, and arrays of objects. Edit property
 descriptions, types, and examples in the schema rather than maintaining
 duplicate reference entries. Sphinx rebuilds the reference from that file.
 
-The sanitized example at `docs/examples/FitterConfig.yaml` is validated with
+The sanitized example at `Doc/unified_docs/_src/examples/FitterConfig.yaml` is validated with
 `jsonschema` in the documentation extension tests, including CI. The tests also
 check coverage of example fields and selected invalid configurations. This
 does not add validation to MaCh3 itself or make the provisional schema an
@@ -147,10 +147,10 @@ import the compiled modules and generate individual API pages through
 autodoc. New public members appear when the bindings are rebuilt. Add a
 reStructuredText guide using `automodapi` and a toctree entry when introducing
 a module. The templates in
-`docs/_templates/autosummary_core/` use the Python domain explicitly.
+`Doc/unified_docs/_templates/autosummary_core/` use the Python domain explicitly.
 Each module reference also includes an automatically generated class
 inheritance diagram.
-Generated pages in `docs/pymach3/generated/` are not committed; remove that
+Generated pages in `Doc/unified_docs/_src/pymach3/generated/` are not committed; remove that
 directory before rebuilding after renaming or removing Python API objects.
 Keep binding docstrings in `python/*.h` up to date; autodoc does not automatically
 copy the underlying C++ Doxygen comments.
@@ -208,7 +208,7 @@ opens the selected version's homepage. Search is scoped to the selected version.
 
 The manifest at the site root, `versions.json`, is shared by all Sphinx versions.
 New releases appear in older Sphinx selectors without rebuilding those releases.
-The legacy entries are maintained in `docs/_static/legacy-versions.json`; update
+The legacy entries are maintained in `Doc/unified_docs/_static/legacy-versions.json`; update
 this list if additional historical Doxygen archives become available.
 
 Published HTML and the manifest are persisted in the `docs-site` branch.
@@ -238,7 +238,7 @@ different label and a shared manifest URL. Serve HTML over HTTP rather than
 opening `file://` URLs so the browser can fetch the JSON manifest:
 
 ```sh
-python -m http.server --directory docs/_build/html 8000
+python -m http.server --directory Doc/unified_docs/_build/html 8000
 ```
 
 Deployment is opt-in so forks can review the new site without replacing the

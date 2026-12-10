@@ -15,7 +15,7 @@ class PublishingTests(unittest.TestCase):
         self.source.mkdir()
         (self.source / "index.html").write_text("new documentation")
         self.site = self.root / "site"
-        self.legacy = Path(__file__).resolve().parents[2] / "docs/_static/legacy-versions.json"
+        self.legacy = Path(__file__).resolve().parents[2] / "Doc/unified_docs/_static/legacy-versions.json"
         self.base = "https://example.github.io/MaCh3/"
 
     def publish(self, version, **options):

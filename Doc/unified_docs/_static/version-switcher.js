@@ -1,3 +1,5 @@
+// Populates the version dropdown and navigates to the selected documentation version. 
+// Keeps you on the same page when available; otherwise, it opens that version’s homepage.
 document.addEventListener("DOMContentLoaded", () => {
   for (const selector of document.querySelectorAll(".docs-version-switcher")) {
     const status = selector.parentElement.querySelector(".docs-version-error");
