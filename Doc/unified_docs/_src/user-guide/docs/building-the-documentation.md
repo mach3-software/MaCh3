@@ -225,8 +225,9 @@ Published HTML and the manifest are persisted in the `docs-site` branch.
 Deployments restore that branch, replace only the version being built, update
 the manifest and root redirect, and deploy the complete tree. Do not delete this
 branch: it stores the release snapshots, not the seven-day review artifacts.
-The deployment job needs `contents: write` for this branch as well as Pages
-permissions; repository rules must permit the Actions bot to update `docs-site`.
+The assembly job needs `contents: write` for this branch, and the deployment job
+needs Pages and ID-token permissions. Repository rules must permit the Actions
+bot to update `docs-site`.
 Publishing workflows are serialized to prevent concurrent updates from losing
 versions; pull-request builds use separate queues. Before publishing, superseded
 `develop` builds are skipped if their commit no longer matches the branch head,
