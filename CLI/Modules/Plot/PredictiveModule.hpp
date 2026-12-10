@@ -34,6 +34,7 @@ class PredictiveModule: public ModuleBase{
   /// @brief Execute the MCMC diagnostics
   /// @return Exit code (0 on success)
   int Run() override;
+
  private:
   std::vector<std::string> FindSamples(const std::string& File);
   std::vector<int> FindDimensions(const std::string& File, const std::vector<std::string>& Samples);

@@ -24,6 +24,7 @@ class RHatCalculator {
     virtual ~RHatCalculator();
 
     void RunDiagnostic();
+
   private:
     /// @brief Load chain and prepare toys
     void PrepareChains_HighMem();

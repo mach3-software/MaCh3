@@ -497,11 +497,7 @@ int BinnedSplineHandler::CountNumberOfLoadedSplines(bool NonFlat, int Verbosity)
     const auto& entry = IndexVect[index];
 
     int iSample = entry.iSample;
-
-    std::string SampleTitle = SampleTitles[iSample];
-
-    if (!isValidSplineIndex(SampleTitle, entry.iOscChan, entry.iSyst,
-         entry.iMode, entry.iVar)) {
+    if (!isValidSplineIndex(iSample, entry.iOscChan, entry.iSyst, entry.iMode, entry.iVar)) {
       continue;
     }
     SampleAll[iSample]++;
@@ -515,9 +511,7 @@ int BinnedSplineHandler::CountNumberOfLoadedSplines(bool NonFlat, int Verbosity)
   for (size_t iSample = 0; iSample < SampleTitles.size(); iSample++)
   {
     MACH3LOG_DEBUG("{:<10} has {:<10} splines, of which {:<10} are not flat",
-                   SampleTitles[iSample],
-                   SampleAll[iSample],
-                   SampleNonFlat[iSample]);
+                   SampleTitles[iSample], SampleAll[iSample], SampleNonFlat[iSample]);
 
     FullCounter_All += SampleAll[iSample];
     FullCounter_NonFlat += SampleNonFlat[iSample];
@@ -724,16 +718,13 @@ void BinnedSplineHandler::PrintArrayDetails(const std::string& SampleTitle) cons
 }
 
 //****************************************
-bool BinnedSplineHandler::isValidSplineIndex(const std::string& SampleTitle, int iOscChan,
+bool BinnedSplineHandler::isValidSplineIndex(int SampleId, int iOscChan,
                                              int iSyst, int iMode, const std::vector<int>& iVar) const {
 //****************************************
-  int iSample = GetSampleIndex(SampleTitle);
-
-  bool found = IndexVectMap.find(std::make_tuple(iSample, iOscChan, iSyst, iMode, iVar)) != IndexVectMap.end();
-
+  bool found = IndexVectMap.find(std::make_tuple(SampleId, iOscChan, iSyst, iMode, iVar)) != IndexVectMap.end();
   if (!found)
   {
-    MACH3LOG_ERROR("Given iSample: {}", iSample);
+    MACH3LOG_ERROR("Given iSample: {}", SampleId);
     MACH3LOG_ERROR("Given iOscChan: {}", iOscChan);
     MACH3LOG_ERROR("Given iSyst: {}", iSyst);
     MACH3LOG_ERROR("Given iMode: {}", iMode);
@@ -962,7 +953,7 @@ void BinnedSplineHandler::FillSampleArray(const std::string& SampleTitle, const 
 
       mySpline = Key->ReadObject<TSpline3>();
       // loop over all the spline knots and check their value
-      if (isValidSplineIndex(SampleTitle, iOscChan, SystNum, ModeNum, VarBins)) {
+      if (isValidSplineIndex(iSample, iOscChan, SystNum, ModeNum, VarBins)) {
         MACH3LOG_TRACE("Pushed back monolith for spline {}", FullSplineName);
         // if the value is 1 then set the flat bool to false
         int nKnots = mySpline->GetNp();
