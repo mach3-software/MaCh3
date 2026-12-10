@@ -28,7 +28,6 @@ _MaCh3_Safe_Include_Start_ //{
 #include "TTree.h"
 #include "TROOT.h"
 #include "TKey.h"
-#include "TGraphPolar.h"
 #include "TCandle.h"
 #include "TMath.h"
 #include "TMatrixDSymEigen.h"
@@ -93,8 +92,7 @@ class MCMCProcessor {
     /// @param CredibleInSigmas Bool telling whether intervals are in percentage or in sigmas, then special conversions is used
     void MakeCredibleIntervals(const std::vector<double>& CredibleIntervals = {0.99, 0.90, 0.68 },
                                const std::vector<Color_t>& CredibleIntervalsColours = {kCyan+4, kCyan-2, kCyan-10},
-                               const bool CredibleInSigmas = false
-                               );
+                               const bool CredibleInSigmas = false);
     /// @brief Draw the post-fit covariances
     void DrawCovariance();
     /// @brief Write covariances to output file

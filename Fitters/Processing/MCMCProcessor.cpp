@@ -4,6 +4,7 @@ _MaCh3_Safe_Include_Start_ //{
 #include "TChain.h"
 #include "TF1.h"
 #include "TVirtualFFT.h"
+#include "TGraphPolar.h"
 _MaCh3_Safe_Include_End_ //}
 
 //Only if GPU is enabled
@@ -1573,8 +1574,7 @@ void MCMCProcessor::DrawCorrelations1D() {
       for (int k = 0; k < nDraw; ++k)
       {
         TString Title_y = "";
-        double Prior_y = 1.0;
-        double PriorError_y = 1.0;
+        double Prior_y = 1.0, PriorError_y = 1.0;
         GetNthParameter(k, Prior_y, PriorError_y, Title_y);
         Corr1DHist[i][j]->GetXaxis()->SetBinLabel(k+1, Title_y.Data());
       }
@@ -1590,7 +1590,7 @@ void MCMCProcessor::DrawCorrelations1D() {
     for(int j = 0; j < nDraw; ++j)
     {
       for(int k = 0; k < Nhists; ++k)
-    {
+      {
         const double TempEntry = std::fabs((*Correlation)(i,j));
         if(Thresholds[k+1] > TempEntry && TempEntry >= Thresholds[k])
         {

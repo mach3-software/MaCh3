@@ -22,6 +22,7 @@ class DiagModule: public ModuleBase{
   /// @brief Execute the MCMC diagnostics
   /// @return Exit code (0 on success)
   int Run() override;
+
  private:
   LLHMapModule m_llhMapModule;
   DiagMCMCModule m_diagMCMCModule;

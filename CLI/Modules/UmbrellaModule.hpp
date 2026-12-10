@@ -61,6 +61,7 @@ class UmbrellaModule: public ModuleBase{
   /// @brief Execute the Umbrella sampling
   /// @return Exit code (0 on success)
   int Run() override;
+
  private:
   /// YAML-based config parser using yaml-cpp library
   UmbrellaConfig parseYAMLConfig(const std::string &filename);
