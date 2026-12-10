@@ -67,6 +67,28 @@ class RevisionGuardTests(unittest.TestCase):
             with self.subTest(step=step["name"]):
                 self.assertIn("steps.revision.outputs.publish == 'true'", step["if"])
 
+    def test_development_and_release_deployments_pass_the_doxygen_artifact(self):
+        steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["deploy"]["steps"]
+        assemble = next(step for step in steps if step["name"] == "Assemble versioned site")
+        script = 'python3() { printf "%s\\n" "$@"; }\n' + assemble["run"]
+        for version in ("develop", "v3.0.0", "v3.0.0-rc.1", "docs-test"):
+            with self.subTest(version=version):
+                result = subprocess.run(
+                    ["bash", "-e", "-o", "pipefail", "-c", script],
+                    env={**os.environ, "DOCS_VERSION": version, "PRESERVE_LEGACY": "false"},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertEqual("--doxygen-source" in result.stdout, version != "docs-test")
+
+    def test_release_deployments_require_the_doxygen_job_and_artifact(self):
+        jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
+        self.assertIn("startsWith(github.ref, 'refs/tags/v')", jobs["doxygen"]["if"])
+        self.assertIn("needs.doxygen.result == 'success'", jobs["deploy"]["if"])
+        download = next(step for step in jobs["deploy"]["steps"]
+                        if step["name"] == "Download Doxygen documentation")
+        self.assertIn("startsWith(github.ref, 'refs/tags/v')", download["if"])
+        self.assertEqual(download["with"]["name"], "DocumentationHTML")
+
 
 if __name__ == "__main__":
     unittest.main()

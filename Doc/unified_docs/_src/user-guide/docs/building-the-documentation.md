@@ -177,12 +177,12 @@ including on pull requests.
 To enable deployment for a repository:
 
 1. In **Settings > Pages**, choose **GitHub Actions** as the build source.
-2. In **Settings > Secrets and variables > Actions > Variables**, create the
-   repository variable `DOCS_PAGES_ENABLED` with the value `true`.
-3. Push to `develop` or run the Documentation workflow manually on `develop`.
+2. Push to `develop` or run the Documentation workflow manually on `develop`.
 
 Successful non-PR builds of `develop` and release tags matching `v*` deploy,
-using the `github-pages` environment. Tags must have the form `vMAJOR.MINOR.PATCH`
+using the `github-pages` environment; deployments are automatic, including after
+the workflow is merged into `develop`. A weekly scheduled build also refreshes
+the development documentation. Tags must have the form `vMAJOR.MINOR.PATCH`
 or `vMAJOR.MINOR.PATCH-PRERELEASE`, following the existing release convention.
 Each tag builds its own C++ source and Python bindings; tags predating the Sphinx
 migration are not rebuilt with today's guides. To retry a release that includes
@@ -205,16 +205,21 @@ appear in the selector but do not replace a stable release as the default.
 The `docs-test` snapshot likewise does not replace a stable release or `develop`
 as the default.
 
-The version selector combines Sphinx releases with all entries from the legacy
-Doxygen site's selector. Legacy entries always open the Doxygen homepage for
-that version; their URLs do not match Sphinx page paths. Switching between
+The version selector combines Sphinx releases with entries from the legacy
+Doxygen site's selector. The **develop (Doxygen)** entry points to a fresh
+Doxygen build, updated with each successful `develop` deployment and the weekly
+build. Each new release also has a separately selectable Doxygen build; older
+entries refer to historical archives. Doxygen entries open
+their homepage because their URLs do not match Sphinx page paths. Switching between
 Sphinx versions preserves the page and fragment when the page exists, otherwise
 opens the selected version's homepage. Search is scoped to the selected version.
 
 The manifest at the site root, `versions.json`, is shared by all Sphinx versions.
 New releases appear in older Sphinx selectors without rebuilding those releases.
-The legacy entries are maintained in `Doc/unified_docs/_static/legacy-versions.json`; update
-this list if additional historical Doxygen archives become available.
+The historical entries are maintained in
+`Doc/unified_docs/_static/legacy-versions.json`; update this list if additional
+historical Doxygen archives become available. New Doxygen releases are added
+automatically.
 
 Published HTML and the manifest are persisted in the `docs-site` branch.
 Deployments restore that branch, replace only the version being built, update
@@ -230,12 +235,12 @@ The deployment queue retains pending releases rather than replacing them with
 newer runs.
 
 For the first deployment in the upstream `mach3-software/MaCh3` repository, CI
-also preserves the existing Doxygen root under `legacy/develop/` and its
-`.Archive/` directories at their original paths. This keeps historical URLs
-working when Sphinx replaces the upstream homepage. Forks link directly to the
-upstream legacy site instead of duplicating its archives.
-The separate Doxygen navigation link and plotting-guide link use the existing
-v2.7.0 archive so they also survive replacement of the upstream homepage.
+preserves the existing `.Archive/` directories at their original paths.
+Forks link to the upstream historical archives instead of duplicating them.
+Each repository publishes its own current Doxygen site under `legacy/develop/`
+and tagged Doxygen releases under `legacy/<tag>/`.
+The separate Doxygen navigation link uses the existing v2.7.0 archive so it
+also survives replacement of the upstream homepage.
 
 For local builds, the selector shows the current development build and legacy
 versions. Set `DOCS_VERSION` and `DOCS_VERSIONS_URL` when building to select a
@@ -246,12 +251,11 @@ opening `file://` URLs so the browser can fetch the JSON manifest:
 python -m http.server --directory Doc/unified_docs/_build/html 8000
 ```
 
-Deployment is opt-in so forks can review the new site without replacing the
-upstream Doxygen site. The original Doxygen build remains available. When
-`DOCS_PAGES_ENABLED=true`, its old publishing job is skipped to avoid competing
-deployments, and TagDoxygen no longer archives stale `gh-pages` content for new
-tags; the original documentation build jobs remain available. The existing
-upstream Doxygen site is also linked from the Sphinx sidebar.
+The original Doxygen build remains available; it no longer publishes separately,
+so the workflows do not compete. The Documentation workflow builds both Sphinx
+and Doxygen for release tags and publishes them together. TagDoxygen can still
+be run manually to produce an artifact without publishing. The existing upstream
+Doxygen archive is also linked from the Sphinx sidebar.
 
 GitHub Pages serves the static site, including Sphinx's browser-side search.
 Read the Docs' server-side search and page-ranking configuration are not used.
