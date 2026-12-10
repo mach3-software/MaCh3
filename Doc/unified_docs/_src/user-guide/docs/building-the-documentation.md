@@ -116,6 +116,11 @@ maintenance. Existing API pages, cross-reference targets, diagrams, and the
 landing page's hierarchy views are preserved. Generated navigation lives under
 `Doc/unified_docs/_src/api/_navigation/` and is ignored along with the rest of `Doc/unified_docs/_src/api/`.
 
+For classes and structs with nested types, the extension also uses Doxygen XML
+to select their public, protected, and private members by name. This prevents
+Breathe from registering nested types twice: the parent page links to each
+nested type's own page instead. Member lists update automatically with the XML.
+
 The normal `sphinx-build` command runs this step both locally and in CI.
 To run its tests separately:
 

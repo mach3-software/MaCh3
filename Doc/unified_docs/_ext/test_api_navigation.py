@@ -14,6 +14,7 @@ class NavigationTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.api = Path(self.temporary.name)
+        (self.api / "xml").mkdir()
         self.nodes = []
         self.listing = self.api / "unabridged_api.rst.include"
         self.orphan = self.api / "unabridged_orphan.rst"
@@ -39,6 +40,10 @@ class NavigationTests(unittest.TestCase):
             node.location = location
         self.nodes.append(node)
         (self.api / filename).write_text(f"{name}\n{'=' * len(name)}\n")
+        if kind in ("class", "struct"):
+            (self.api / "xml" / f"{node.refid}.xml").write_text(
+                f'<doxygen><compounddef id="{node.refid}" kind="{kind}"/></doxygen>'
+            )
         return node
 
     def generate(self):
@@ -196,6 +201,83 @@ class NavigationTests(unittest.TestCase):
         (self.api / node.file_name).unlink()
         with self.assertRaisesRegex(ExtensionError, "does not exist"):
             self.generate()
+
+    def test_class_without_nested_types_is_not_modified(self):
+        outer = self.node("Outer", location="Outer.h")
+        page = self.api / outer.file_name
+        original = "   :members:\n   :protected-members:\n   :private-members:\n"
+        page.write_text(original)
+        self.generate()
+        self.assertEqual(page.read_text(), original)
+
+    def test_nested_types_use_separate_pages_and_keep_all_member_visibilities(self):
+        outer = self.node("Outer", location="Samples/Outer.h")
+        public = self.node("Outer::Public", kind="struct", location="Samples/Outer.h")
+        private = self.node("Outer::Private", location="Samples/Outer.h")
+        page = self.api / outer.file_name
+        page.write_text(
+            ".. doxygenclass:: Outer\n"
+            "   :members:\n   :protected-members:\n   :private-members:\n"
+            "   :undoc-members:\n   :allow-dot-graphs:\n"
+        )
+        (self.api / "xml" / f"{outer.refid}.xml").write_text(
+            f'<doxygen><compounddef id="{outer.refid}" kind="class">'
+            f'<innerclass refid="{public.refid}" prot="public">Outer::Public</innerclass>'
+            f'<innerclass refid="{private.refid}" prot="private">Outer::Private</innerclass>'
+            '<sectiondef><memberdef prot="public"><name>method</name></memberdef>'
+            '<memberdef prot="protected"><name>helper</name></memberdef>'
+            '<memberdef prot="private"><name>state</name></memberdef>'
+            '<memberdef prot="public"><name>method</name></memberdef>'
+            '</sectiondef></compounddef></doxygen>'
+        )
+        self.generate()
+        content = page.read_text()
+        self.assertIn("   :members: helper, method, state\n", content)
+        self.assertNotIn(":protected-members:", content)
+        self.assertNotIn(":private-members:", content)
+        self.assertIn(":undoc-members:", content)
+        self.assertIn(":allow-dot-graphs:", content)
+        self.assertIn(public.file_name, (self.api / "_navigation/symbols/Samples/index.rst").read_text())
+        self.assertIn(private.file_name, (self.api / "_navigation/symbols/Samples/index.rst").read_text())
+
+    def test_nested_type_without_other_members_does_not_render_everything(self):
+        outer = self.node("Empty", location="Empty.h")
+        child = self.node("Empty::Nested", kind="struct", location="Empty.h")
+        page = self.api / outer.file_name
+        page.write_text("   :members:\n   :protected-members:\n   :private-members:\n")
+        (self.api / "xml" / f"{outer.refid}.xml").write_text(
+            f'<doxygen><compounddef id="{outer.refid}">'
+            f'<innerclass refid="{child.refid}">Empty::Nested</innerclass>'
+            '</compounddef></doxygen>'
+        )
+        self.generate()
+        self.assertNotIn(":members:", page.read_text())
+        self.assertNotIn(":private-members:", page.read_text())
+        self.assertNotIn(":protected-members:", page.read_text())
+
+    def test_nested_type_without_page_fails_explicitly(self):
+        outer = self.node("Outer", location="Outer.h")
+        (self.api / "xml" / f"{outer.refid}.xml").write_text(
+            f'<doxygen><compounddef id="{outer.refid}">'
+            '<innerclass refid="missing">Outer::Nested</innerclass>'
+            '</compounddef></doxygen>'
+        )
+        with self.assertRaisesRegex(ExtensionError, "has no Exhale page"):
+            self.generate()
+
+    def test_unrepresentable_member_names_fail_explicitly(self):
+        outer = self.node("Outer", location="Outer.h")
+        child = self.node("Outer::Nested", kind="struct", location="Outer.h")
+        for name in ("operator,", "Nested"):
+            with self.subTest(name=name):
+                (self.api / "xml" / f"{outer.refid}.xml").write_text(
+                    f'<doxygen><compounddef id="{outer.refid}">'
+                    f'<innerclass refid="{child.refid}">Outer::Nested</innerclass>'
+                    f'<sectiondef><memberdef prot="public"><name>{name}</name></memberdef></sectiondef>'
+                    '</compounddef></doxygen>'
+                )
+                with self.assertRaises(ExtensionError):
+                    self.generate()
 
     def test_absolute_or_parent_source_paths_fail_explicitly(self):
         for location in ("/outside/Header.h", "../outside/Header.h"):

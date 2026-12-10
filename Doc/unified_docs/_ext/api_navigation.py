@@ -28,6 +28,53 @@ ENTITY_TITLES = {
 }
 
 
+def avoid_nested_declarations(node, nodes_by_refid, xml_directory, api):
+    xml_file = xml_directory / f"{node.refid}.xml"
+    try:
+        compound = ElementTree.parse(xml_file).getroot().find("compounddef")
+    except (OSError, ElementTree.ParseError) as error:
+        raise ExtensionError(f"Cannot read API XML {xml_file}: {error}") from error
+    if compound is None or compound.get("id") != node.refid:
+        raise ExtensionError(f"Invalid API XML: {xml_file}")
+
+    nested = compound.findall("innerclass")
+    if not nested:
+        return
+    for child in nested:
+        refid = child.get("refid")
+        child_node = nodes_by_refid.get(refid)
+        if (
+            child_node is None
+            or not child_node.file_name
+            or not (api / Path(child_node.file_name).name).is_file()
+        ):
+            raise ExtensionError(f"Nested type {child.text!r} has no Exhale page")
+
+    members = set()
+    for member in compound.findall("sectiondef/memberdef"):
+        if member.get("prot") not in ("public", "protected", "private"):
+            continue
+        name = member.findtext("name")
+        if not name or "," in name or "\n" in name:
+            raise ExtensionError(f"Cannot select member {name!r} in {xml_file}")
+        members.add(name)
+    if any(f"{node.name}::{name}" == child.text for child in nested for name in members):
+        raise ExtensionError(f"Nested type and member share a name in {xml_file}")
+
+    page = api / Path(node.file_name).name
+    content = page.read_text(encoding="utf-8")
+    # Breathe's visibility flags also render nested types; select members by name instead.
+    for option in ("members", "protected-members", "private-members"):
+        line = f"   :{option}:\n"
+        if content.count(line) != 1:
+            raise ExtensionError(f"Expected one {option} option in {page}")
+        replacement = ""
+        if option == "members" and members:
+            replacement = f"   :members: {', '.join(sorted(members))}\n"
+        content = content.replace(line, replacement)
+    page.write_text(content, encoding="utf-8")
+
+
 def generate_group_links(root, xml_directory, navigation, source_directory):
     nodes = {node.refid: node for node in root.all_nodes}
     titles = {**ENTITY_TITLES, "file": "Files", "namespace": "Namespaces"}
@@ -163,6 +210,7 @@ def generate_navigation(app):
         shutil.rmtree(navigation)
     xml_directory = Path(app.confdir) / app.config.breathe_projects[app.config.breathe_default_project]
     generate_group_links(root, xml_directory, navigation, Path(app.srcdir))
+    nodes_by_refid = {node.refid: node for node in root.all_nodes}
     symbols = {}
     files = {}
     indexes = {"namespace": [], "page": []}
@@ -171,6 +219,8 @@ def generate_navigation(app):
         page = api / filename
         if not page.is_file():
             raise ExtensionError(f"API navigation page does not exist: {page}")
+        if node.kind in ("class", "struct"):
+            avoid_nested_declarations(node, nodes_by_refid, xml_directory, api)
         if node.kind in indexes:
             indexes[node.kind].append((node.name, page))
             continue
