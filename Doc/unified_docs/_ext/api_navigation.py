@@ -1,4 +1,8 @@
-"""Group Exhale's generated API pages by their source directories."""
+"""
+Groups API entries by their source directory, producing the sidebar structure.
+Creates links from the API topic pages to their member classes and functions, using Doxygen's group information.
+Keeps the navigation up to date as the code changes.
+"""
 
 import os
 import re
