@@ -67,8 +67,10 @@ The internal `M3::detail` namespace is excluded from Doxygen output.
 
 The [API topics](../../api-groups/index.rst) pages use Breathe's
 `doxygengroup` directive to show the group descriptions from
-`Doc/MaCh3Web/Definitions.dox`. Update those Doxygen comments rather than
-copying the descriptions into the Sphinx pages. The directives render only
+`Doc/unified_docs/_src/Definitions.dox`. Update those Doxygen comments rather than
+copying the descriptions into the Sphinx pages. The legacy Doxygen site uses
+its own copy at `Doc/MaCh3Web/Definitions.dox`; keep their group descriptions
+in sync when updating them. The directives render only
 the descriptions to avoid duplicating API declarations. The
 `api_navigation` extension reads group membership from the Doxygen XML and
 generates links to the corresponding Exhale pages below each description.
@@ -189,9 +191,6 @@ migration are not rebuilt with today's guides. To retry a release that includes
 this versioned workflow, run the Documentation workflow manually with that tag
 selected. If the `github-pages`
 environment restricts deployment branches, allow `develop` and release tags.
-The demonstration tag `docs-test` is also supported: pushing it builds a snapshot
-under `docs-test/` and adds it to the version selector. Allow this tag in the
-`github-pages` environment too if deployment tags are restricted.
 No personal access token is required. The deployment job reports the published
 URL. For a project repository, the site is normally hosted at
 `https://<owner>.github.io/<repository>/`.
@@ -202,9 +201,6 @@ Each Sphinx build is published under `develop/` or its release tag, for example
 `v2.8.0/`. The site root redirects to the highest published stable Sphinx release,
 or to development documentation until a stable release is available. Prereleases
 appear in the selector but do not replace a stable release as the default.
-The `docs-test` snapshot likewise does not replace a stable release or `develop`
-as the default.
-
 The version selector combines Sphinx releases with entries from the legacy
 Doxygen site's selector. The **develop (Doxygen)** entry points to a fresh
 Doxygen build, updated with each successful `develop` deployment and the weekly

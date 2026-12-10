@@ -51,7 +51,7 @@ class RevisionGuardTests(unittest.TestCase):
         self.assertIn("Skipping superseded", result.stdout)
 
     def test_tag_snapshots_do_not_query_develop(self):
-        for tag in ("v3.0.0", "docs-test"):
+        for tag in ("v3.0.0", "v3.0.0-rc.1"):
             result, output = self.check_revision(f"refs/tags/{tag}", "old", "new", 1)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(output, "publish=true\n")
@@ -71,14 +71,14 @@ class RevisionGuardTests(unittest.TestCase):
         steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["assemble"]["steps"]
         assemble = next(step for step in steps if step["name"] == "Assemble versioned site")
         script = 'python3() { printf "%s\\n" "$@"; }\n' + assemble["run"]
-        for version in ("develop", "v3.0.0", "v3.0.0-rc.1", "docs-test"):
+        for version in ("develop", "v3.0.0", "v3.0.0-rc.1"):
             with self.subTest(version=version):
                 result = subprocess.run(
                     ["bash", "-e", "-o", "pipefail", "-c", script],
                     env={**os.environ, "DOCS_VERSION": version, "PRESERVE_LEGACY": "false"},
                     capture_output=True, text=True, check=True,
                 )
-                self.assertEqual("--doxygen-source" in result.stdout, version != "docs-test")
+                self.assertIn("--doxygen-source\ncurrent-doxygen", result.stdout)
 
     def test_release_deployments_require_the_doxygen_job_and_artifact(self):
         jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
@@ -86,7 +86,7 @@ class RevisionGuardTests(unittest.TestCase):
         self.assertIn("needs.doxygen.result == 'success'", jobs["assemble"]["if"])
         download = next(step for step in jobs["assemble"]["steps"]
                         if step["name"] == "Download Doxygen documentation")
-        self.assertIn("startsWith(github.ref, 'refs/tags/v')", download["if"])
+        self.assertIn("steps.revision.outputs.publish == 'true'", download["if"])
         self.assertEqual(download["with"]["name"], "DocumentationHTML")
 
     def test_artifact_is_published_in_a_separate_job_per_attempt(self):

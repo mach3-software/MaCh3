@@ -3,6 +3,7 @@
 import argparse
 import html
 import json
+import logging
 import re
 import shutil
 from pathlib import Path
@@ -29,7 +30,7 @@ def assemble(
     source, destination, version, base_url, legacy_manifest,
     legacy_site=None, preserve_legacy=False, doxygen_source=None,
 ):
-    if version not in ("develop", "docs-test"):
+    if version != "develop":
         release_key(version)
     if urlsplit(base_url).scheme not in ("http", "https") or not urlsplit(base_url).netloc:
         raise ValueError("The Pages base URL must be an absolute HTTP(S) URL")
@@ -43,8 +44,6 @@ def assemble(
     ):
         raise ValueError("The build source must be outside the persistent site")
     if doxygen_source is not None:
-        if version == "docs-test":
-            raise ValueError("The docs-test snapshot cannot update the Doxygen site")
         if not (doxygen_source / "index.html").is_file():
             raise ValueError(f"No built Doxygen documentation at {doxygen_source}")
         if (
@@ -118,30 +117,31 @@ def assemble(
         shutil.rmtree(target)
     shutil.copytree(source, target)
 
-    versions = {
-        entry["version"]: entry for entry in previous if not entry.get("legacy", False)
-    }
+    versions = {}
+    for entry in previous:
+        if not entry.get("legacy", False):
+            name = entry["version"]
+            if name == "develop" or RELEASE.fullmatch(name):
+                versions[name] = entry
+            else:
+                logging.warning("Ignoring unsupported previously published version: %s", name)
     versions[version] = {"version": version, "name": version, "url": base_url + version + "/"}
     for name, entry in versions.items():
         entry["url"] = base_url + name + "/"
         entry["name"] = name
         entry.pop("preferred", None)
     releases = sorted(
-        (name for name in versions if name not in ("develop", "docs-test")),
+        (name for name in versions if name != "develop"),
         key=release_key, reverse=True,
     )
     stable = next((name for name in releases if RELEASE.fullmatch(name).group(4) is None), None)
-    preferred = stable or (
-        "develop" if "develop" in versions else releases[0] if releases else "docs-test"
-    )
+    preferred = stable or ("develop" if "develop" in versions else releases[0])
     versions[preferred]["preferred"] = True
     if stable:
         versions[preferred]["name"] = f"{preferred} (stable)"
     ordered = ([versions["develop"]] if "develop" in versions else []) + [
         versions[name] for name in releases
     ]
-    if "docs-test" in versions:
-        ordered.append(versions["docs-test"])
     ordered.extend(entry for entry in legacy if entry["version"] not in versions)
     manifest_path.write_text(json.dumps(ordered, indent=2) + "\n")
     url = html.escape(base_url + preferred + "/", quote=True)
