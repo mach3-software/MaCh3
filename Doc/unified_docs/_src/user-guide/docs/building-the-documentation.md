@@ -227,12 +227,13 @@ the manifest and root redirect, and deploy the complete tree. Do not delete this
 branch: it stores the release snapshots, not the seven-day review artifacts.
 The deployment job needs `contents: write` for this branch as well as Pages
 permissions; repository rules must permit the Actions bot to update `docs-site`.
-Deployments are serialized to prevent concurrent updates from losing versions.
-Inside that queue, superseded `develop` builds are skipped if their commit no
-longer matches the branch head, so a slower old build cannot replace newer docs.
-Tag snapshots are not skipped by this check.
-The deployment queue retains pending releases rather than replacing them with
-newer runs.
+Publishing workflows are serialized to prevent concurrent updates from losing
+versions; pull-request builds use separate queues. Before publishing, superseded
+`develop` builds are skipped if their commit no longer matches the branch head,
+so an old build cannot replace newer docs. Tag snapshots are not skipped by this
+check. The queue retains pending releases rather than replacing them with newer
+runs. Site assembly uploads an artifact in one job, and a separate job deploys
+it once assembly has finished; each run attempt uses a distinct artifact name.
 
 For the first deployment in the upstream `mach3-software/MaCh3` repository, CI
 preserves the existing `.Archive/` directories at their original paths.

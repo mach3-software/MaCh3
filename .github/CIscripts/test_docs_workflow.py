@@ -13,7 +13,7 @@ WORKFLOW = Path(__file__).resolve().parents[1] / "workflows/Docs.yml"
 class RevisionGuardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["deploy"]["steps"]
+        steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["assemble"]["steps"]
         cls.guard = next(step for step in steps if step.get("id") == "revision")
         cls.following_steps = steps[steps.index(cls.guard) + 1:]
 
@@ -68,7 +68,7 @@ class RevisionGuardTests(unittest.TestCase):
                 self.assertIn("steps.revision.outputs.publish == 'true'", step["if"])
 
     def test_development_and_release_deployments_pass_the_doxygen_artifact(self):
-        steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["deploy"]["steps"]
+        steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["assemble"]["steps"]
         assemble = next(step for step in steps if step["name"] == "Assemble versioned site")
         script = 'python3() { printf "%s\\n" "$@"; }\n' + assemble["run"]
         for version in ("develop", "v3.0.0", "v3.0.0-rc.1", "docs-test"):
@@ -83,11 +83,30 @@ class RevisionGuardTests(unittest.TestCase):
     def test_release_deployments_require_the_doxygen_job_and_artifact(self):
         jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
         self.assertIn("startsWith(github.ref, 'refs/tags/v')", jobs["doxygen"]["if"])
-        self.assertIn("needs.doxygen.result == 'success'", jobs["deploy"]["if"])
-        download = next(step for step in jobs["deploy"]["steps"]
+        self.assertIn("needs.doxygen.result == 'success'", jobs["assemble"]["if"])
+        download = next(step for step in jobs["assemble"]["steps"]
                         if step["name"] == "Download Doxygen documentation")
         self.assertIn("startsWith(github.ref, 'refs/tags/v')", download["if"])
         self.assertEqual(download["with"]["name"], "DocumentationHTML")
+
+    def test_artifact_is_published_in_a_separate_job_per_attempt(self):
+        workflow = yaml.safe_load(WORKFLOW.read_text())
+        assemble = workflow["jobs"]["assemble"]
+        deploy = workflow["jobs"]["deploy"]
+        upload = next(step for step in assemble["steps"]
+                      if step["name"] == "Upload complete GitHub Pages site")
+        artifact = upload["with"]["name"]
+        self.assertIn("github.run_id", artifact)
+        self.assertIn("github.run_attempt", artifact)
+        self.assertEqual(deploy["needs"], "assemble")
+        self.assertEqual(deploy["if"], "needs.assemble.outputs.publish == 'true'")
+        self.assertEqual(assemble["outputs"]["publish"], "${{ steps.revision.outputs.publish }}")
+        self.assertEqual(assemble["outputs"]["artifact_name"], artifact)
+        self.assertEqual(
+            deploy["steps"][0]["with"]["artifact_name"],
+            "${{ needs.assemble.outputs.artifact_name }}",
+        )
+        self.assertEqual(workflow["concurrency"]["queue"], "max")
 
 
 if __name__ == "__main__":
