@@ -844,13 +844,7 @@ void ParameterHandlerBase::SetStepScale(const double scale, const bool verbose) 
     throw MaCh3Exception(__FILE__ , __LINE__ );
   }
 
-  if(verbose){
-    MACH3LOG_INFO("{} setStepScale() = {}", GetName(), scale);
-    const double SuggestedScale = 2.38/std::sqrt(_fNumPar);
-    if(std::fabs(scale - SuggestedScale)/SuggestedScale > 1) {
-      MACH3LOG_WARN("Defined Global StepScale is {}, while suggested suggested {}", scale, SuggestedScale);
-    }
-  }
+  if(verbose) MACH3LOG_INFO("{} setStepScale() = {}", GetName(), scale);
   _fGlobalStepScale = scale;
 }
 
@@ -954,6 +948,16 @@ bool ParameterHandlerBase::IsParameterFixed(const std::string& name) const {
 
   MACH3LOG_WARN("I couldn't find parameter with name {}, therefore don't know if it fixed", name);
   return false;
+}
+
+// ********************************************
+int ParameterHandlerBase::GetNumThrownParams() const {
+// ********************************************
+  int n_thrown = 0;
+  for (int i = 0; i < GetNParameters(); ++i) {
+    n_thrown += pca ? !PCAObj->IsParameterFixedPCA(i) : !IsParameterFixed(i);
+  }
+  return n_thrown;
 }
 
 // ********************************************
@@ -1219,6 +1223,7 @@ void ParameterHandlerBase::InitialiseAdaption(const YAML::Node& adapt_manager) {
 
     AdaptiveHandler->SetThrowMatrixFromFile(external_file_name, external_matrix_name, external_mean_name, use_adaptive);
     SetThrowMatrix(AdaptiveHandler->GetAdaptiveCovariance());
+    use_external_throw_matrix = true;
 
     ResetIndivStepScale();
     // HH: Set individual step scales for non-adapting parameters to the default individual step scales
