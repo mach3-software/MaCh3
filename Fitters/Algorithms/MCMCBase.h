@@ -57,6 +57,11 @@ class MCMCBase : public FitterBase {
     /// @brief Adaptive MCMC step
     void AdaptiveStep();
 
+    /// @brief Set the adaptive scale of every adaptive handler to 2.38/sqrt(N_thrown), where N_thrown counts
+    /// non-fixed parameters across ALL handlers, as they are proposed simultaneously. Robbins-Monro starts from
+    /// this scale and uses N_thrown as its dimension. Warns about global step scales far above 2.38/sqrt(N_thrown).
+    void SetAdaptiveScaleFromThrownParams();
+
     /// @brief Print the progress
     /// @param StepsPrint whether to print info about accepted steps and -LogL
     void PrintProgress(const bool StepsPrint = true);

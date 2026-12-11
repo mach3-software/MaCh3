@@ -50,6 +50,9 @@ void MCMCBase::RunMCMC() {
     // Remove obsolete memory and make other checks before fit starts
     SanitiseInputs();
 
+    // Scale adaptive proposals by the total number of thrown parameters across all handlers
+    SetAdaptiveScaleFromThrownParams();
+
     // Print Progress before Propose Step
     PrintProgress(false);
 
@@ -204,6 +207,16 @@ void MCMCBase::StartFromPreviousFit(const std::string &FitName) {
     for (unsigned int i = 0; i < systematics.size(); ++i) {
         if (systematics[i]->GetDoAdaption()) {
             systematics[i]->SetNumberOfSteps(stepStart);
+            // The adaptive covariance and means are not restored from the previous fit, so adaption would start
+            // from zero but be weighted as if it had seen every step since StartUpdate, and the final
+            // matrix saved to the adaption file would be empty
+            const auto adaptive_handler = systematics[i]->GetAdaptiveHandler();
+            if (!systematics[i]->GetUseExternalThrowMatrix() && static_cast<int>(stepStart) > adaptive_handler->GetStartAdaptiveUpdate()) {
+                MACH3LOG_ERROR("Cannot resume adaption for {} at step {}, past StartUpdate ({}), without an external matrix",
+                               systematics[i]->GetName(), stepStart, adaptive_handler->GetStartAdaptiveUpdate());
+                MACH3LOG_ERROR("Either set UseExternalMatrix with the adaptive matrix and means from the previous fit, or disable adaption");
+                throw MaCh3Exception(__FILE__, __LINE__);
+            }
         }
     }
     infile->Close();
@@ -219,6 +232,37 @@ void MCMCBase::AdaptiveStep() {
         if (syst->GetDoAdaption()){
             syst->UpdateAdaptiveCovariance();
         }
+    }
+}
+
+// *************************
+void MCMCBase::SetAdaptiveScaleFromThrownParams() {
+// *************************
+    // All handlers are proposed simultaneously, so the optimal scale depends on
+    // the total dimension of the proposal, not the size of each handler
+    int n_total_thrown = 0;
+    for (const auto &syst : systematics) {
+        n_total_thrown += syst->GetNumThrownParams();
+    }
+    // Nothing is thrown (all parameters fixed), so there is no scale to set
+    if (n_total_thrown == 0) return;
+    const double scale = 2.38/std::sqrt(n_total_thrown);
+
+    for (const auto &syst : systematics) {
+        // Global step scale used without adaption, or before adaptive throws start.
+        // An external throw matrix already includes its scale, so its global step scale is 1
+        const double step_scale = syst->GetGlobalStepScale();
+        if (!syst->GetUseExternalThrowMatrix() && std::fabs(step_scale - scale)/scale > 1) {
+            MACH3LOG_WARN("Global step scale of {} is {}, while suggested is 2.38/sqrt({}) = {:.4f}",
+                          syst->GetName(), step_scale, n_total_thrown, scale);
+        }
+
+        if (!syst->GetDoAdaption()) continue;
+        auto adaptive_handler = syst->GetAdaptiveHandler();
+        adaptive_handler->SetAdaptionScale(scale);
+        // Robbins-Monro searches over the whole proposal, so every Robbins-Monro handler follows the same scale
+        if (adaptive_handler->GetUseRobbinsMonro()) adaptive_handler->SetRobbinsMonroDimension(n_total_thrown);
+        MACH3LOG_INFO("Adaptive scale for {} set to 2.38/sqrt({}) = {:.4f}", syst->GetName(), n_total_thrown, scale);
     }
 }
 

@@ -106,15 +106,13 @@ bool AdaptiveMCMCHandler::InitFromConfig(const YAML::Node& adapt_manager, const 
 
   initial_scale = initial_scale_;
 
-  /// HW: This is technically wrong, should be across all systematics but will be addressed in a later PR
+  // Per-handler defaults. When running an MCMC both are replaced using N_thrown over ALL handlers
+  // (see MCMCBase::SetAdaptiveScaleFromThrownParams), as all handlers are proposed simultaneously.
   if(use_robbins_monro) {
     MACH3LOG_INFO("Using Robbins-Monro for adaptive step size tuning with target acceptance {}", target_acceptance);
-    // Now we need some thing
-    CalculateRobbinsMonroStepLength();
+    SetRobbinsMonroDimension(GetNumParams()-GetNFixed());
   }
-
-  // We'll use the same start scale for Robbins-Monro as standard adaption
-  adaption_scale = 2.38/std::sqrt(GetNumParams()); 
+  adaption_scale = 2.38/std::sqrt(GetNumParams());
 
   auto AdaptOptions = adapt_manager["AdaptionOptions"]["Covariance"][matrix_name_str];
   // HH: added ability to define blocks by parameter names
@@ -512,29 +510,27 @@ double AdaptiveMCMCHandler::CurrVal(const int par_index) const {
 }
 
 // ********************************************
-void AdaptiveMCMCHandler::CalculateRobbinsMonroStepLength() {
+void AdaptiveMCMCHandler::SetRobbinsMonroDimension(const int n_dim) {
 // ********************************************
-  /* 
-    Obtains the constant "step scale" for Robbins-Monro adaption
-    for simplicity and because it has the degrees of freedom "baked in"
-    it will be same across ALL blocks. 
+  /*
+    Obtains the constant "step scale" for Robbins-Monro adaption, Eq. 12 of arXiv:1006.3690,
+    where n_dim is the dimension of the proposal. For simplicity and because it has the
+    degrees of freedom "baked in" it will be same across ALL blocks.
   */
-
-  /// Firstly we need to calculate the alpha value, this is in some sense "optimal"
-  double alpha = -ROOT::Math::normal_quantile(target_acceptance/2, 1.0); 
-
-  int non_fixed_pars = GetNumParams()-GetNFixed();
-
-  if(non_fixed_pars == 0){
-    MACH3LOG_ERROR("Number of non_fixed_pars is 0, have you fixed all parameters");
-    MACH3LOG_ERROR("This will cause division by 0 and crash ()");
+  if(n_dim <= 0){
+    MACH3LOG_ERROR("Robbins-Monro dimension must be positive, got {}. Have you fixed all parameters?", n_dim);
     throw MaCh3Exception(__FILE__, __LINE__);
   }
-  /// Now we can calculate the scale factor
-  c_robbins_monro = (1- 1/non_fixed_pars)*std::sqrt(TMath::Pi()*2 * std::exp(alpha*alpha));
-  c_robbins_monro += 1/(non_fixed_pars*target_acceptance*(1-target_acceptance));
+  rm_n_dim = n_dim;
 
-  MACH3LOG_INFO("Robbins-Monro scale factor set to {}", c_robbins_monro);
+  /// Firstly we need to calculate the alpha value, this is in some sense "optimal"
+  const double alpha = -ROOT::Math::normal_quantile(target_acceptance/2, 1.0);
+
+  /// Now we can calculate the scale factor
+  c_robbins_monro = (1 - 1.0/n_dim) * std::sqrt(2*TMath::Pi()) * std::exp(alpha*alpha/2) / (2*alpha);
+  c_robbins_monro += 1.0/(n_dim*target_acceptance*(1-target_acceptance));
+
+  MACH3LOG_DEBUG("Robbins-Monro step length constant set to {} for dimension {}", c_robbins_monro, n_dim);
 }
 
 // ********************************************
@@ -570,17 +566,11 @@ void AdaptiveMCMCHandler::UpdateRobbinsMonroScale(){
   } else{
     batch_step = total_steps % acceptance_rate_batch_size;
   }
-  // We need number of params which are actually being updated.
-  // This means we skip non adapt and fixed params
-  int n_adapt_pars = GetNumberUpdatedParameters();
-
-  // double root_scale = std::sqrt(adaption_scale);
-
   /// [200 is arbitrary for early stability but motivated by paper]
   constexpr double MinRMScale = 200.0;
-  
-  /// Update the scale factor for Robbins-Monro adaption
-  double scale_factor = adaption_scale * c_robbins_monro / std::max(MinRMScale, static_cast<double>(batch_step) / n_adapt_pars);
+
+  /// Update the scale factor for Robbins-Monro adaption, Eq. 14 of arXiv:1006.3690
+  double scale_factor = adaption_scale * c_robbins_monro / std::max(MinRMScale, static_cast<double>(batch_step) / rm_n_dim);
 
   /// Now we either increase or decrease the scale
   if(prev_step_accepted){
