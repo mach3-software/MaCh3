@@ -30,9 +30,12 @@ _MaCh3_Safe_Include_End_ //}
 /// @author Kamil Skwarczynski
 
 // *******************
+template< typename T, size_t N >
+using FixedArray = T[N];
+
 /// @brief Template to make vector out of an array of any length
 template< typename T, size_t N >
-std::vector<T> MakeVector( const T (&data)[N] ) {
+std::vector<T> MakeVector( const FixedArray<T, N>& data ) {
 // *******************
   return std::vector<T>(data, data+N);
 }

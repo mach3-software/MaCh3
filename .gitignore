@@ -3,18 +3,29 @@
 *.mp4
 *.sif
 *.idx
+*.pyc
 
 build*/
 install/
+.venv/
+
 Doc/html
 Doc/latex
 Doc/Doxyfile
 Doc/User-Guide
 Doc/sphinx/source/api/
 Doc/sphinx/source/conf.py
+
+Doc/unified_docs/_build/
+Doc/unified_docs/_src/api/
+Doc/unified_docs/_src/pymach3/generated/
+
 .cache/
 
 sphinx_env/
 # Ignore emacs/vim stuff
 *#* 
 *~*
+
+# macOS stuff
+.DS_Store

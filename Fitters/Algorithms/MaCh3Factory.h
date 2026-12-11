@@ -15,6 +15,7 @@
 /// @file MaCh3Factory.h
 /// @brief Factory methods for MaCh3 software which streamline initialisation of different objects
 /// @author Kamil Skwarczynski
+/// @ingroup FittingAlgorithms
 
 /// @brief MaCh3 Factory initiates one of implemented fitting algorithms
 /// @param FitManager pointer to Manager class
@@ -24,8 +25,6 @@
 /// General:
 ///   FittingAlgorithm: ["MCMC"]
 /// @endcode
-///
-/// @ingroup FittingAlgorithms
 std::unique_ptr<FitterBase> MaCh3FitterFactory(Manager *FitManager);
 
 /// @brief Initializes the config Manager class and allows overriding settings via command-line arguments.
