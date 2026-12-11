@@ -74,7 +74,7 @@ reference generated from the Python bindings.
 :::
 
 :::{grid-item-card} Doxygen documentation
-:link: https://mach3-software.github.io/MaCh3/.Archive/v2.7.0/index.html
+:link: ../legacy/develop/index.html
 :::
 
 ::::
@@ -88,7 +88,6 @@ user-guide/index
 tutorials/index
 cpp-api
 pymach3/index
-Doxygen <https://mach3-software.github.io/MaCh3/.Archive/v2.7.0/index.html>
 ```
 
 ```{toctree}

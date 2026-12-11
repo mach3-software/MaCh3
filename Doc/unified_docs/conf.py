@@ -6,6 +6,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urljoin
 
 from exhale.utils import makeCustomSpecificationsMapping
 
@@ -118,6 +119,11 @@ myst_enable_extensions = [
     "colon_fence", # allows ::: instead of ``` to denote directives
 ]
 
+docs_versions_url = os.environ.get("DOCS_VERSIONS_URL", "")
+doxygen_url = urljoin(
+    docs_versions_url or "https://mach3-software.github.io/MaCh3/versions.json",
+    "legacy/develop/index.html",
+)
 exclude_patterns = ["_build", "README.md"] # exclude these when looking for source files
 html_theme = "pydata_sphinx_theme"
 html_title = "MaCh3 Documentation" # name shown in the browser title bar
@@ -130,7 +136,7 @@ templates_path = ["_templates"]
 html_js_files = ["version-switcher.js", "diagram-theme.js"]
 html_context = {
     "docs_version": os.environ.get("DOCS_VERSION", "develop"),
-    "docs_versions_url": os.environ.get("DOCS_VERSIONS_URL", ""),
+    "docs_versions_url": docs_versions_url,
 }
 html_theme_options = {
     "logo": {
@@ -138,6 +144,7 @@ html_theme_options = {
         "image_dark": "_static/mach3logo.png",
     },
     "github_url": "https://github.com/mach3-software/MaCh3",
+    "external_links": [{"name": "Doxygen", "url": doxygen_url}],
     "navbar_start": ["navbar-logo"],
     "navbar_end": ["docs-version-switcher", "theme-switcher", "navbar-icon-links"],
     "show_nav_level": 1,

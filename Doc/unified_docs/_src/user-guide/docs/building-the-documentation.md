@@ -237,8 +237,8 @@ preserves the existing `.Archive/` directories at their original paths.
 Forks link to the upstream historical archives instead of duplicating them.
 Each repository publishes its own current Doxygen site under `legacy/develop/`
 and tagged Doxygen releases under `legacy/<tag>/`.
-The separate Doxygen navigation link uses the existing v2.7.0 archive so it
-also survives replacement of the upstream homepage.
+The Doxygen navigation link points to the repository's current development
+site. It becomes available after a development documentation deployment.
 
 For local builds, the selector shows the current development build and legacy
 versions. Set `DOCS_VERSION` and `DOCS_VERSIONS_URL` when building to select a
