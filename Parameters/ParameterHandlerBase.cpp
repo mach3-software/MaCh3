@@ -541,7 +541,7 @@ void ParameterHandlerBase::Randomize() _noexcept_ {
     #endif
     for (int i = 0; i < _fNumPar; ++i) {
       // If parameter isn't fixed
-      if (!IsParameterFixed(i) > 0.0) {
+      if (!IsParameterFixed(i)) {
         randParams[i] = M3::rand::Gaus(0, 1);
         // If parameter IS fixed
       } else {

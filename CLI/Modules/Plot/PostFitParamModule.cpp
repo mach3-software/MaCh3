@@ -187,8 +187,8 @@ bool PostFitParamModule::ReadSettings(const std::shared_ptr<TFile>& File1)
   Settings->SetBranchAddress("NDParameters", &NDParameters);
   Settings->SetBranchAddress("NDParametersStartingPos", &NDParametersStartingPos);
 
-  std::vector<int> *NDSamples_Bins = 0;
-  std::vector<std::string> *NDSamples_Names = 0;
+  std::vector<int> *NDSamples_Bins = nullptr;
+  std::vector<std::string> *NDSamples_Names = nullptr;
   Settings->SetBranchAddress("NDSamplesNames", &NDSamples_Names);
   Settings->SetBranchAddress("NDSamplesBins", &NDSamples_Bins);
 

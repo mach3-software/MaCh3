@@ -8,6 +8,7 @@
 // Because CUDA is cuda, need to make sure we don't check C-style floats...
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wold-style-cast"
+#pragma GCC diagnostic ignored "-Wzero-as-null-pointer-constant"
 #include <cuda_runtime.h>
 #pragma GCC diagnostic pop
 

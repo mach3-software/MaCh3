@@ -166,7 +166,7 @@ void MCMCBase::PrintProgress(bool StepsPrint) {
 
 // *******************
 // Handles warnings for low acceptance rates
-void MCMCBase::CheckAcceptanceRates() {
+void MCMCBase::CheckAcceptanceRates() const {
 // *******************
     const auto StepEnd = stepStart + chainLength;
 
@@ -179,8 +179,7 @@ void MCMCBase::CheckAcceptanceRates() {
         MACH3LOG_CRITICAL("No steps were accepted in the MCMC chain after {} steps. Please check your  step sizes.", step - stepStart);
     }
 
-    double acc_rate = static_cast<double>(accCount) / static_cast<double>(step - stepStart);
-
+    const double acc_rate = static_cast<double>(accCount) / static_cast<double>(step - stepStart);
     if (acc_rate < 0.01) {
         MACH3LOG_WARN("Acceptance rate is very low: {:.4f}. This may indicate that the proposal distribution is not well-tuned. Consider reducing the step size.", acc_rate);
     } else if (acc_rate > 0.5) {
