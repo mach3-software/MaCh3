@@ -1,7 +1,8 @@
 # Results and Publications
-> **Last updated:** 15 September 2026
+> **Last updated:** 26 November 2026
 
 ## Publications using MaCh3
+* The T2K Collaboration. Updated T2K measurement of neutrino oscillation parameters with the first data from the Gadolinium-loaded far detector *arXiv:2611.32106v1* (**2026**). [https://arxiv.org/html/2611.32106v1](https://arxiv.org/html/2611.32106v1)
 * The DUNE Collaboration. A Bayesian approach to the long-baseline neutrino oscillation sensitivity of DUNE. *arXiv:2608.04059* (**2026**). [https://doi.org/10.48550/arXiv.2608.04059](https://doi.org/10.48550/arXiv.2608.04059)
 * The T2K Collaboration. Constraining Neutrino Interaction Uncertainties for Neutrino Oscillation Measurements at the T2K Experiment. arXiv:2606.14015 (**2026**) [https://doi.org/10.48550/arXiv.2606.14015](https://doi.org/10.48550/arXiv.2606.14015)
 * The T2K Collaboration. Results from the T2K Experiment on Neutrino Mixing Including a New Far Detector μ-like Sample. *Phys. Rev. Lett., 135(26)*, 261801 (**2025**). [https://doi.org/10.1103/gh5j-5cwv](https://doi.org/10.1103/gh5j-5cwv)

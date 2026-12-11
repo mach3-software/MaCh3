@@ -1,8 +1,24 @@
 # MaCh3 documentation
 
-MaCh3 is a Bayesian neutrino oscillation fitter. Explore the guides to learn
-about the framework, follow a hands-on tutorial, or look up the C++ and Python
-APIs.
+## Introduction
+
+The Markov Chain 3 flavour is a framework born in 2013 as a Bayesian MCMC fitter for [T2K](https://t2k-experiment.org/pl/) oscillation analysis.
+It has now been used for multiple T2K Oscillation analyses both at the Near and Far detectors throughout the years and is also used by the DUNE and HK oscillation analysis groups as well as for joint fits between T2K and NOvA and T2K and SK's atmospheric data.
+
+The framework has also evolved to allow non MCMC modules to interrogate the likelihoods implemented.
+
+If something is unclear please contact us via
+- [Slack](https://t2k-experiment.slack.com/archives/C06EM0C6D7W/p1705599931356889)
+- [Discussions](https://github.com/mach3-software/MaCh3/discussions)
+- [Indico](https://indico.global/category/1289/) If you need a password, please reach out to MaCh3-leadership for access.
+
+<video controls autoplay loop muted playsinline style="width: 50%;">
+    <source src="https://raw.githubusercontent.com/KSkwarczynski/Python/main/MaCh3/animation/MCMC_Example.mp4" type="video/mp4">
+</video>
+
+Markov-Chain Monte Carlo sampling
+
+## Start Here
 
 ::::{grid} 1 1 2 2
 :gutter: 4
@@ -78,6 +94,16 @@ reference generated from the Python bindings.
 :::
 
 ::::
+
+## Recent results & publications
+
+- 15+ papers using MaCh3
+- 33+ theses and dissertations
+- 2013 → present
+- Most Recent Publication: The T2K Collaboration. Updated T2K measurement of neutrino oscillation parameters with the first data from the Gadolinium-loaded far detector.
+- Most Recent PhD: Naseem Khan — Prototyping of and sensitivity studies for a gaseous argon near detector for the deep underground neutrino experiment.
+
+[See the full list of results and publications](user-guide/publications.md)
 
 ```{toctree}
 :hidden:

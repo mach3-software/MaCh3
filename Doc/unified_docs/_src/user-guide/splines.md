@@ -2,8 +2,6 @@
 
 ## What is a spline?
 
-MaCh3's {cpp:class}`SplineBase` interface is implemented by classes such as
-{cpp:class}`BinnedSplineHandler`.
 Spline, sometimes called response function, encodes dependence between parameter value and weight.
 By having these complex responses precomputed, it allows evaluating weight during fit time very fast.
 

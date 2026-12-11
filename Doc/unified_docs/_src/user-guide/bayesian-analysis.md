@@ -2,7 +2,7 @@
 
 ## Introduction
 
-{cpp:class}`MCMCProcessor` processes MCMC output and produces validation plots.
+{cpp:class}`MCMCProcessor` is a class responsible for processing MCMC and producing validation plots.
 
 ## Posteriors
 Marginalised posterior is the standard output of MCMC. PDF is mean, Gauss indicates Gaussian fit to posterior while HPD (Highest Posterior Density Point). In most cases parameter posteriors are Gaussian, then all 3 values would give the same result. However, the strength of MCMC is that there is no assumption about gaussiantiy, and it can handle non-Gaussian parameters.

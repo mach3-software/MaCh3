@@ -1,6 +1,5 @@
 # Adaptive MCMC
 
-The adaptive sampler is implemented by {cpp:class}`AdaptiveMCMCHandler`.
 ## Overview
 
 Manually tuning MCMC is
@@ -10,13 +9,7 @@ Manually tuning MCMC is
 Thankfully, we can automate this process! Adaptive MCMC (AMCMC) "learns" the optimal step size required to efficiently explore the space. In the case of a Gaussian proposal function target a roughly Gaussian parameter this turns out to be the covariance of the posterior multiplied by a constant scaling factor of $2.38^{2}/n_{pars}$. Since we can't know the covariance of the posterior before running a fit, we instead need to use the covariance of the chain we're currently running. We can then update our proposal function every few steps and hope this converges to the "true" posterior covariance.
 
 ## Robbins-Monro Adaption
-In many spaces $2.38^{2}/n_{\mathrm{pars}}$ is not actually the optimal scaling
-factor. Instead we can use a stochastic process called Robbins-Monro to
-increase or decrease this scale dynamically and get the chain to have a
-particular acceptance rate instead. Typically in MCMC this "optimal" rate is
-23.4% (...in some sense) so we target this! In testing this has been shown to
-provide a 25%-300% improvement in efficiency (integrated auto-correlation) over
-regular adaptive MCMC with a fixed scale.
+In many spaces $2.38^{2}/n_{pars}$ is not actually the optimal scaling factor. Instead we can use a stochastic process called Robbins-Monro to increase/decrease this scale dynamically and get the chain to have a particular acceptance rate instead. Typically in MCMC this "optimal" rate is 23.4% (...in some sense) so we target this! In testing this has been shown to provide a 25%-300% improvement in efficiency (integrated auto-correlation) over regular adaptive MCMC with a fixed scale
 
 ## Troubleshooting
 ### HELP! My posteriors are miles away where I expect them to be!!!!
@@ -48,6 +41,15 @@ So far it seems that AMCMC fails for multi-modal and cyclical parameters i.e. os
 *MCMC fit with adaption switched off for all parameters (blue), non-oscillation parameters (green) and all parameters (red). One can see that they converge to totally different values.*
 
 Adaptive MCMC can also run into problems with highly correlated parameters. This can be partially avoided by defining the highly correlated space as a separate "block". This separates your throw matrix into several independent block matrices, with the correlated parts being separate to the less correlated parts. One example of this is with cross-section and flux parameters in T2K.
+
+### Adaptive and Flipping
+During the adaptation process, we calculate the mean and variance of the parameters.
+
+Flipping is a method of moving between potentially disjoint regions. A good example is mass orderings.
+
+If we run flipping and adaptation together, the mean and variance might end up around the flipping point, which for mass ordering is around 0. Therefore, running adaptation with flipping is prohibited by MaCh3.
+
+A way to mitigate this is to run adaptation without flipping. Once we have a mature throw matrix, we disable adaptation and enable flipping again. Such a tuned throw matrix provides a good approximation.
 
 ## FAQ
 ### What values should I set the adaptive settings to?

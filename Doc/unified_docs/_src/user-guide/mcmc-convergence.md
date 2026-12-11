@@ -1,9 +1,7 @@
 # MCMC Convergence
 
-## What is step-size tuning, and why is it important?
+## What is and why you need to know what step size tuning
 
-Step-size tuning affects the efficiency of samplers such as
-{cpp:class}`MR2T2`; the {cpp:class}`RHatCalculator` can help assess convergence.
 It is good practice to run an MCMC diagnostic before looking at posterior distributions, although in most cases you will stumble on the need to diagnose after checking posteriors. If your posterior looks like this, either you do have not enough steps or wrongly tune the chain. <br />
 <img src="../_static/images/mcmc-convergence-01.png" width="400" height="400"/>
 

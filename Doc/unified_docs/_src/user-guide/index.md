@@ -17,5 +17,6 @@ adaptive-mcmc
 splines
 containers
 clusters
+python-binding
 docs/index
 ```
