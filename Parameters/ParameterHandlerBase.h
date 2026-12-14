@@ -160,10 +160,7 @@ class ParameterHandlerBase {
   /// @brief Adaptive Step Tuning Stuff
   void ResetIndivStepScale();
 
-  /// @brief Capture current individual and global scales as the nominal adaptive step scales
-  void CaptureAdaptiveStepScaleNominal();
-
-  /// @brief Restore step scales for skipped parameters using the nominal snapshot
+  /// @brief Set individual step scale for parameters which are skipped during adaption to initial values
   void SetIndivStepScaleForSkippedAdaptParams();
 
   /// @brief Initialise adaptive MCMC
