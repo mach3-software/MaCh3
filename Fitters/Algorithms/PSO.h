@@ -160,7 +160,7 @@ class PSO : public LikelihoodFit {
 
     int fParticles;
     std::vector<std::vector<double>> paramlist;
-    constexpr const int kMaxParticles = 10000;
+    constexpr static const int kMaxParticles = 10000;
     double vel[kMaxParticles];
     int fDim;
 };
