@@ -76,11 +76,6 @@ class MulticanonicalMCMCHandler {
   /// @brief Destructor
   virtual ~MulticanonicalMCMCHandler();
 
-  #ifdef MACH3_DEBUG
-  /// @brief Set the optional debug output stream.
-  void setDebugStream(std::ostream* os, bool enabled);
-  #endif
-
   /// @brief Locate the systematic object which contains the parameters used by the handler. Stores the parameter indices.
   void FindOscCovParams(const std::vector<ParameterHandlerBase*>& systematics);
 
@@ -178,9 +173,4 @@ class MulticanonicalMCMCHandler {
   double vonMises_kappa;
   /// @brief Cached I0(kappa) value for the von Mises form.
   double vonMises_I0_kappa;
-
-#ifdef MACH3_DEBUG
-  std::ostream* debugStream = nullptr;
-  bool debugEnabled = false;
-#endif
 };

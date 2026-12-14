@@ -35,10 +35,6 @@ void MCMCBase::RunMCMC() {
     
         // Initialize the multicanonical handler with the systematics
         multicanonicalHandler->InitializeMulticanonicalHandlerConfig(fitMan, systematics);
-#ifdef MACH3_DEBUG
-    // Enable debug output stream for multicanonical handler if debug is enabled
-    multicanonicalHandler->setDebugStream(&debugFile, debug);
-#endif
     }
 
     // Save the settings into the output file
@@ -152,13 +148,6 @@ void MCMCBase::PrintProgress(bool StepsPrint) {
     for (ParameterHandlerBase *cov : systematics) {
         cov->PrintPreFitCurrPropValues();
     }
-#ifdef MACH3_DEBUG
-    if (debug)
-    {
-        debugFile << "\n-------------------------------------------------------" << std::endl;
-        debugFile << "Step:\t" << step + 1 << "/" << chainLength << "  |  current: " << logLCurr << " proposed: " << logLProp << std::endl;
-    }
-#endif
 }
 
 // *******************
@@ -227,14 +216,9 @@ bool MCMCBase::IsStepAccepted(const double acc_prob) {
     // Get the random number
     const double fRandom = M3::rand::Uniform();
     // Do the accept/reject
-    #ifdef MACH3_DEBUG
-    debugFile << " logLProp: " << logLProp << " logLCurr: " << logLCurr << " acc_prob: " << acc_prob << " fRandom: " << fRandom << std::endl;
-    #endif
-
-    if (fRandom > acc_prob)
-    {
-        // Reject
-        return false;
+    MACH3LOG_DEBUG("logLProp: {} logLCurr: {} acc_prob: {} fRandom: {}", logLProp, logLCurr, acc_prob, fRandom);
+    if (fRandom > acc_prob) {
+        return false; // Reject
     }
     return true;
 }

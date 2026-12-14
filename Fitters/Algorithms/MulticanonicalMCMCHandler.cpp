@@ -20,13 +20,6 @@ MulticanonicalMCMCHandler::MulticanonicalMCMCHandler() {
 MulticanonicalMCMCHandler::~MulticanonicalMCMCHandler() {
 }
 
-#ifdef MACH3_DEBUG
-void MulticanonicalMCMCHandler::setDebugStream(std::ostream* os, bool enabled) {
-  debugStream = os;
-  debugEnabled = enabled;
-}
-#endif
-
 void MulticanonicalMCMCHandler::FindOscCovParams(const std::vector<ParameterHandlerBase*>& systematics) {
   bool foundVariableOfInterest = false;
   bool foundDelm23 = false;

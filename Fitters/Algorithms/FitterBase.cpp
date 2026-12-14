@@ -27,10 +27,6 @@ FitterBase::FitterBase(Manager * const man) : fitMan(man) {
 
   clock = std::make_unique<TStopwatch>();
   stepClock = std::make_unique<TStopwatch>();
-  #ifdef MACH3_DEBUG
-  // Fit summary and debug info
-  debug = GetFromManager<bool>(fitMan->raw()["General"]["Debug"], false, __FILE__ , __LINE__);
-  #endif
 
   auto outfile = Get<std::string>(fitMan->raw()["General"]["OutputFile"], __FILE__ , __LINE__);
   // Save output every auto_save steps
@@ -54,11 +50,6 @@ FitterBase::FitterBase(Manager * const man) : fitMan(man) {
   outputFile->cd();
   SampleFolder = outputFile->mkdir("SampleFolder");
   outputFile->cd();
-
-  #ifdef MACH3_DEBUG
-  // Prepare the output log file
-  if (debug) debugFile.open((outfile+".log").c_str());
-  #endif
 
   TotalNSamples = 0;
   fTestLikelihood = GetFromManager<bool>(fitMan->raw()["General"]["Fitter"]["FitTestLikelihood"], false, __FILE__ , __LINE__);
@@ -207,17 +198,8 @@ void FitterBase::PrepareOutput() {
   }
 
   MACH3LOG_INFO("-------------------- Starting MCMC --------------------");
-  #ifdef MACH3_DEBUG
-  if (debug) {
-    debugFile << "----- Starting MCMC -----" << std::endl;
-  }
-  #endif
   // Time the progress
-
-
   clock->Start();
-
-
   OutputPrepared = true;
 }
 
@@ -247,14 +229,6 @@ void FitterBase::SaveOutput() {
 
   MACH3LOG_INFO("{} steps took {:.2e} seconds to complete. ({:.2e}s / step).", step - stepStart, clock->RealTime(), clock->RealTime() / static_cast<double>(step - stepStart));
   MACH3LOG_INFO("{} steps were accepted.", accCount);
-  #ifdef MACH3_DEBUG
-  if (debug)
-  {
-    debugFile << "\n\n" << step << " steps took " << clock->RealTime() << " seconds to complete. (" << clock->RealTime() / step << "s / step).\n" << accCount<< " steps were accepted." << std::endl;
-    debugFile.close();
-  }
-  #endif
-
   outputFile->Close();
   FileSaved = true;
 
