@@ -66,7 +66,6 @@ public:
 
 
 void initSplinesModule(py::module &m_splines){
-
     // Bind the interpolation type enum that lets us set different interpolation types for our splines
     py::enum_<SplineInterpolation>(m_splines, "InterpolationType")
             .value("Linear", SplineInterpolation::kLinear, "Linear interpolation between the knots")

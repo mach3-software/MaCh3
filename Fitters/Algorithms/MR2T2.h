@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Algorithms/MCMCBase.h"
+#include "Fitters/Algorithms/MCMCBase.h"
 
 /// @brief MCMC algorithm implementing the Metropolis–Rosenbluth–Rosenbluth–Teller–Teller (MR\f$^2\f$T\f$^2\f$) method.
 /// @note MR\f$^2\f$T\f$^2\f$ is also known as Metropolis-Hastings
@@ -39,4 +39,9 @@ class MR2T2 : public MCMCBase {
     void ProposeStep() final;
     /// @brief Step acceptance probability
     double AcceptanceProbability() override;
+
+    /// simulated annealing
+    bool anneal;
+    /// simulated annealing temperature
+    double AnnealTemp;
 };

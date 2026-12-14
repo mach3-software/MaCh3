@@ -27,12 +27,15 @@ Manager 🧠:
   - changed-files:
       - any-glob-to-any-file: 
           - Manager/**
+          - Utils/*
 
 Documentation 📚:
   - changed-files:
       - any-glob-to-any-file: 
           - Doc/**
           - .mailmap
+          - README.md
+          - LICENSE.txt
 
 Cmake 🛠️:
   - changed-files:
@@ -56,4 +59,5 @@ python 🐍:
       - any-glob-to-any-file:
           - '**/*.py'
           - python/**
+          - pyproject.toml
 

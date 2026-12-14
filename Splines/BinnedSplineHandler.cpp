@@ -1,5 +1,5 @@
 #include "BinnedSplineHandler.h"
-#include <memory>
+#include "Utils/IOUtils.h"
 
 #ifdef MaCh3_CUDA
 #include "Splines/gpuSplineUtils.cuh"
@@ -74,6 +74,8 @@ void BinnedSplineHandler::CleanUpMemory() {
   CleanContainer(SplineBinning);
   CleanVector(UniqueSystIndices);
   CleanVector(monolith_index);
+  // KS: Attempt to recover memory
+  M3::TrimMemory();
 }
 
 //****************************************
@@ -384,7 +386,7 @@ void BinnedSplineHandler::BuildSampleIndexingArray(const std::string& SampleTitl
 
 //****************************************
 std::vector<TAxis *> BinnedSplineHandler::FindSplineBinning(const std::string& FileName,
-                                                            const std::string& SampleTitle) {
+                                                            const std::string& SampleTitle) const {
 //****************************************
   int iSample = GetSampleIndex(SampleTitle);
   TH1* Axis_Hist = nullptr;
@@ -537,44 +539,64 @@ int BinnedSplineHandler::CountNumberOfLoadedSplines(bool NonFlat, int Verbosity)
 void BinnedSplineHandler::PrepForReweight() {
 //****************************************
   std::vector<TSpline3_red*> UniqueSystSplines;
-  bool FoundNonFlatSpline = false;
-  int SampleCounter = M3::_BAD_INT_;
-  int SystCounter = M3::_BAD_INT_;
+  std::pair<int, int> CounterIdx = {M3::_BAD_INT_, M3::_BAD_INT_};
   // DB Find all the Unique systs across each sample and oscillation channel
   //    This assumes that each occurrence of the same systematic spline has the same knot spacing
-  //    Which is a reasonable assumption for the current implementation of spline evaluations
+  //    Which is a reasonable assumption for the current implementation of spline evaluations 
+
+  // HW: Checker for N splines for a given systematic
+  // map of form {<sample id, syst id idx>: n splines}
+  // (maybe could do with a better data structure but this is ~okay...)
+  std::map<std::pair<int, int>, bool> HasNonFlatSpline = {};
+
   for (const auto& entry : IndexVect)
   {
-    int splineindex = entry.value;
-    // KS: reset if we moved to another sample or syst
-    if(SampleCounter != entry.iSample || SystCounter != entry.iSyst) {
-      SampleCounter = entry.iSample;
-      SystCounter = entry.iSyst;
-      FoundNonFlatSpline = false;
+    const int splineindex = entry.value;
+    CounterIdx = {entry.iSample, entry.iSyst};
+
+    // HW: Find + set non-flat spline counter to 0 for this pairing
+    if (HasNonFlatSpline[CounterIdx]) {
+      continue;
     }
-    std::string SystName = SplineFileParPrefixNames[entry.iSample][entry.iSyst];
-    bool FoundSyst = false;
-    for (unsigned int iFoundSyst = 0; iFoundSyst < UniqueSystNames.size(); iFoundSyst++) {
-      if (SystName == UniqueSystNames[iFoundSyst]) {
-        FoundSyst = true;
-      }
-    }
-    if (FoundSyst) continue;
 
     if (splinevec_Monolith[splineindex])
     {
-      UniqueSystSplines.push_back(splinevec_Monolith[splineindex]);
-      UniqueSystIndices.push_back(GlobalSystIndex[entry.iSample][entry.iSyst]);
+      HasNonFlatSpline[CounterIdx] = true;
 
-      FoundNonFlatSpline = true;
-    }
-    if (FoundNonFlatSpline) {
-      UniqueSystNames.push_back(SystName);
-    } else {
-      MACH3LOG_DEBUG("{} syst has no response in sample {}", SystName, entry.iSample);
-      MACH3LOG_DEBUG("Whilst this isn't necessarily a problem, it seems odd");
+      const std::string SystName = SplineFileParPrefixNames[entry.iSample][entry.iSyst];
+
+      // Check whether this systematic name is already registered
+      bool FoundSyst = false;
+      for (unsigned int iFoundSyst = 0;iFoundSyst < UniqueSystNames.size(); iFoundSyst++)
+      {
+        if (SystName == UniqueSystNames[iFoundSyst]) {
+          FoundSyst = true;
+          break;
+        }
+      }
+
+      // Register only globally unique systematic names
+      if (!FoundSyst)
+      {
+        UniqueSystSplines.push_back(splinevec_Monolith[splineindex]);
+        UniqueSystIndices.push_back(GlobalSystIndex[entry.iSample][entry.iSyst]);
+        UniqueSystNames.push_back(SystName);
+      }
     }
   } // end loop over indices
+
+  // We can the check the map for printing
+  for(const auto& [syst_sample, is_non_flat] : HasNonFlatSpline){
+    // We found at least 1 non-flat spline
+    if(is_non_flat) {
+      continue;
+    }
+    // We can get the syst id + sample id from the counter
+    auto[sample, syst] = syst_sample;
+    auto syst_name = SplineFileParPrefixNames[sample][syst];
+    MACH3LOG_WARN("Could only find flat splines for syst {} in sample {}. This might cause problems.", syst_name, sample);
+  }
+
   nParams = static_cast<short int>(UniqueSystSplines.size());
 
   // DB Find the number of splines knots which assumes each instance of the syst has the same number of knots
@@ -592,11 +614,17 @@ void BinnedSplineHandler::PrepForReweight() {
       SplineInfoArray[iSpline].xPts[iKnot] = xPoint;
     }
   }
+  M3::Utils::TablePrinter table({{"Spline Index", 10, 15, M3::Utils::Alignment::Left},
+                                {"Syst Name",    10, 20, M3::Utils::Alignment::Left},
+                                {"nKnots",       10,  6, M3::Utils::Alignment::Right}});
+
   MACH3LOG_INFO("nUniqueSysts: {}", nParams);
-  MACH3LOG_INFO("{:<15} | {:<20} | {:<6}", "Spline Index", "Syst Name", "nKnots");
-  for (int iUniqueSyst = 0; iUniqueSyst < nParams; iUniqueSyst++)
-  {
-    MACH3LOG_INFO("{:<15} | {:<20} | {:<6}", iUniqueSyst, UniqueSystNames[iUniqueSyst], SplineInfoArray[iUniqueSyst].nPts);
+  for (int iUniqueSyst = 0; iUniqueSyst < nParams; iUniqueSyst++) {
+    table.AddRow(iUniqueSyst, UniqueSystNames[iUniqueSyst], SplineInfoArray[iUniqueSyst].nPts);
+  }
+
+  for (const auto& line : table.Render()) {
+    MACH3LOG_INFO("{}", line);
   }
 
   int nCombinations_FlatSplines = 0;
@@ -732,7 +760,7 @@ void BinnedSplineHandler::PrintBinning(TAxis *Axis) const {
 
 //****************************************
 std::vector<SplineIndex> BinnedSplineHandler::GetEventSplines(const std::string& SampleTitle,
-                                                              int iOscChan, int EventMode, const std::vector<double>& VarVals) {
+                                                              int iOscChan, int EventMode, const std::vector<double>& VarVals) const {
 //****************************************
   std::vector<SplineIndex> ReturnVec;
   int SampleIndex = GetSampleIndex(SampleTitle);

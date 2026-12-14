@@ -38,7 +38,7 @@ InputManager::InputManager(const std::string &translationConfigName, const std::
         MACH3LOG_DEBUG("  - Found {}!", tags.size());
       }
     }
-    _paramToTagsMap[param] = tags;
+    _paramToTagsMap[param] = std::move(tags);
   }
 
   MACH3LOG_DEBUG("Will now check the specified samples for tags");
@@ -47,7 +47,6 @@ InputManager::InputManager(const std::string &translationConfigName, const std::
   for ( const std::string &samp: _knownSamples )
   {
     std::vector<std::string> tags;
-
     MACH3LOG_DEBUG("Looking for tags for sample {}", samp);
     if ( _samplesConfig[samp])
     {
@@ -57,10 +56,10 @@ InputManager::InputManager(const std::string &translationConfigName, const std::
         MACH3LOG_DEBUG("  - Found {}!", tags.size());
       }
     }
-    _sampleToTagsMap[samp] = tags;
+    _sampleToTagsMap[samp] = std::move(tags);
   }
 
-  for (std::string fileName : _fileNames) {
+  for (const auto& fileName : _fileNames) {
     addFile(fileName);
   }
 }
@@ -89,13 +88,8 @@ void InputManager::addFile(const std::string &fileName) {
 void InputManager::print(const std::string &printLevel) const {
   MACH3LOG_INFO("Printing contents of InputManager instance:");
 
-  if (printLevel == "dump")
-  {
+  if (printLevel == "dump") {
     MACH3LOG_INFO("parameters known to this manager: ");
-    for (std::string param : _knownParameters)
-    {
-      MACH3LOG_INFO("  ");
-    }
   }
 
   int fileCount = 0;
@@ -233,7 +227,7 @@ std::vector<std::string> InputManager::getTaggedValues(const std::vector<std::st
   return retVec;
 }
 
-std::vector<std::string> InputManager::parseLocation(const std::string &rawLocationString, std::string &fitter,
+std::vector<std::string> InputManager::parseLocation(const std::string &rawLocationString, const std::string &fitter,
                                                      fileTypeEnum fileType, const std::string &parameter,
                                                      const std::string &sample, const std::string &parameter2) const {
   std::string locationString(rawLocationString);
@@ -348,7 +342,7 @@ std::shared_ptr<TObject> InputManager::findRootObject(const InputFile &fileDef,
 }
 
 bool InputManager::findBySampleLLH(InputFile &inputFileDef, const std::string &parameter,
-                                   std::string &fitter, const std::string &sample, bool setInputFileScan) {
+                                   const std::string &fitter, const std::string &sample, bool setInputFileScan) {
   YAML::Node thisFitterSpec_config = _fitterSpecConfig[fitter];
 
   // EM: Get where the by sample LLH scan for this parameter *should* live if it exists
@@ -358,12 +352,10 @@ bool InputManager::findBySampleLLH(InputFile &inputFileDef, const std::string &p
   auto LLHObjType = Get<std::string>(thisFitterSpec_config["LLHObjectType"], __FILE__, __LINE__);
   // EM: Now look for the parameter in this folder
   std::shared_ptr<TObject> LLHObj = nullptr;
-  for (std::string rawLocation : testLLHRawLocations)
+  for (const auto& rawLocation : testLLHRawLocations)
   {
-    LLHObj =
-        findRootObject(inputFileDef, parseLocation(rawLocation, fitter, kLLH, parameter, sample));
-    if (LLHObj != nullptr)
-    {
+    LLHObj = findRootObject(inputFileDef, parseLocation(rawLocation, fitter, kLLH, parameter, sample));
+    if (LLHObj != nullptr) {
       break;
     }
   }
@@ -394,7 +386,7 @@ bool InputManager::findBySampleLLH(InputFile &inputFileDef, const std::string &p
 }
 
 // check the input file for raw MCMC step values for a particular parameter
-bool InputManager::findRawChainSteps(InputFile &inputFileDef, const std::string &parameter, std::string &fitter, bool setInputBranch) const {
+bool InputManager::findRawChainSteps(InputFile &inputFileDef, const std::string &parameter, const std::string &fitter, bool setInputBranch) const {
   // we'll assume for now that the chain is in the form of a TTree and the branch names are parameter names
   bool wasFound = false;
 
@@ -435,7 +427,7 @@ bool InputManager::findRawChainSteps(InputFile &inputFileDef, const std::string 
 }
 
 // check the input file for processed 1d posteriors for a particular parameter
-bool InputManager::find1dPosterior(InputFile &inputFileDef, const std::string &parameter, std::string &fitter, bool setFileData) const {
+bool InputManager::find1dPosterior(InputFile &inputFileDef, const std::string &parameter, const std::string &fitter, bool setFileData) const {
   bool wasFound = false;
   
   YAML::Node thisFitterSpec_config = _fitterSpecConfig[fitter];
@@ -463,7 +455,7 @@ bool InputManager::find1dPosterior(InputFile &inputFileDef, const std::string &p
 }
 
 bool InputManager::findPostFitParamError(InputFile &inputFileDef, const std::string &parameter,
-                                         std::string &fitter, const std::string &errorType,
+                                         const std::string &fitter, const std::string &errorType,
                                          const bool setInputFileError) {
   std::string specificName = getFitterSpecificParamName(fitter, kPostFit, parameter);
   YAML::Node thisFitterSpec_config = _fitterSpecConfig[fitter];
@@ -481,7 +473,7 @@ bool InputManager::findPostFitParamError(InputFile &inputFileDef, const std::str
     postFitLocations = postFitLocations_override;
   }
 
-  for (std::string postFitLoc : postFitLocations)
+  for (const auto& postFitLoc : postFitLocations)
   {
     std::shared_ptr<TH1D> postFitErrors = std::static_pointer_cast<TH1D>(findRootObject(inputFileDef, parseLocation(postFitLoc, fitter, kPostFit, parameter)));
 
@@ -522,7 +514,7 @@ void InputManager::fillFileInfo(InputFile &inputFileDef, const bool printThought
   if (printThoughts)
     MACH3LOG_INFO("Checking contents of file {}", inputFileDef.fileName);
 
-  for (std::string fitter: _knownFitters)
+  for (const std::string& fitter: _knownFitters)
   {
     // flag for whether or not the current fitter is the correct one
     bool foundFitter = false;
@@ -605,8 +597,9 @@ void InputManager::fillFileInfo(InputFile &inputFileDef, const bool printThought
         YAML::Node defaultErrorType =
             postFitErrorSpec[thisFitterSpec_config["defaultPostFitErrorType"].as<std::string>()];
         auto locations = Get<std::vector<std::string>>(defaultErrorType["location"], __FILE__, __LINE__);
-        for (std::string loc : locations)
+        for ([[maybe_unused]] const auto& loc : locations) {
           MACH3LOG_DEBUG(loc);
+        }
       } 
       else
       {
@@ -617,9 +610,8 @@ void InputManager::fillFileInfo(InputFile &inputFileDef, const bool printThought
     int numPostFitParams = 0;
     std::vector<std::string> enabledPostFitParams;
 
-    auto defaultErrorType =
-        Get<std::string>(thisFitterSpec_config["defaultPostFitErrorType"], __FILE__, __LINE__);
-    for (std::string parameter : _knownParameters)
+    auto defaultErrorType = Get<std::string>(thisFitterSpec_config["defaultPostFitErrorType"], __FILE__, __LINE__);
+    for (const auto& parameter : _knownParameters)
     {
       if (findPostFitParamError(inputFileDef, parameter, fitter, defaultErrorType))
       {
@@ -835,27 +827,17 @@ void InputManager::fillFileData(InputFile &inputFileDef, const bool printThought
       }
 
       // now convert it to a TGraph
-      std::shared_ptr<TGraph> LLHGraph = std::make_shared<TGraph>();
-
-      // EM: maybe have the type of the LLH object specified in the config to know what to downcast
-      // it to??
-      if (LLHObjType == "TH1D")
-      {
+      std::shared_ptr<TGraph> LLHGraph;
+      // EM: maybe have the type of the LLH object specified in the config to know what to downcast it to??
+      if (LLHObjType == "TH1D") {
         LLHGraph = std::make_shared<TGraph>(static_cast<TH1D*>(LLHObj.get()));
-      }
-
-      else if (LLHObjType == "TGraph")
-      {
+      } else if (LLHObjType == "TGraph") {
         LLHGraph = std::shared_ptr<TGraph>(static_cast<TGraph*>(LLHObj->Clone()));
-      }
-
-      else
-      {
+      } else {
         MACH3LOG_CRITICAL("ERROR: uknown type of LLH object specified: {}", LLHObjType);
         throw MaCh3Exception(__FILE__ , __LINE__ );
       }
-
-      inputFileDef.LLHScans_map[LLHType][parameter] = LLHGraph;
+      inputFileDef.LLHScans_map[LLHType][parameter] = std::move(LLHGraph);
     }
   }
 

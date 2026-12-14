@@ -35,7 +35,10 @@ target_include_directories(FitProcessing PUBLIC
 install(TARGETS FitProcessing
         EXPORT MaCh3-targets
         LIBRARY DESTINATION lib/
-        PUBLIC_HEADER DESTINATION include/Processing)
+        PUBLIC_HEADER DESTINATION include/Fitters/Processing)
 
 add_library(MaCh3::FitProcessing ALIAS FitProcessing)
+#This is to export the target properties of MaCh3
+#Anything that links to "MaCh3" will get all of these target properties
 target_link_libraries(MaCh3 INTERFACE FitProcessing)
+list(APPEND mach3_libs FitProcessing)

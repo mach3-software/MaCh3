@@ -5,7 +5,6 @@ set(HEADERS
     SampleHandlerBase.txx
     SampleHandlerFunctional.h
     SampleStructs.h
-    HistogramUtils.h
     SampleInfo.h
     EventInfo.h
     OscillationHandler.h
@@ -15,7 +14,6 @@ add_library(Samples SHARED
     BinningHandler.cpp
     SampleHandlerInterface.cpp
     SampleHandlerBase.cpp
-    HistogramUtils.cpp
     OscillationHandler.cpp
 )
 
@@ -38,4 +36,7 @@ install(TARGETS Samples
 
 
 add_library(MaCh3::Samples ALIAS Samples)
+#This is to export the target properties of MaCh3
+#Anything that links to "MaCh3" will get all of these target properties
 target_link_libraries(MaCh3 INTERFACE Samples)
+list(APPEND mach3_libs Samples)

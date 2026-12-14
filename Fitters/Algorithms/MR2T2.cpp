@@ -1,9 +1,17 @@
-#include "Algorithms/MR2T2.h"
+#include "Fitters/Algorithms/MR2T2.h"
 
 // ***************
 MR2T2::MR2T2(Manager *man) : MCMCBase(man) {
 // ***************
-    AlgorithmName = "MR2T2";
+    AnnealTemp = GetFromManager<double>(fitMan->raw()["General"]["MCMC"]["AnnealTemp"], -999, __FILE__ , __LINE__);
+    if (AnnealTemp < 0) {
+        anneal = false;
+        AlgorithmName = "MR2T2";
+    } else {
+        MACH3LOG_INFO("Enabling simulated annealing with T = {}", AnnealTemp);
+        anneal = true;
+        AlgorithmName = "MR2T2_Annealed";
+    }
 }
 
 // *******************
@@ -48,21 +56,23 @@ void MR2T2::ProposeStep() {
     // if we're using the multicanonical method, we need to add the penalty to the
     // likelihood now prior to the Large LLH check
     if (multicanonical) {
-    // get the proposed value of delta_cp and apply the multicanonical penalty,
-    // weighting it using the beta value to increase or decrease the strength of
-    // the penalty
-        double delta_cp_value = systematics[multicanonicalHandler->oscCovVar]->GetParProp(multicanonicalHandler->multicanonicalVar);
-        double delm23_value = systematics[multicanonicalHandler->oscCovVar]->GetParProp(multicanonicalHandler->multicanonicalVar_dm23);
-        double multicanonical_penalty = multicanonicalHandler->GetMulticanonicalWeight(delta_cp_value, delm23_value);
+        // get the proposed value of delta_cp and apply the multicanonical penalty,
+        // weighting it using the beta value to increase or decrease the strength of
+        // the penalty
+        double multicanonical_penalty = multicanonicalHandler->GetMulticanonicalWeight();
 
 #ifdef MACH3_DEBUG
         // Print the multicanonical penalty and the delta_cp and delm23 values to the debug file
-        if (debug) debugFile << " delta_cp: " << delta_cp_value << " delm23: " << delm23_value << " multicanonical_penalty: " << multicanonical_penalty << std::endl;
+        if (debug) {
+            auto delta_cp_value = *multicanonicalHandler->multicanonicalVarValue;
+            auto delm23_value = *multicanonicalHandler->multicanonicalVar_dm23_value;
+            debugFile << " delta_cp: " << delta_cp_value << " delm23: " << delm23_value << " multicanonical_penalty: " << multicanonical_penalty << std::endl;
+        }
 #endif
 
         llh += multicanonical_penalty;
 
-        MACH3LOG_DEBUG("Delta CP value: {}", delta_cp_value);
+        MACH3LOG_DEBUG("Delta CP value: {}", *multicanonicalHandler->multicanonicalVarValue);
         MACH3LOG_DEBUG("Multicanonical penalty: {}", multicanonical_penalty);
         MACH3LOG_DEBUG("LLH after multicanonical penalty: {}", llh);
     }
@@ -100,7 +110,6 @@ void MR2T2::ProposeStep() {
                 debugFile << "LLH after sample " << i << " " << llh << std::endl;
 #endif
         }
-
         // For when we don't have to reweight, set sample to madness
     }
     else
@@ -127,10 +136,10 @@ double MR2T2::AcceptanceProbability() {
     double acc_prob = 0.0;
 
     // Calculate acceptance probability
-    if (anneal)
+    if (anneal) {
         acc_prob = std::min(1., std::exp(-(logLProp - logLCurr) / (std::exp(-step / AnnealTemp))));
-    else
+    } else {
         acc_prob = std::min(1., std::exp(logLCurr - logLProp));
-
+    }
     return acc_prob;
 }

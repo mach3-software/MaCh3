@@ -82,7 +82,7 @@ class AdaptiveMCMCHandler
   bool IndivStepScaleAdapt() const;
 
   /// @brief Tell whether matrix should be updated
-  bool UpdateMatrixAdapt();
+  bool ShouldUpdateMatrixAdapt();
 
   /// @brief To be fair not a clue...
   bool AdaptionUpdate() const;
@@ -168,6 +168,8 @@ class AdaptiveMCMCHandler
     return ((*_fFixedPars)[ipar] < 0);
   }
 
+  /// @brief Get number of updated params (skip non-adapt and fixed params)
+  int GetNumberUpdatedParameters() const;
   /// @brief Get Current value of parameter
   double CurrVal(const int par_index) const;
 
