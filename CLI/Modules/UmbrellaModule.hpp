@@ -42,6 +42,10 @@ struct UmbrellaConfig {
   int max_iterations;
   double tolerance;
   int print_frequency;
+  bool use_openmp;
+  bool robustness_check;
+  bool cache_windows;
+  Long64_t burnin_cutoff;
 };
 
 /// @class UmbrellaModule
@@ -68,11 +72,8 @@ class UmbrellaModule: public ModuleBase{
   double gaussianWindow(double x, double center, double width);
   // von Mises window function (circular analog of Gaussian)
   double vonMisesWindow(double x, double center, double kappa);
-  // Generalised Gaussian window allows harsher constraints on the tails of the distribution,
-  // better for controlling windows in highly disfavoured regions
-  double generalisedGaussian2(double x, double mean, double width);
-  /// @todo modify this to instead use atan2 implementation for wrapping
   double GetMulticanonicalWeightGenGaussian(double deltacp, double mean, double width, double multicanonicalBeta);
+  double evaluateWindow(double x, const WindowConfig &window);
   // A sub calculation for the overlap matrix
   // Sum of all windows weighted by z values
   double summedWindowsWeighted(double x,
@@ -84,17 +85,24 @@ class UmbrellaModule: public ModuleBase{
   // at samples[i][s]
   // Memory heavy depending on number of steps/cores/windows
   std::vector<std::vector<std::vector<double>>> buildWindowCache(const std::vector<WindowConfig> &windows,
-                                                                  const std::vector<std::vector<double>> &samples);
+                                                                  const std::vector<std::vector<double>> &samples,
+                                                                  bool use_openmp);
+  std::vector<std::vector<double>> calcFmatrixOnDemand(const std::vector<double> &z_current,
+                                                        const std::vector<WindowConfig> &windows,
+                                                        const std::vector<std::vector<double>> &samples,
+                                                        bool use_openmp);
   // Main function to calculate the F matrix from a given set of samples plus weights
   std::vector<std::vector<double>> calcFmatrix(const std::vector<double> &z_current,
                                                 const std::vector<WindowConfig> &windows,
                                                 const std::vector<std::vector<double>> &samples,
-                                                const std::vector<std::vector<std::vector<double>>> &window_cache);
+                                                const std::vector<std::vector<std::vector<double>>> &window_cache,
+                                                bool cache_windows, bool use_openmp);
   // Z-solver function implementing the fixed point matrix iteration algorithm
   std::vector<double> zSolver(const std::vector<double> &z_current,
                               const std::vector<WindowConfig> &windows,
                               const std::vector<std::vector<double>> &samples,
                               const std::vector<std::vector<std::vector<double>>> &window_cache,
+                              bool cache_windows, bool use_openmp,
                               [[maybe_unused]] bool verbose = false,
                               [[maybe_unused]] int *total_lines = nullptr);
   /// A few different convergence checks
