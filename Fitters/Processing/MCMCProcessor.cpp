@@ -264,14 +264,6 @@ void MCMCProcessor::DrawPosterior(const int i, TDirectory* PostDir, TDirectory* 
   auto Asimov = std::make_unique<TLine>(Prior, hpost[i]->GetMinimum(), Prior, hpost[i]->GetMaximum());
   SetTLineStyle(Asimov.get(), kRed-3, 2, kDashed);
 
-  auto leg = std::make_unique<TLegend>(0.15, 0.6, 0.6, 0.95);
-  SetLegendStyle(leg.get(), 0.04);
-  leg->AddEntry(hpost[i].get(), Form("#splitline{PDF}{#mu = %.2f, #sigma = %.2f}", hpost[i]->GetMean(), hpost[i]->GetRMS()), "l");
-  leg->AddEntry(Gauss.get(), Form("#splitline{Gauss}{#mu = %.2f, #sigma = %.2f}", Gauss->GetParameter(1), Gauss->GetParameter(2)), "l");
-  leg->AddEntry(hpd.get(), Form("#splitline{HPD}{#mu = %.2f, #sigma = %.2f (+%.2f-%.2f)}", (*Means_HPD)(i), (*Errors_HPD)(i), (*Errors_HPD_Positive)(i), (*Errors_HPD_Negative)(i)), "l");
-  if(isFlat && !PlotFlatPrior) leg->AddEntry(Asimov.get(), Form("#splitline{Prior}{x = %.2f}", Prior), "l");
-  else                         leg->AddEntry(Asimov.get(), Form("#splitline{Prior}{x = %.2f , #sigma = %.2f}", Prior, PriorError), "l");
-
   // Write to file
   Posterior->SetName(Title);
   Posterior->SetTitle(Title);
@@ -292,11 +284,20 @@ void MCMCProcessor::DrawPosterior(const int i, TDirectory* PostDir, TDirectory* 
 
     (*Means)(i)  = Prior;
     (*Errors)(i) = PriorError;
+    (*Covariance)(i,i) = (*Errors)(i)*(*Errors)(i);
     return;
   }
-
   // Store that this parameter is indeed being varied
   ParamVaried[i] = true;
+
+  auto leg = std::make_unique<TLegend>(0.15, 0.6, 0.6, 0.95);
+  SetLegendStyle(leg.get(), 0.04);
+  leg->AddEntry(hpost[i].get(), Form("#splitline{PDF}{#mu = %.2f, #sigma = %.2f}", hpost[i]->GetMean(), hpost[i]->GetRMS()), "l");
+  leg->AddEntry(Gauss.get(), Form("#splitline{Gauss}{#mu = %.2f, #sigma = %.2f}", Gauss->GetParameter(1), Gauss->GetParameter(2)), "l");
+  leg->AddEntry(hpd.get(), Form("#splitline{HPD}{#mu = %.2f, #sigma = %.2f (+%.2f-%.2f)}", (*Means_HPD)(i), (*Errors_HPD)(i), (*Errors_HPD_Positive)(i), (*Errors_HPD_Negative)(i)), "l");
+  if(isFlat && !PlotFlatPrior) leg->AddEntry(Asimov.get(), Form("#splitline{Prior}{x = %.2f}", Prior), "l");
+  else                         leg->AddEntry(Asimov.get(), Form("#splitline{Prior}{x = %.2f , #sigma = %.2f}", Prior, PriorError), "l");
+
 
   // Draw onto the TCanvas
   hpost[i]->Draw("hist");
@@ -2137,6 +2138,8 @@ void MCMCProcessor::ScanInput() {
   Chain = new TChain("posteriors","posteriors");
   Chain->Add(MCMCFile.c_str());
 
+  MACH3LOG_INFO("Provided Chain was made with version {}",
+                M3::Utils::GetMaCh3VersionFromChain(Chain->GetFile()));
   nEntries = int(Chain->GetEntries());
   
   //Only is suboptimality we might want to change it, therefore set it high enough so it doesn't affect other functionality
@@ -2236,7 +2239,7 @@ void MCMCProcessor::SetupOutput() {
 
   // Check if the output file is ready
   if (OutputFile == nullptr) MakeOutputFile();
-  
+
   CanvasName = MCMCFile + OutputSuffix + ".pdf[";
   if(printToPDF) Posterior->Print(CanvasName);
 
