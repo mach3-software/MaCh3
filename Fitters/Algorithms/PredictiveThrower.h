@@ -15,7 +15,7 @@ struct PredictiveSample {
   /// Local SampleId in SampleHandler
   int LocalId;
   /// Sample Dimension
-  int Dimenstion;
+  int Dimension;
 };
 
 /// @brief Implementation of Prior/Posterior Predictive and Bayesian p-Value calculations
