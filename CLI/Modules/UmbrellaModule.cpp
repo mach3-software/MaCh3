@@ -183,7 +183,7 @@ size_t UmbrellaModule::calculateWindowCacheSizeBytes(const std::vector<WindowCon
 // Memory heavy depending on number of steps/cores/windows
 std::vector<std::vector<std::vector<double>>> UmbrellaModule::buildWindowCache(const std::vector<WindowConfig> &windows,
                                                                                 const std::vector<std::vector<double>> &samples,
-                                                                                bool use_openmp) {
+                                                                                [[maybe_unused]] bool use_openmp) {
   TStopwatch clock;
   clock.Start();
   int n_windows = static_cast<int>(windows.size());
@@ -205,9 +205,7 @@ std::vector<std::vector<std::vector<double>>> UmbrellaModule::buildWindowCache(c
   MACH3LOG_INFO("Window cache built successfully.");
 
   for (const auto& window : windows) evaluateWindow(window.center, window);
-  #ifndef MULTITHREAD
-  (void)use_openmp;
-  #else
+  #ifdef MULTITHREAD
   #pragma omp parallel for collapse(2) schedule(dynamic) if(use_openmp)
   #endif
   for (int i = 0; i < n_windows; i++) {
@@ -265,7 +263,7 @@ std::vector<std::vector<double>> UmbrellaModule::calcFmatrixOnDemand(
     const std::vector<double> &z_current,
     const std::vector<WindowConfig> &windows,
     const std::vector<std::vector<double>> &samples,
-    bool use_openmp) {
+    [[maybe_unused]] bool use_openmp) {
   const size_t n_windows = windows.size();
   if (n_windows == 0 || z_current.size() != n_windows || samples.size() != n_windows) {
     MACH3LOG_ERROR("On-demand F matrix requires matching, non-empty window, sample and z containers.");
@@ -285,9 +283,7 @@ std::vector<std::vector<double>> UmbrellaModule::calcFmatrixOnDemand(
   std::vector<std::vector<double>> F(n_windows, std::vector<double>(n_windows, 0.0));
   std::vector<size_t> invalid_sample(n_windows);
   for (size_t i = 0; i < n_windows; ++i) invalid_sample[i] = samples[i].size();
-  #ifndef MULTITHREAD
-  (void)use_openmp;
-  #else
+  #ifdef MULTITHREAD
   #pragma omp parallel for schedule(dynamic) if(use_openmp)
   #endif
   for (size_t i = 0; i < n_windows; ++i) {
@@ -335,7 +331,7 @@ std::vector<std::vector<double>> UmbrellaModule::calcFmatrix(const std::vector<d
               const std::vector<WindowConfig> &windows,
               const std::vector<std::vector<double>> &samples,
               const std::vector<std::vector<std::vector<double>>> &window_cache,
-              bool cache_windows, bool use_openmp) {
+              bool cache_windows, [[maybe_unused]] bool use_openmp) {
   if (!cache_windows) {
     return calcFmatrixOnDemand(z_current, windows, samples, use_openmp);
   }
@@ -353,9 +349,7 @@ std::vector<std::vector<double>> UmbrellaModule::calcFmatrix(const std::vector<d
       }
     }
   }
-  #ifndef MULTITHREAD
-  (void)use_openmp;
-  #else
+  #ifdef MULTITHREAD
   #pragma omp parallel for schedule(dynamic) if(use_openmp)
   #endif
   for (int i = 0; i < n_windows; i++) {
@@ -674,6 +668,7 @@ void UmbrellaModule::LoadFiles(std::vector<std::vector<double>>& samples, Umbrel
     }
 
     double var_value = 0.0;
+    unsigned int step = 0;
 
     tree->SetBranchStatus("*", false);
     const auto* branch = tree->GetBranch(config.variable_of_interest.c_str());
@@ -686,21 +681,45 @@ void UmbrellaModule::LoadFiles(std::vector<std::vector<double>>& samples, Umbrel
       MACH3LOG_ERROR("Cannot bind required observable branch in {}.", file->GetName());
       throw MaCh3Exception(__FILE__, __LINE__);
     }
+    if (config.burnin_cutoff > 0) {
+      tree->SetBranchStatus("step", true);
+      if (tree->SetBranchAddress("step", &step) < 0) {
+        MACH3LOG_ERROR("Cannot read the 'step' branch in {} for burn-in selection; it may be missing or have an incompatible type.", file->GetName());
+        throw MaCh3Exception(__FILE__, __LINE__);
+      }
+    }
     Long64_t nentries = tree->GetEntries();
-    if (config.burnin_cutoff >= nentries) {
+    const bool apply_burnin = config.burnin_cutoff > 0;
+    if (!apply_burnin) {
+      samples[i].reserve(static_cast<size_t>(nentries));
+    }
+
+    for (Long64_t entry = 0; entry < nentries; entry++) {
+      if (tree->GetEntry(entry) <= 0) {
+        MACH3LOG_ERROR("Cannot read {} entry {}.", file->GetName(), entry);
+        throw MaCh3Exception(__FILE__, __LINE__);
+      }
+
+      if (apply_burnin && step < config.burnin_cutoff) {
+        continue;
+      }
+
+      if (!std::isfinite(var_value)) {
+        MACH3LOG_ERROR("Non-finite observable in {}, entry {}.", file->GetName(), entry);
+        throw MaCh3Exception(__FILE__, __LINE__);
+      }
+      samples[i].push_back(var_value);
+    }
+    if (samples[i].empty()) {
       MACH3LOG_ERROR("burnin_cutoff {} leaves no entries in {} ({} entries).",
                     config.burnin_cutoff, file->GetName(), nentries);
       throw MaCh3Exception(__FILE__, __LINE__);
     }
-    MACH3LOG_INFO("Window {}: retaining entries [{}, {}) ({} samples).",
-                  i, config.burnin_cutoff, nentries, nentries - config.burnin_cutoff);
-    samples[i].reserve(static_cast<size_t>(nentries - config.burnin_cutoff));
-    for (Long64_t entry = config.burnin_cutoff; entry < nentries; entry++) {
-      if (tree->GetEntry(entry) <= 0 || !std::isfinite(var_value)) {
-        MACH3LOG_ERROR("Unreadable or non-finite observable in {}, entry {}.", file->GetName(), entry);
-        throw MaCh3Exception(__FILE__, __LINE__);
-      }
-      samples[i].push_back(var_value);
+    if (config.burnin_cutoff > 0) {
+      MACH3LOG_INFO("Window {}: retaining {} of {} samples with step >= {}.",
+                    i, samples[i].size(), nentries, config.burnin_cutoff);
+    } else {
+      MACH3LOG_INFO("Window {}: retaining all {} samples.", i, samples[i].size());
     }
     tree->DropBaskets();
     // need to set all to true so later part of the code don't produce bonkers results
@@ -1055,6 +1074,7 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
   double umbrella_weight;
   int window_id;
   double umbrella_variable;
+  unsigned int step = 0;
 
   combined_tree->Branch("umbrella_weight", &umbrella_weight, "umbrella_weight/D");
   combined_tree->Branch("window_id", &window_id, "window_id/I");
@@ -1075,16 +1095,24 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
     // KS: SetBranchAddress above decouples the input branch address, so update the
     // copied output branch address to use the current umbrella_variable value.
     combined_tree->GetBranch(config.variable_of_interest.c_str())->SetAddress(&umbrella_variable);
+    if (config.burnin_cutoff > 0) {
+      if (tree->SetBranchAddress("step", &step) < 0) {
+        MACH3LOG_ERROR("Cannot read the 'step' branch in {} for burn-in selection; it may be missing or have an incompatible type.", input_files[i]->GetName());
+        throw MaCh3Exception(__FILE__, __LINE__);
+      }
+      combined_tree->GetBranch("step")->SetAddress(&step);
+    }
     if (z_current[i] == 0) {
       MACH3LOG_WARN("Z value for window {} is zero, skipping weighting for this window to avoid division by zero.", i);
     }
       window_id = static_cast<int>(i);
 
-    for (Long64_t entry = config.burnin_cutoff; entry < nentries; entry++) {
+    for (Long64_t entry = 0; entry < nentries; entry++) {
       if (tree->GetEntry(entry) <= 0) {
         MACH3LOG_ERROR("Cannot read {} entry {} during output.", input_files[i]->GetName(), entry);
         throw MaCh3Exception(__FILE__, __LINE__);
       }
+      if (config.burnin_cutoff > 0 && step < config.burnin_cutoff) continue;
 
       if (z_current[i] == 0) {
         umbrella_weight = 0.0; // If z is zero, we cannot apply the umbrella weight, so we set it to 0 (completely downweigh this window's contribution)
@@ -1102,6 +1130,8 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
         throw MaCh3Exception(__FILE__, __LINE__);
       }
     }
+    // Release each window's loaded baskets to limit memory use during final filling;
+    // otherwise, their buffers may remain allocated unnecessarily until the input files are closed.
     tree->DropBaskets();
   }
   // Write final results
