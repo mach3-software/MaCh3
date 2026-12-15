@@ -48,7 +48,7 @@ var searchData=
   ['findpostfitparamerror_490',['findPostFitParamError',['../classM3_1_1Plotting_1_1InputManager.html#abce7be19a798394f95cafbee7fe1006e',1,'M3::Plotting::InputManager']]],
   ['findrawchainsteps_491',['findRawChainSteps',['../classM3_1_1Plotting_1_1InputManager.html#ab30947c9e3e512ac16e5cd3b319adc9d',1,'M3::Plotting::InputManager']]],
   ['findrootobject_492',['findRootObject',['../classM3_1_1Plotting_1_1InputManager.html#a7b546584bab723b49a3980b16950e50d',1,'M3::Plotting::InputManager']]],
-  ['findsplinebinning_493',['FindSplineBinning',['../classBinnedSplineHandler.html#aa3cfd3c0730281791227f25f04c944ee',1,'BinnedSplineHandler']]],
+  ['findsplinebinning_493',['FindSplineBinning',['../classBinnedSplineHandler.html#a3b2c895a33a23a692327e6306b101366',1,'BinnedSplineHandler']]],
   ['findsplinesegment_494',['FindSplineSegment',['../classSplineBase.html#a589011b547ff70262ed43021a016ef30',1,'SplineBase::FindSplineSegment()'],['../classPySplineBase.html#a0589f9189764287f84b61b89fc1a4c1f',1,'PySplineBase::FindSplineSegment()']]],
   ['findx_495',['FindX',['../classTSpline3__red.html#a201b036df5d48328ab28158ed63c3211',1,'TSpline3_red']]],
   ['finertia_496',['fInertia',['../classPSO.html#a9b3d14a97a9d838a9f009f9cc54968d3',1,'PSO']]],

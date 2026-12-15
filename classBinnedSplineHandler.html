@@ -126,9 +126,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a08e44096da882e6578bfd542396bbfa6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classBinnedSplineHandler.html#a08e44096da882e6578bfd542396bbfa6">FillSampleArray</a> (const std::string &amp;SampleTitle, const std::vector&lt; std::string &gt; &amp;OscChanFileNames)</td></tr>
 <tr class="memdesc:a08e44096da882e6578bfd542396bbfa6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Loads and processes splines from ROOT files for a given sample.  <a href="classBinnedSplineHandler.html#a08e44096da882e6578bfd542396bbfa6">More...</a><br /></td></tr>
 <tr class="separator:a08e44096da882e6578bfd542396bbfa6"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a3ef85c5970620b7974ffadd06c5c376b"><td class="memItemLeft" align="right" valign="top">std::vector&lt; <a class="el" href="structSplineIndex.html">SplineIndex</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classBinnedSplineHandler.html#a3ef85c5970620b7974ffadd06c5c376b">GetEventSplines</a> (const std::string &amp;SampleTitle, int iOscChan, int EventMode, const std::vector&lt; double &gt; &amp;VarVals)</td></tr>
-<tr class="memdesc:a3ef85c5970620b7974ffadd06c5c376b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the splines which affect a given event.  <a href="classBinnedSplineHandler.html#a3ef85c5970620b7974ffadd06c5c376b">More...</a><br /></td></tr>
-<tr class="separator:a3ef85c5970620b7974ffadd06c5c376b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a8585c512a8805a3be0134d9b65d11666"><td class="memItemLeft" align="right" valign="top">std::vector&lt; <a class="el" href="structSplineIndex.html">SplineIndex</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classBinnedSplineHandler.html#a8585c512a8805a3be0134d9b65d11666">GetEventSplines</a> (const std::string &amp;SampleTitle, int iOscChan, int EventMode, const std::vector&lt; double &gt; &amp;VarVals) const</td></tr>
+<tr class="memdesc:a8585c512a8805a3be0134d9b65d11666"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the splines which affect a given event.  <a href="classBinnedSplineHandler.html#a8585c512a8805a3be0134d9b65d11666">More...</a><br /></td></tr>
+<tr class="separator:a8585c512a8805a3be0134d9b65d11666"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a95c97d47f40149c1723c664fef0e67ce"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classBinnedSplineHandler.html#a95c97d47f40149c1723c664fef0e67ce">CountNumberOfLoadedSplines</a> (bool NonFlat=false, int Verbosity=0) const</td></tr>
 <tr class="memdesc:a95c97d47f40149c1723c664fef0e67ce"><td class="mdescLeft">&#160;</td><td class="mdescRight">Count how many splines we have.  <a href="classBinnedSplineHandler.html#a95c97d47f40149c1723c664fef0e67ce">More...</a><br /></td></tr>
 <tr class="separator:a95c97d47f40149c1723c664fef0e67ce"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -177,9 +177,9 @@ Protected Member Functions</h2></td></tr>
 <tr class="memitem:a9112bad5ade2818e33a969429db514cd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classBinnedSplineHandler.html#a9112bad5ade2818e33a969429db514cd">BuildSampleIndexingArray</a> (const std::string &amp;SampleTitle)</td></tr>
 <tr class="memdesc:a9112bad5ade2818e33a969429db514cd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Only need 1 indexing array everything else interfaces with this to get binning properties.  <a href="classBinnedSplineHandler.html#a9112bad5ade2818e33a969429db514cd">More...</a><br /></td></tr>
 <tr class="separator:a9112bad5ade2818e33a969429db514cd"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa3cfd3c0730281791227f25f04c944ee"><td class="memItemLeft" align="right" valign="top">std::vector&lt; TAxis * &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classBinnedSplineHandler.html#aa3cfd3c0730281791227f25f04c944ee">FindSplineBinning</a> (const std::string &amp;FileName, const std::string &amp;SampleTitle)</td></tr>
-<tr class="memdesc:aa3cfd3c0730281791227f25f04c944ee"><td class="mdescLeft">&#160;</td><td class="mdescRight">Grab histograms with spline binning.  <a href="classBinnedSplineHandler.html#aa3cfd3c0730281791227f25f04c944ee">More...</a><br /></td></tr>
-<tr class="separator:aa3cfd3c0730281791227f25f04c944ee"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3b2c895a33a23a692327e6306b101366"><td class="memItemLeft" align="right" valign="top">std::vector&lt; TAxis * &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classBinnedSplineHandler.html#a3b2c895a33a23a692327e6306b101366">FindSplineBinning</a> (const std::string &amp;FileName, const std::string &amp;SampleTitle) const</td></tr>
+<tr class="memdesc:a3b2c895a33a23a692327e6306b101366"><td class="mdescLeft">&#160;</td><td class="mdescRight">Grab histograms with spline binning.  <a href="classBinnedSplineHandler.html#a3b2c895a33a23a692327e6306b101366">More...</a><br /></td></tr>
+<tr class="separator:a3b2c895a33a23a692327e6306b101366"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a37c341f5f23957b0e928e617486842da"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classBinnedSplineHandler.html#a37c341f5f23957b0e928e617486842da">PrintBinning</a> (TAxis *Axis) const</td></tr>
 <tr class="memdesc:a37c341f5f23957b0e928e617486842da"><td class="mdescLeft">&#160;</td><td class="mdescRight">Print spline binning.  <a href="classBinnedSplineHandler.html#a37c341f5f23957b0e928e617486842da">More...</a><br /></td></tr>
 <tr class="separator:a37c341f5f23957b0e928e617486842da"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -584,7 +584,7 @@ Henry Wallace </dd></dl>
 <div class="line"><a name="l00120"></a><span class="lineno">  120</span>&#160;  std::vector&lt;std::vector&lt;TAxis *&gt;&gt; SampleBinning(nOscChan);</div>
 <div class="line"><a name="l00121"></a><span class="lineno">  121</span>&#160;  <span class="keywordflow">for</span> (<span class="keywordtype">int</span> iOscChan = 0; iOscChan &lt; nOscChan; iOscChan++)</div>
 <div class="line"><a name="l00122"></a><span class="lineno">  122</span>&#160;  {</div>
-<div class="line"><a name="l00123"></a><span class="lineno">  123</span>&#160;    SampleBinning[iOscChan] = <a class="code" href="classBinnedSplineHandler.html#aa3cfd3c0730281791227f25f04c944ee">FindSplineBinning</a>(OscChanFileNames[iOscChan], SampleTitle);</div>
+<div class="line"><a name="l00123"></a><span class="lineno">  123</span>&#160;    SampleBinning[iOscChan] = <a class="code" href="classBinnedSplineHandler.html#a3b2c895a33a23a692327e6306b101366">FindSplineBinning</a>(OscChanFileNames[iOscChan], SampleTitle);</div>
 <div class="line"><a name="l00124"></a><span class="lineno">  124</span>&#160;  }</div>
 <div class="line"><a name="l00125"></a><span class="lineno">  125</span>&#160;  <a class="code" href="MaCh3Logger_8h.html#a95fa4dffc648e4c5536c9292c2bdcac3">MACH3LOG_INFO</a>(<span class="stringliteral">&quot;#----------------------------------------------------------------------------------------------------------------------------------#&quot;</span>);</div>
 <div class="line"><a name="l00126"></a><span class="lineno">  126</span>&#160;  <a class="code" href="classBinnedSplineHandler.html#ab54b0bf1e1f45af6362300ead59a1b8b">SplineBinning</a>.push_back(SampleBinning);</div>
@@ -600,6 +600,7 @@ Henry Wallace </dd></dl>
 <div class="ttc" id="aParameterStructs_8h_html_affc27d8b7b82d3713f45af17873fde2fa29d6ccf6cf507f6e66c72b1d3c2aed00"><div class="ttname"><a href="ParameterStructs_8h.html#affc27d8b7b82d3713f45af17873fde2fa29d6ccf6cf507f6e66c72b1d3c2aed00">kSpline</a></div><div class="ttdeci">@ kSpline</div><div class="ttdoc">For splined parameters (1D)</div><div class="ttdef"><b>Definition:</b> <a href="ParameterStructs_8h_source.html#l00265">ParameterStructs.h:265</a></div></div>
 <div class="ttc" id="aclassBinnedSplineHandler_html_a08e44096da882e6578bfd542396bbfa6"><div class="ttname"><a href="classBinnedSplineHandler.html#a08e44096da882e6578bfd542396bbfa6">BinnedSplineHandler::FillSampleArray</a></div><div class="ttdeci">virtual void FillSampleArray(const std::string &amp;SampleTitle, const std::vector&lt; std::string &gt; &amp;OscChanFileNames)</div><div class="ttdoc">Loads and processes splines from ROOT files for a given sample.</div><div class="ttdef"><b>Definition:</b> <a href="BinnedSplineHandler_8cpp_source.html#l00889">BinnedSplineHandler.cpp:889</a></div></div>
 <div class="ttc" id="aclassBinnedSplineHandler_html_a26abd2a3fead4879ac1eb9c170658ba0"><div class="ttname"><a href="classBinnedSplineHandler.html#a26abd2a3fead4879ac1eb9c170658ba0">BinnedSplineHandler::SplineFileParPrefixNames</a></div><div class="ttdeci">std::vector&lt; std::vector&lt; std::string &gt; &gt; SplineFileParPrefixNames</div><div class="ttdoc">[Sample][Syst]</div><div class="ttdef"><b>Definition:</b> <a href="BinnedSplineHandler_8h_source.html#l00087">BinnedSplineHandler.h:87</a></div></div>
+<div class="ttc" id="aclassBinnedSplineHandler_html_a3b2c895a33a23a692327e6306b101366"><div class="ttname"><a href="classBinnedSplineHandler.html#a3b2c895a33a23a692327e6306b101366">BinnedSplineHandler::FindSplineBinning</a></div><div class="ttdeci">std::vector&lt; TAxis * &gt; FindSplineBinning(const std::string &amp;FileName, const std::string &amp;SampleTitle) const</div><div class="ttdoc">Grab histograms with spline binning.</div><div class="ttdef"><b>Definition:</b> <a href="BinnedSplineHandler_8cpp_source.html#l00388">BinnedSplineHandler.cpp:388</a></div></div>
 <div class="ttc" id="aclassBinnedSplineHandler_html_a4dbb81c0f4c8641580a9f9dd4231c8b1"><div class="ttname"><a href="classBinnedSplineHandler.html#a4dbb81c0f4c8641580a9f9dd4231c8b1">BinnedSplineHandler::nSplineParams</a></div><div class="ttdeci">std::vector&lt; int &gt; nSplineParams</div><div class="ttdef"><b>Definition:</b> <a href="BinnedSplineHandler_8h_source.html#l00082">BinnedSplineHandler.h:82</a></div></div>
 <div class="ttc" id="aclassBinnedSplineHandler_html_a4fc9418367526011494eea1266da4b51"><div class="ttname"><a href="classBinnedSplineHandler.html#a4fc9418367526011494eea1266da4b51">BinnedSplineHandler::SplineModeVecs</a></div><div class="ttdeci">std::vector&lt; std::vector&lt; std::vector&lt; int &gt; &gt; &gt; SplineModeVecs</div><div class="ttdef"><b>Definition:</b> <a href="BinnedSplineHandler_8h_source.html#l00091">BinnedSplineHandler.h:91</a></div></div>
 <div class="ttc" id="aclassBinnedSplineHandler_html_a54efbb1b4af41a83ef2c12599b0e4a92"><div class="ttname"><a href="classBinnedSplineHandler.html#a54efbb1b4af41a83ef2c12599b0e4a92">BinnedSplineHandler::nOscChans</a></div><div class="ttdeci">std::vector&lt; int &gt; nOscChans</div><div class="ttdef"><b>Definition:</b> <a href="BinnedSplineHandler_8h_source.html#l00083">BinnedSplineHandler.h:83</a></div></div>
@@ -608,7 +609,6 @@ Henry Wallace </dd></dl>
 <div class="ttc" id="aclassBinnedSplineHandler_html_a75583f3110d18b04557262520281503e"><div class="ttname"><a href="classBinnedSplineHandler.html#a75583f3110d18b04557262520281503e">BinnedSplineHandler::SplineInterpolationTypes</a></div><div class="ttdeci">std::vector&lt; std::vector&lt; SplineInterpolation &gt; &gt; SplineInterpolationTypes</div><div class="ttdoc">spline interpolation types for each sample. These vectors are from a call to GetSplineInterpolationFr...</div><div class="ttdef"><b>Definition:</b> <a href="BinnedSplineHandler_8h_source.html#l00098">BinnedSplineHandler.h:98</a></div></div>
 <div class="ttc" id="aclassBinnedSplineHandler_html_a8824387f90bd051b370bebd843691b83"><div class="ttname"><a href="classBinnedSplineHandler.html#a8824387f90bd051b370bebd843691b83">BinnedSplineHandler::Dimensions</a></div><div class="ttdeci">std::vector&lt; int &gt; Dimensions</div><div class="ttdef"><b>Definition:</b> <a href="BinnedSplineHandler_8h_source.html#l00080">BinnedSplineHandler.h:80</a></div></div>
 <div class="ttc" id="aclassBinnedSplineHandler_html_a9112bad5ade2818e33a969429db514cd"><div class="ttname"><a href="classBinnedSplineHandler.html#a9112bad5ade2818e33a969429db514cd">BinnedSplineHandler::BuildSampleIndexingArray</a></div><div class="ttdeci">void BuildSampleIndexingArray(const std::string &amp;SampleTitle)</div><div class="ttdoc">Only need 1 indexing array everything else interfaces with this to get binning properties.</div><div class="ttdef"><b>Definition:</b> <a href="BinnedSplineHandler_8cpp_source.html#l00342">BinnedSplineHandler.cpp:342</a></div></div>
-<div class="ttc" id="aclassBinnedSplineHandler_html_aa3cfd3c0730281791227f25f04c944ee"><div class="ttname"><a href="classBinnedSplineHandler.html#aa3cfd3c0730281791227f25f04c944ee">BinnedSplineHandler::FindSplineBinning</a></div><div class="ttdeci">std::vector&lt; TAxis * &gt; FindSplineBinning(const std::string &amp;FileName, const std::string &amp;SampleTitle)</div><div class="ttdoc">Grab histograms with spline binning.</div><div class="ttdef"><b>Definition:</b> <a href="BinnedSplineHandler_8cpp_source.html#l00388">BinnedSplineHandler.cpp:388</a></div></div>
 <div class="ttc" id="aclassBinnedSplineHandler_html_aa3db668a55f3d3356f63cb055819b2b0"><div class="ttname"><a href="classBinnedSplineHandler.html#aa3db668a55f3d3356f63cb055819b2b0">BinnedSplineHandler::DimensionLabels</a></div><div class="ttdeci">std::vector&lt; std::vector&lt; std::string &gt; &gt; DimensionLabels</div><div class="ttdef"><b>Definition:</b> <a href="BinnedSplineHandler_8h_source.html#l00081">BinnedSplineHandler.h:81</a></div></div>
 <div class="ttc" id="aclassBinnedSplineHandler_html_aae160e9fbdea660ad061fbe4317b3c85"><div class="ttname"><a href="classBinnedSplineHandler.html#aae160e9fbdea660ad061fbe4317b3c85">BinnedSplineHandler::StripDuplicatedModes</a></div><div class="ttdeci">std::vector&lt; std::vector&lt; int &gt; &gt; StripDuplicatedModes(const std::vector&lt; std::vector&lt; int &gt; &gt; &amp;InputVector) const</div><div class="ttdoc">Creates an array to be filled with monolith indexes for each sample (allows for indexing between 7D b...</div><div class="ttdef"><b>Definition:</b> <a href="BinnedSplineHandler_8cpp_source.html#l00819">BinnedSplineHandler.cpp:819</a></div></div>
 <div class="ttc" id="aclassBinnedSplineHandler_html_ab54b0bf1e1f45af6362300ead59a1b8b"><div class="ttname"><a href="classBinnedSplineHandler.html#ab54b0bf1e1f45af6362300ead59a1b8b">BinnedSplineHandler::SplineBinning</a></div><div class="ttdeci">std::vector&lt; std::vector&lt; std::vector&lt; TAxis * &gt; &gt; &gt; SplineBinning</div><div class="ttdoc">Holds TAxis for [sample][channel][dimension].</div><div class="ttdef"><b>Definition:</b> <a href="BinnedSplineHandler_8h_source.html#l00085">BinnedSplineHandler.h:85</a></div></div>
@@ -1161,8 +1161,8 @@ Henry Wallace </dd></dl>
 </div><!-- fragment -->
 </div>
 </div>
-<a id="aa3cfd3c0730281791227f25f04c944ee"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa3cfd3c0730281791227f25f04c944ee">&#9670;&nbsp;</a></span>FindSplineBinning()</h2>
+<a id="a3b2c895a33a23a692327e6306b101366"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3b2c895a33a23a692327e6306b101366">&#9670;&nbsp;</a></span>FindSplineBinning()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1185,7 +1185,7 @@ Henry Wallace </dd></dl>
         <tr>
           <td></td>
           <td>)</td>
-          <td></td><td></td>
+          <td></td><td> const</td>
         </tr>
       </table>
   </td>
@@ -1199,7 +1199,7 @@ Henry Wallace </dd></dl>
 <dl class="todo"><dt><b><a class="el" href="todo.html#_todo000003">Todo:</a></b></dt><dd>KS: we should remove this hardcoding in future. </dd></dl>
 
 <p class="definition">Definition at line <a class="el" href="BinnedSplineHandler_8cpp_source.html#l00388">388</a> of file <a class="el" href="BinnedSplineHandler_8cpp_source.html">BinnedSplineHandler.cpp</a>.</p>
-<div class="fragment"><div class="line"><a name="l00389"></a><span class="lineno">  389</span>&#160;                                                                                          {</div>
+<div class="fragment"><div class="line"><a name="l00389"></a><span class="lineno">  389</span>&#160;                                                                                                {</div>
 <div class="line"><a name="l00390"></a><span class="lineno">  390</span>&#160;<span class="comment">//****************************************</span></div>
 <div class="line"><a name="l00391"></a><span class="lineno">  391</span>&#160;  <span class="keywordtype">int</span> iSample = <a class="code" href="classBinnedSplineHandler.html#af4be12b4e410259ec60d311cdfeb1a99">GetSampleIndex</a>(SampleTitle);</div>
 <div class="line"><a name="l00392"></a><span class="lineno">  392</span>&#160;  TH1* Axis_Hist = <span class="keyword">nullptr</span>;</div>
@@ -1282,8 +1282,8 @@ Henry Wallace </dd></dl>
 </div><!-- fragment -->
 </div>
 </div>
-<a id="a3ef85c5970620b7974ffadd06c5c376b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a3ef85c5970620b7974ffadd06c5c376b">&#9670;&nbsp;</a></span>GetEventSplines()</h2>
+<a id="a8585c512a8805a3be0134d9b65d11666"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8585c512a8805a3be0134d9b65d11666">&#9670;&nbsp;</a></span>GetEventSplines()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1315,7 +1315,7 @@ Henry Wallace </dd></dl>
         <tr>
           <td></td>
           <td>)</td>
-          <td></td><td></td>
+          <td></td><td> const</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -1323,7 +1323,7 @@ Henry Wallace </dd></dl>
 <p>Return the splines which affect a given event. </p>
 
 <p class="definition">Definition at line <a class="el" href="BinnedSplineHandler_8cpp_source.html#l00762">762</a> of file <a class="el" href="BinnedSplineHandler_8cpp_source.html">BinnedSplineHandler.cpp</a>.</p>
-<div class="fragment"><div class="line"><a name="l00763"></a><span class="lineno">  763</span>&#160;                                                                                                                             {</div>
+<div class="fragment"><div class="line"><a name="l00763"></a><span class="lineno">  763</span>&#160;                                                                                                                                   {</div>
 <div class="line"><a name="l00764"></a><span class="lineno">  764</span>&#160;<span class="comment">//****************************************</span></div>
 <div class="line"><a name="l00765"></a><span class="lineno">  765</span>&#160;  std::vector&lt;SplineIndex&gt; ReturnVec;</div>
 <div class="line"><a name="l00766"></a><span class="lineno">  766</span>&#160;  <span class="keywordtype">int</span> SampleIndex = <a class="code" href="classBinnedSplineHandler.html#af4be12b4e410259ec60d311cdfeb1a99">GetSampleIndex</a>(SampleTitle);</div>

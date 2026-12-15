@@ -83,7 +83,7 @@ var searchData=
   ['isdecomposedpca_996',['isDecomposedPCA',['../classPCAHandler.html#a10fecf91a038d034f55a08332dec0f4a',1,'PCAHandler']]],
   ['isequalbinningperoscchannel_997',['isEqualBinningPerOscChannel',['../classOscillationHandler.html#a4aa71e48c7769e9690b2b8b09a2389a8',1,'OscillationHandler']]],
   ['iseventinside_998',['IsEventInside',['../structBinInfo.html#a5d3c4697f1970d91ba892cce808147d7',1,'BinInfo::IsEventInside(const std::vector&lt; double &gt; &amp;KinVars) const _noexcept_'],['../structBinInfo.html#a3ffe68395408d76e47a8c6a78d72ed47',1,'BinInfo::IsEventInside(const std::vector&lt; const double * &gt; &amp;KinVars) const _noexcept_']]],
-  ['iseventselected_999',['IsEventSelected',['../classSampleHandlerBase.html#a4b76e1d8360faaae4393296de48ac041',1,'SampleHandlerBase']]],
+  ['iseventselected_999',['IsEventSelected',['../classSampleHandlerBase.html#a4651b9a85f1fb45123a35b442a29bf31',1,'SampleHandlerBase']]],
   ['isfixed_1000',['IsFixed',['../classAdaptiveMCMCHandler.html#a917db8442e8b0ec0e8900671fe7de449',1,'AdaptiveMCMCHandler']]],
   ['isflat_1001',['isFlat',['../SplineStructs_8h.html#aee66563def836e531cda07c5efa45d87',1,'SplineStructs.h']]],
   ['ismach3modenc_1002',['IsMaCh3ModeNC',['../classMaCh3Modes.html#a068ab040cc5d8f6ff594665bef270bc3',1,'MaCh3Modes']]],

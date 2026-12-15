@@ -235,7 +235,7 @@ Private Attributes</h2></td></tr>
 <div class="line"><a name="l00201"></a><span class="lineno">  201</span>&#160; </div>
 <div class="line"><a name="l00202"></a><span class="lineno">  202</span>&#160;  printf(<span class="stringliteral">&quot; Cleared memory at GPU, I am free \n&quot;</span>);</div>
 <div class="line"><a name="l00203"></a><span class="lineno">  203</span>&#160;}</div>
-<div class="ttc" id="agpuUtils_8cuh_html_a0345e89c96b417069f1e64674cc77318"><div class="ttname"><a href="gpuUtils_8cuh.html#a0345e89c96b417069f1e64674cc77318">CudaCheckError</a></div><div class="ttdeci">#define CudaCheckError()</div><div class="ttdef"><b>Definition:</b> <a href="gpuUtils_8cuh_source.html#l00021">gpuUtils.cuh:21</a></div></div>
+<div class="ttc" id="agpuUtils_8cuh_html_a0345e89c96b417069f1e64674cc77318"><div class="ttname"><a href="gpuUtils_8cuh.html#a0345e89c96b417069f1e64674cc77318">CudaCheckError</a></div><div class="ttdeci">#define CudaCheckError()</div><div class="ttdef"><b>Definition:</b> <a href="gpuUtils_8cuh_source.html#l00022">gpuUtils.cuh:22</a></div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -456,7 +456,7 @@ Private Attributes</h2></td></tr>
 <div class="line"><a name="l00181"></a><span class="lineno">  181</span>&#160;  cudaMemcpy(DenomSum_cpu, <a class="code" href="classMCMCProcessorGPU.html#a1bcae2c32476bc98ea71f876ea9fb60f">DenomSum_gpu</a>, <a class="code" href="classMCMCProcessorGPU.html#a98f2bd3be65e64b83c941e568c5727ff">h_nLag</a>*<a class="code" href="classMCMCProcessorGPU.html#ae54b57363507fccd690f1f72ba4e5a1f">h_nDraws</a>*<span class="keyword">sizeof</span>(<span class="keywordtype">float</span>), cudaMemcpyDeviceToHost);</div>
 <div class="line"><a name="l00182"></a><span class="lineno">  182</span>&#160;  <a class="code" href="gpuUtils_8cuh.html#a0345e89c96b417069f1e64674cc77318">CudaCheckError</a>();</div>
 <div class="line"><a name="l00183"></a><span class="lineno">  183</span>&#160;}</div>
-<div class="ttc" id="agpuUtils_8cuh_html_a393d21a8f493c2561a0ae703973dccc2"><div class="ttname"><a href="gpuUtils_8cuh.html#a393d21a8f493c2561a0ae703973dccc2">_BlockSize_</a></div><div class="ttdeci">#define _BlockSize_</div><div class="ttdoc">KS: Need it for shared memory, there is way to use dynamic shared memory but I am lazy right now.</div><div class="ttdef"><b>Definition:</b> <a href="gpuUtils_8cuh_source.html#l00024">gpuUtils.cuh:24</a></div></div>
+<div class="ttc" id="agpuUtils_8cuh_html_a393d21a8f493c2561a0ae703973dccc2"><div class="ttname"><a href="gpuUtils_8cuh.html#a393d21a8f493c2561a0ae703973dccc2">_BlockSize_</a></div><div class="ttdeci">#define _BlockSize_</div><div class="ttdoc">KS: Need it for shared memory, there is way to use dynamic shared memory but I am lazy right now.</div><div class="ttdef"><b>Definition:</b> <a href="gpuUtils_8cuh_source.html#l00025">gpuUtils.cuh:25</a></div></div>
 </div><!-- fragment -->
 </div>
 </div>

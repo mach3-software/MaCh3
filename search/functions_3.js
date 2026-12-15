@@ -30,7 +30,7 @@ var searchData=
   ['caseinsensitivematchany_2474',['CaseInsensitiveMatchAny',['../namespaceM3.html#ae6db8e17b4a71c38cc8d9be16ac443d6',1,'M3']]],
   ['caseinsentivematch_2475',['CaseInsentiveMatch',['../namespaceM3.html#a6a398d9cc5c005959286835d630b0092',1,'M3']]],
   ['cell_2476',['Cell',['../namespaceM3_1_1Utils.html#a40e73d1ded5f35067042285af5d70348',1,'M3::Utils']]],
-  ['checkacceptancerates_2477',['CheckAcceptanceRates',['../classMCMCBase.html#ae3d2cb0b37fae3235ab160af71adb78b',1,'MCMCBase']]],
+  ['checkacceptancerates_2477',['CheckAcceptanceRates',['../classMCMCBase.html#a7f46a5c7c23e6a835d66295237237744',1,'MCMCBase']]],
   ['checkbinsdonotoverlap_2478',['CheckBinsDoNotOverlap',['../structSampleBinningInfo.html#aaf76ee286fe8d783566196dfa958ec4b',1,'SampleBinningInfo']]],
   ['checkbinshavenogaps_2479',['CheckBinsHaveNoGaps',['../structSampleBinningInfo.html#af50dc589eb2df5cf4bd8ae05ce8a1b3a',1,'SampleBinningInfo']]],
   ['checkbonferonicorrectedpvalue_2480',['CheckBonferoniCorrectedpValue',['../StatisticalUtils_8h.html#adba5abb16555092305a8b459f94a24c1',1,'CheckBonferoniCorrectedpValue(const std::vector&lt; std::string &gt; &amp;SampleNameVec, const std::vector&lt; double &gt; &amp;PValVec, const double Threshold=0.05):&#160;StatisticalUtils.cpp'],['../StatisticalUtils_8cpp.html#ac1d08556f305467a4fbf68adae1d93c9',1,'CheckBonferoniCorrectedpValue(const std::vector&lt; std::string &gt; &amp;SampleNameVec, const std::vector&lt; double &gt; &amp;PValVec, const double Threshold):&#160;StatisticalUtils.cpp']]],

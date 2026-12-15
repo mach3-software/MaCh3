@@ -38,7 +38,7 @@ var searchData=
   ['chain_228',['Chain',['../classMCMCProcessor.html#a6be3bbebd4a79fe9814a3da09b3bb820',1,'MCMCProcessor']]],
   ['chainlength_229',['chainLength',['../classMCMCBase.html#a44121232d71d498d82b7ea9c1bb0a3cc',1,'MCMCBase']]],
   ['channelindex_230',['ChannelIndex',['../structOscChannelInfo.html#a5dd80422976729436a31ffb1c449e936',1,'OscChannelInfo']]],
-  ['checkacceptancerates_231',['CheckAcceptanceRates',['../classMCMCBase.html#ae3d2cb0b37fae3235ab160af71adb78b',1,'MCMCBase']]],
+  ['checkacceptancerates_231',['CheckAcceptanceRates',['../classMCMCBase.html#a7f46a5c7c23e6a835d66295237237744',1,'MCMCBase']]],
   ['checkbinsdonotoverlap_232',['CheckBinsDoNotOverlap',['../structSampleBinningInfo.html#aaf76ee286fe8d783566196dfa958ec4b',1,'SampleBinningInfo']]],
   ['checkbinshavenogaps_233',['CheckBinsHaveNoGaps',['../structSampleBinningInfo.html#af50dc589eb2df5cf4bd8ae05ce8a1b3a',1,'SampleBinningInfo']]],
   ['checkbonferonicorrectedpvalue_234',['CheckBonferoniCorrectedpValue',['../StatisticalUtils_8cpp.html#ac1d08556f305467a4fbf68adae1d93c9',1,'CheckBonferoniCorrectedpValue(const std::vector&lt; std::string &gt; &amp;SampleNameVec, const std::vector&lt; double &gt; &amp;PValVec, const double Threshold):&#160;StatisticalUtils.cpp'],['../StatisticalUtils_8h.html#adba5abb16555092305a8b459f94a24c1',1,'CheckBonferoniCorrectedpValue(const std::vector&lt; std::string &gt; &amp;SampleNameVec, const std::vector&lt; double &gt; &amp;PValVec, const double Threshold=0.05):&#160;StatisticalUtils.cpp']]],

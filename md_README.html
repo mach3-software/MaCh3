@@ -141,48 +141,59 @@ Oscillator &lt;img src="https://github.com/dbarrow257/NuOscillator/blob/main/Doc
 <p>Following neutrino oscillation calculators are available:</p>
 <table class="markdownTable">
 <tr class="markdownTableHead">
-<th class="markdownTableHeadNone">Oscillator   </th><th class="markdownTableHeadNone">Hardware   </th><th class="markdownTableHeadNone">Source   </th><th class="markdownTableHeadNone">Model   </th><th class="markdownTableHeadNone">Reference    </th></tr>
+<th class="markdownTableHeadNone">Oscillator   </th><th class="markdownTableHeadNone">Hardware   </th><th class="markdownTableHeadNone">Source   </th><th class="markdownTableHeadNone">Model   </th><th class="markdownTableHeadNone">Note   </th><th class="markdownTableHeadNone">Reference    </th></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone">CUDAProb3Linear   </td><td class="markdownTableBodyNone">CPU/GPU   </td><td class="markdownTableBodyNone">Beam   </td><td class="markdownTableBodyNone">PMNS   </td><td class="markdownTableBodyNone"></td></tr>
+<td class="markdownTableBodyNone">CUDAProb3Linear   </td><td class="markdownTableBodyNone">CPU/GPU   </td><td class="markdownTableBodyNone">Beam   </td><td class="markdownTableBodyNone">PMNS   </td><td class="markdownTableBodyNone">Good balance of speed and applicability across the parameter space.   </td><td class="markdownTableBodyNone"></td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone">CUDAProb3   </td><td class="markdownTableBodyNone">CPU/GPU   </td><td class="markdownTableBodyNone">Atm   </td><td class="markdownTableBodyNone">PMNS   </td><td class="markdownTableBodyNone"><a href="https://doi.org/10.1016/j.cpc.2018.07.022">Ref</a>    </td></tr>
+<td class="markdownTableBodyNone">CUDAProb3   </td><td class="markdownTableBodyNone">CPU/GPU   </td><td class="markdownTableBodyNone">Atm   </td><td class="markdownTableBodyNone">PMNS   </td><td class="markdownTableBodyNone">Fast atmospheric oscillation calculations with several options for adjusting the Earth model.   </td><td class="markdownTableBodyNone"><a href="https://doi.org/10.1016/j.cpc.2018.07.022">Ref</a>    </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone">ProbGPULinear   </td><td class="markdownTableBodyNone">GPU   </td><td class="markdownTableBodyNone">Beam   </td><td class="markdownTableBodyNone">PMNS   </td><td class="markdownTableBodyNone"><a href="http://dx.doi.org/10.3204/DESY-PROC-2014-05/23">Ref</a>    </td></tr>
+<td class="markdownTableBodyNone">ProbGPULinear   </td><td class="markdownTableBodyNone">GPU   </td><td class="markdownTableBodyNone">Beam   </td><td class="markdownTableBodyNone">PMNS   </td><td class="markdownTableBodyNone">GPU implementation of the Prob3++ approach.   </td><td class="markdownTableBodyNone"><a href="http://dx.doi.org/10.3204/DESY-PROC-2014-05/23">Ref</a>    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone">Prob3++   </td><td class="markdownTableBodyNone">CPU   </td><td class="markdownTableBodyNone">Beam/Atm   </td><td class="markdownTableBodyNone">PMNS   </td><td class="markdownTableBodyNone"></td></tr>
+<td class="markdownTableBodyNone">Prob3++   </td><td class="markdownTableBodyNone">CPU   </td><td class="markdownTableBodyNone">Beam/Atm   </td><td class="markdownTableBodyNone">PMNS   </td><td class="markdownTableBodyNone">General-purpose three-flavour oscillation calculator.   </td><td class="markdownTableBodyNone"></td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone">NuFastLinear   </td><td class="markdownTableBodyNone">CPU   </td><td class="markdownTableBodyNone">Beam   </td><td class="markdownTableBodyNone">PMNS   </td><td class="markdownTableBodyNone"><a href="https://doi.org/10.48550/arXiv.2405.02400">Ref</a>    </td></tr>
+<td class="markdownTableBodyNone">NuFastLinear   </td><td class="markdownTableBodyNone">CPU   </td><td class="markdownTableBodyNone">Beam   </td><td class="markdownTableBodyNone">PMNS   </td><td class="markdownTableBodyNone">Very fast beam probability calculations, optimised for parameter ranges relevant to current and future experiments.   </td><td class="markdownTableBodyNone"><a href="https://doi.org/10.48550/arXiv.2405.02400">Ref</a>    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone">NuFastEarth   </td><td class="markdownTableBodyNone">CPU   </td><td class="markdownTableBodyNone">ATM   </td><td class="markdownTableBodyNone">PMNS   </td><td class="markdownTableBodyNone"><a href="https://arxiv.org/abs/2511.04735">Ref</a>    </td></tr>
+<td class="markdownTableBodyNone">NuFastEarth   </td><td class="markdownTableBodyNone">CPU   </td><td class="markdownTableBodyNone">Atm   </td><td class="markdownTableBodyNone">PMNS   </td><td class="markdownTableBodyNone">Very fast atmospheric oscillation calculations through the Earth.   </td><td class="markdownTableBodyNone"><a href="https://arxiv.org/abs/2511.04735">Ref</a>    </td></tr>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone">OscProb   </td><td class="markdownTableBodyNone">CPU   </td><td class="markdownTableBodyNone">Beam/Atm   </td><td class="markdownTableBodyNone">&lt;details&gt; </td></tr>
 </table>
-<p>Non-Standard Interactions (NSI), Scalar NSI (SNSI), Sterile Neutrinos (+1, +2, +3), Neutrino Decay, Decoherence, Non-Unitarity (NUNM), Lorentz Invariance Violation (LIV), Sidereal LIV, Open Quantum Systems (OPS)&lt;/details&gt;   </p>
+<p>Non-Standard Interactions (NSI), Scalar NSI (SNSI), Sterile Neutrinos (+1, +2, +3), Neutrino Decay, Decoherence, Non-Unitarity (NUNM), Lorentz Invariance Violation (LIV), Sidereal LIV, Open Quantum Systems (OPS).&lt;/details&gt;   </p>
+<p>Broad support for extensions of the standard three-flavour oscillation framework.   </p>
 <p><a href="https://doi.org/10.5281/zenodo.6347002">Ref</a>    </p>
 <p>NuSQUIDSLinear   </p>
 <p>CPU   </p>
 <p>Beam   </p>
 <p>&lt;details&gt; </p>
 <p>PMNS + extensions </p>
-<p>Non-Standard Interactions (NSI), Decoherence, Lorentz Invariance Violation (LIV)&lt;/details&gt;   </p>
+<p>Non-Standard Interactions (NSI), Decoherence, Lorentz Invariance Violation (LIV).&lt;/details&gt;   </p>
+<p>Propagates neutrino ensembles using quantum kinetic equations.   </p>
 <p><a href="https://doi.org/10.1016/j.cpc.2022.108346">Ref</a>    </p>
 <p>GLoBESLinear   </p>
 <p>CPU   </p>
 <p>Beam   </p>
 <p>PMNS   </p>
+<p>Widely used in neutrino phenomenology, easy to implement extensions.   </p>
 <p><a href="https://doi.org/10.1016/j.cpc.2005.01.003">Ref</a>    </p>
 <p>CHIC   </p>
 <p>CPU   </p>
 <p>Beam/Atm   </p>
 <p>PMNS   </p>
-<p><a href="https://arxiv.org/pdf/2512.16427">Ref</a>    </p>
+<p>Fast analytical probability calculations with analytical derivatives   </p>
+<p><a href="https://arxiv.org/abs/2512.16427">Ref</a>    </p>
 <p>OscLib   </p>
 <p>CPU   </p>
 <p>Beam   </p>
 <p>&lt;details&gt; </p>
 <p>PMNS + extensions </p>
-<p>Non-Standard Interactions (NSI))&lt;/details&gt;   </p>
-<p><a href="https://github.com/cafana/OscLib">Ref</a>   </p>
+<p>Non-Standard Interactions (NSI).&lt;/details&gt;   </p>
+<p>Similar to OscProb, but with fewer available extensions.   </p>
+<p><a href="https://github.com/cafana/OscLib">Ref</a>    </p>
+<p>nuOscillationLinear   </p>
+<p>CPU   </p>
+<p>Beam   </p>
+<p>PMNS   </p>
+<p>Designed for short-baseline reactor neutrino applications, Earth matter effects are not included.   </p>
+<p><a href="https://arxiv.org/html/2401.13215v2">Ref</a>   </p>
 <p>If nothing is specified in cmake build then <code>NuFastLinear_ENABLED</code> and <code>CUDAProb3_ENABLED</code> will be used. To control which oscillation calculators you want to use here is syntax:</p>
 <div class="fragment"><div class="line">cmake ../ -DCUDAProb3Linear_ENABLED=ON -DCUDAProb3_ENABLED=ON -DProbGPULinear_ENABLED=ON -DProb3pp_ENABLED=ON -DNuFastLinear_ENABLED=ON -DNuFastEarth_ENABLED=ON -DOscProb_ENABLED=ON -DNuSQUIDSLinear_ENABLED=ON -DGLoBESLinear_ENABLED=ON -DCHIC_ENABLED=ON -DOscLib_ENABLED=ON</div>
 </div><!-- fragment --><p> You can specify more than one engine, and MaCh3 support different engines for different samples. For example, you can use NuFast for beam samples and CUDAProb3 for atmospheric samples.</p>

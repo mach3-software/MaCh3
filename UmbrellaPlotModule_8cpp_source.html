@@ -323,13 +323,13 @@ $(function() {
 <div class="line"><a name="l00243"></a><span class="lineno">  243</span>&#160;    } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (refTree-&gt;GetBranch(<span class="stringliteral">&quot;delta_cp&quot;</span>)) {</div>
 <div class="line"><a name="l00244"></a><span class="lineno">  244</span>&#160;      hRefDcpShape = <span class="keyword">new</span> TH1D(<span class="stringliteral">&quot;hRefDcpShape&quot;</span>, <span class="stringliteral">&quot;&quot;</span>, nBins_dcp, -3.1415, 3.1415);</div>
 <div class="line"><a name="l00245"></a><span class="lineno">  245</span>&#160;      refTree-&gt;Draw(<span class="stringliteral">&quot;delta_cp&gt;&gt;hRefDcpShape&quot;</span>, <span class="stringliteral">&quot;&quot;</span>, <span class="stringliteral">&quot;goff&quot;</span>);</div>
-<div class="line"><a name="l00246"></a><span class="lineno">  246</span>&#160;      hRefDcpShape-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l00246"></a><span class="lineno">  246</span>&#160;      hRefDcpShape-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l00247"></a><span class="lineno">  247</span>&#160;      hasReferenceDcp = <span class="keyword">true</span>;</div>
 <div class="line"><a name="l00248"></a><span class="lineno">  248</span>&#160;      std::cout &lt;&lt; <span class="stringliteral">&quot;Loaded reference dcp histogram from &quot;</span> &lt;&lt; referenceTreeName &lt;&lt; std::endl;</div>
 <div class="line"><a name="l00249"></a><span class="lineno">  249</span>&#160;      } <span class="keywordflow">else</span> {</div>
 <div class="line"><a name="l00250"></a><span class="lineno">  250</span>&#160;        hRefDcpShape = <span class="keyword">new</span> TH1D(<span class="stringliteral">&quot;hRefDcpShape&quot;</span>, <span class="stringliteral">&quot;&quot;</span>, nBins_dcp, -3.1415, 3.1415);</div>
 <div class="line"><a name="l00251"></a><span class="lineno">  251</span>&#160;        refTree-&gt;Draw(<span class="stringliteral">&quot;dcp&gt;&gt;hRefDcpShape&quot;</span>, <span class="stringliteral">&quot;&quot;</span>, <span class="stringliteral">&quot;goff&quot;</span>);</div>
-<div class="line"><a name="l00252"></a><span class="lineno">  252</span>&#160;        hRefDcpShape-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l00252"></a><span class="lineno">  252</span>&#160;        hRefDcpShape-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l00253"></a><span class="lineno">  253</span>&#160;        hasReferenceDcp = <span class="keyword">true</span>;</div>
 <div class="line"><a name="l00254"></a><span class="lineno">  254</span>&#160;        std::cout &lt;&lt; <span class="stringliteral">&quot;Loaded reference dcp histogram from &quot;</span> &lt;&lt; referenceTreeName &lt;&lt; std::endl;</div>
 <div class="line"><a name="l00255"></a><span class="lineno">  255</span>&#160;      }</div>
@@ -339,13 +339,13 @@ $(function() {
 <div class="line"><a name="l00259"></a><span class="lineno">  259</span>&#160;      } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (refTree-&gt;GetBranch(<span class="stringliteral">&quot;sin2th_23&quot;</span>)) {</div>
 <div class="line"><a name="l00260"></a><span class="lineno">  260</span>&#160;        hRefSin2Th23Shape = <span class="keyword">new</span> TH1D(<span class="stringliteral">&quot;hRefSin2Th23Shape&quot;</span>, <span class="stringliteral">&quot;&quot;</span>, nBins_sin2th23, sin2th23_min, sin2th23_max);</div>
 <div class="line"><a name="l00261"></a><span class="lineno">  261</span>&#160;        refTree-&gt;Draw(<span class="stringliteral">&quot;sin2th_23&gt;&gt;hRefSin2Th23Shape&quot;</span>, <span class="stringliteral">&quot;&quot;</span>, <span class="stringliteral">&quot;goff&quot;</span>);</div>
-<div class="line"><a name="l00262"></a><span class="lineno">  262</span>&#160;        hRefSin2Th23Shape-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l00262"></a><span class="lineno">  262</span>&#160;        hRefSin2Th23Shape-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l00263"></a><span class="lineno">  263</span>&#160;        hasReferenceSin2Th23 = <span class="keyword">true</span>;</div>
 <div class="line"><a name="l00264"></a><span class="lineno">  264</span>&#160;        std::cout &lt;&lt; <span class="stringliteral">&quot;Loaded reference sin^{2}(theta23) histogram from &quot;</span> &lt;&lt; referenceTreeName &lt;&lt; std::endl;</div>
 <div class="line"><a name="l00265"></a><span class="lineno">  265</span>&#160;      } <span class="keywordflow">else</span> {</div>
 <div class="line"><a name="l00266"></a><span class="lineno">  266</span>&#160;        hRefSin2Th23Shape = <span class="keyword">new</span> TH1D(<span class="stringliteral">&quot;hRefSin2Th23Shape&quot;</span>, <span class="stringliteral">&quot;&quot;</span>, nBins_sin2th23, sin2th23_min, sin2th23_max);</div>
 <div class="line"><a name="l00267"></a><span class="lineno">  267</span>&#160;        refTree-&gt;Draw(<span class="stringliteral">&quot;theta23&gt;&gt;hRefSin2Th23Shape&quot;</span>, <span class="stringliteral">&quot;&quot;</span>, <span class="stringliteral">&quot;goff&quot;</span>);</div>
-<div class="line"><a name="l00268"></a><span class="lineno">  268</span>&#160;        hRefSin2Th23Shape-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l00268"></a><span class="lineno">  268</span>&#160;        hRefSin2Th23Shape-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l00269"></a><span class="lineno">  269</span>&#160;        hasReferenceSin2Th23 = <span class="keyword">true</span>;</div>
 <div class="line"><a name="l00270"></a><span class="lineno">  270</span>&#160;        std::cout &lt;&lt; <span class="stringliteral">&quot;Loaded reference sin^{2}(theta23) histogram from &quot;</span> &lt;&lt; referenceTreeName &lt;&lt; std::endl;</div>
 <div class="line"><a name="l00271"></a><span class="lineno">  271</span>&#160;      }</div>
@@ -361,7 +361,7 @@ $(function() {
 <div class="line"><a name="l00281"></a><span class="lineno">  281</span>&#160;          refTree-&gt;Draw(<span class="stringliteral">&quot;delm2_23&gt;&gt;hRefDelm23NO_dbg&quot;</span>, <span class="stringliteral">&quot;delm2_23 &gt; 0&quot;</span>, <span class="stringliteral">&quot;goff&quot;</span>);</div>
 <div class="line"><a name="l00282"></a><span class="lineno">  282</span>&#160;          printHistStats(<span class="stringliteral">&quot;Reference delm23 IO (raw)&quot;</span>, hRefDelm23IO_dbg);</div>
 <div class="line"><a name="l00283"></a><span class="lineno">  283</span>&#160;          printHistStats(<span class="stringliteral">&quot;Reference delm23 NO (raw)&quot;</span>, hRefDelm23NO_dbg);</div>
-<div class="line"><a name="l00284"></a><span class="lineno">  284</span>&#160;          hRefDelm23Shape-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l00284"></a><span class="lineno">  284</span>&#160;          hRefDelm23Shape-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l00285"></a><span class="lineno">  285</span>&#160;          normalizeHist(hRefDelm23Shape);</div>
 <div class="line"><a name="l00286"></a><span class="lineno">  286</span>&#160;          hasReferenceDelm23 = <span class="keyword">true</span>;</div>
 <div class="line"><a name="l00287"></a><span class="lineno">  287</span>&#160;          std::cout &lt;&lt; <span class="stringliteral">&quot;Loaded reference delm23 histogram from &quot;</span> &lt;&lt; referenceTreeName &lt;&lt; std::endl;</div>
@@ -374,7 +374,7 @@ $(function() {
 <div class="line"><a name="l00294"></a><span class="lineno">  294</span>&#160;          refTree-&gt;Draw(<span class="stringliteral">&quot;dm23&gt;&gt;hRefDm23NO_dbg&quot;</span>, <span class="stringliteral">&quot;dm23 &gt; 0&quot;</span>, <span class="stringliteral">&quot;goff&quot;</span>);</div>
 <div class="line"><a name="l00295"></a><span class="lineno">  295</span>&#160;          printHistStats(<span class="stringliteral">&quot;Reference dm23 IO (raw)&quot;</span>, hRefDm23IO_dbg);</div>
 <div class="line"><a name="l00296"></a><span class="lineno">  296</span>&#160;          printHistStats(<span class="stringliteral">&quot;Reference dm23 NO (raw)&quot;</span>, hRefDm23NO_dbg);</div>
-<div class="line"><a name="l00297"></a><span class="lineno">  297</span>&#160;          hRefDelm23Shape-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l00297"></a><span class="lineno">  297</span>&#160;          hRefDelm23Shape-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l00298"></a><span class="lineno">  298</span>&#160;          normalizeHist(hRefDelm23Shape);</div>
 <div class="line"><a name="l00299"></a><span class="lineno">  299</span>&#160;          hasReferenceDelm23 = <span class="keyword">true</span>;</div>
 <div class="line"><a name="l00300"></a><span class="lineno">  300</span>&#160;          std::cout &lt;&lt; <span class="stringliteral">&quot;Loaded reference dm23 histograms from &quot;</span> &lt;&lt; referenceTreeName &lt;&lt; std::endl;</div>
@@ -410,7 +410,7 @@ $(function() {
 <div class="line"><a name="l00330"></a><span class="lineno">  330</span>&#160;              <span class="keywordflow">return</span>;</div>
 <div class="line"><a name="l00331"></a><span class="lineno">  331</span>&#160;            }</div>
 <div class="line"><a name="l00332"></a><span class="lineno">  332</span>&#160;            outHist = (TH1D*)htmp-&gt;Clone((std::string(<span class="stringliteral">&quot;hRefLLH_&quot;</span>) + name + <span class="stringliteral">&quot;_clone&quot;</span>).c_str());</div>
-<div class="line"><a name="l00333"></a><span class="lineno">  333</span>&#160;            outHist-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l00333"></a><span class="lineno">  333</span>&#160;            outHist-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l00334"></a><span class="lineno">  334</span>&#160;            <span class="comment">// LLH scans are likelihoods (not log-likelihood) so area-normalize for overlay</span></div>
 <div class="line"><a name="l00335"></a><span class="lineno">  335</span>&#160;            <span class="keywordtype">double</span> I = outHist-&gt;Integral();</div>
 <div class="line"><a name="l00336"></a><span class="lineno">  336</span>&#160;            <span class="keywordflow">if</span> (I &gt; 0) outHist-&gt;Scale(1.0 / I);</div>
@@ -601,7 +601,7 @@ $(function() {
 <div class="line"><a name="l00521"></a><span class="lineno">  521</span>&#160;    TH2F *wrapped = <span class="keyword">new</span> TH2F(name.c_str(), <span class="stringliteral">&quot;&quot;</span>,</div>
 <div class="line"><a name="l00522"></a><span class="lineno">  522</span>&#160;                            nBinsX, xMin, xMax,</div>
 <div class="line"><a name="l00523"></a><span class="lineno">  523</span>&#160;                            nBinsY * 3, yMin - yRange, yMax + yRange);</div>
-<div class="line"><a name="l00524"></a><span class="lineno">  524</span>&#160;    wrapped-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l00524"></a><span class="lineno">  524</span>&#160;    wrapped-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l00525"></a><span class="lineno">  525</span>&#160; </div>
 <div class="line"><a name="l00526"></a><span class="lineno">  526</span>&#160;    <span class="comment">// Fill with periodically wrapped data</span></div>
 <div class="line"><a name="l00527"></a><span class="lineno">  527</span>&#160;    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 1; i &lt;= nBinsX; ++i) {</div>
@@ -695,8 +695,8 @@ $(function() {
 <div class="line"><a name="l00615"></a><span class="lineno">  615</span>&#160;    tree-&gt;Draw(ioDrawExpr.c_str(), ioSelection.c_str(), <span class="stringliteral">&quot;goff&quot;</span>);</div>
 <div class="line"><a name="l00616"></a><span class="lineno">  616</span>&#160;    tree-&gt;Draw(noDrawExpr.c_str(), noSelection.c_str(), <span class="stringliteral">&quot;goff&quot;</span>);</div>
 <div class="line"><a name="l00617"></a><span class="lineno">  617</span>&#160; </div>
-<div class="line"><a name="l00618"></a><span class="lineno">  618</span>&#160;    hAbsIO-&gt;SetDirectory(0);</div>
-<div class="line"><a name="l00619"></a><span class="lineno">  619</span>&#160;    hAbsNO-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l00618"></a><span class="lineno">  618</span>&#160;    hAbsIO-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
+<div class="line"><a name="l00619"></a><span class="lineno">  619</span>&#160;    hAbsNO-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l00620"></a><span class="lineno">  620</span>&#160;    printHistStats(<span class="stringliteral">&quot;Abs delm23 IO&quot;</span>, hAbsIO);</div>
 <div class="line"><a name="l00621"></a><span class="lineno">  621</span>&#160;    printHistStats(<span class="stringliteral">&quot;Abs delm23 NO&quot;</span>, hAbsNO);</div>
 <div class="line"><a name="l00622"></a><span class="lineno">  622</span>&#160; </div>
@@ -717,8 +717,8 @@ $(function() {
 <div class="line"><a name="l00637"></a><span class="lineno">  637</span>&#160;    <span class="comment">// Smooth the fine histograms for contours</span></div>
 <div class="line"><a name="l00638"></a><span class="lineno">  638</span>&#160;    TH2F *hNO_contour = (TH2F *)hAbsNO-&gt;Clone(<span class="stringliteral">&quot;hNO_contour&quot;</span>);</div>
 <div class="line"><a name="l00639"></a><span class="lineno">  639</span>&#160;    TH2F *hIO_contour = (TH2F *)hAbsIO-&gt;Clone(<span class="stringliteral">&quot;hIO_contour&quot;</span>);</div>
-<div class="line"><a name="l00640"></a><span class="lineno">  640</span>&#160;    hNO_contour-&gt;SetDirectory(0);</div>
-<div class="line"><a name="l00641"></a><span class="lineno">  641</span>&#160;    hIO_contour-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l00640"></a><span class="lineno">  640</span>&#160;    hNO_contour-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
+<div class="line"><a name="l00641"></a><span class="lineno">  641</span>&#160;    hIO_contour-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l00642"></a><span class="lineno">  642</span>&#160; </div>
 <div class="line"><a name="l00643"></a><span class="lineno">  643</span>&#160;    hNO_contour-&gt;Smooth(1, <span class="stringliteral">&quot;k5a&quot;</span>);</div>
 <div class="line"><a name="l00644"></a><span class="lineno">  644</span>&#160;    hIO_contour-&gt;Smooth(1, <span class="stringliteral">&quot;k5a&quot;</span>);</div>
@@ -1168,7 +1168,7 @@ $(function() {
 <div class="line"><a name="l01088"></a><span class="lineno"> 1088</span>&#160;  <span class="keywordflow">if</span> (hasReferenceDcp &amp;&amp; hRefDcpShape) {</div>
 <div class="line"><a name="l01089"></a><span class="lineno"> 1089</span>&#160;    std::cout &lt;&lt; <span class="stringliteral">&quot;Overlaying reference delta_cp shape on weighted histogram&quot;</span> &lt;&lt; std::endl;</div>
 <div class="line"><a name="l01090"></a><span class="lineno"> 1090</span>&#160;    TH1D *hRefOverlay = (TH1D*)hRefDcpShape-&gt;Clone(<span class="stringliteral">&quot;hRefDcpShape_overlay_linear&quot;</span>);</div>
-<div class="line"><a name="l01091"></a><span class="lineno"> 1091</span>&#160;    hRefOverlay-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l01091"></a><span class="lineno"> 1091</span>&#160;    hRefOverlay-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l01092"></a><span class="lineno"> 1092</span>&#160;    <span class="keywordtype">double</span> refIntegral = hRefOverlay-&gt;Integral();</div>
 <div class="line"><a name="l01093"></a><span class="lineno"> 1093</span>&#160;    <span class="keywordflow">if</span> (refIntegral &gt; 0) {</div>
 <div class="line"><a name="l01094"></a><span class="lineno"> 1094</span>&#160;      hRefOverlay-&gt;Scale(h1d_delta_cp-&gt;Integral() / refIntegral);</div>
@@ -1193,7 +1193,7 @@ $(function() {
 <div class="line"><a name="l01113"></a><span class="lineno"> 1113</span>&#160;    std::cout &lt;&lt; <span class="stringliteral">&quot;Overlaying LLH-scan reference dcp histogram on weighted histogram (resampled to umbrella bins)&quot;</span> &lt;&lt; std::endl;</div>
 <div class="line"><a name="l01114"></a><span class="lineno"> 1114</span>&#160;    <span class="comment">// Resample LLH histogram to match umbrella binning</span></div>
 <div class="line"><a name="l01115"></a><span class="lineno"> 1115</span>&#160;    TH1D *hLLHResamp = <span class="keyword">new</span> TH1D(<span class="stringliteral">&quot;hRefLLH_dcp_resamp&quot;</span>, <span class="stringliteral">&quot;&quot;</span>, h1d_delta_cp-&gt;GetNbinsX(), h1d_delta_cp-&gt;GetXaxis()-&gt;GetXmin(), h1d_delta_cp-&gt;GetXaxis()-&gt;GetXmax());</div>
-<div class="line"><a name="l01116"></a><span class="lineno"> 1116</span>&#160;    hLLHResamp-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l01116"></a><span class="lineno"> 1116</span>&#160;    hLLHResamp-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l01117"></a><span class="lineno"> 1117</span>&#160;      <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 1; i &lt;= hLLHResamp-&gt;GetNbinsX(); ++i) {</div>
 <div class="line"><a name="l01118"></a><span class="lineno"> 1118</span>&#160;        <span class="keywordtype">double</span> xlow = hLLHResamp-&gt;GetBinLowEdge(i);</div>
 <div class="line"><a name="l01119"></a><span class="lineno"> 1119</span>&#160;        <span class="keywordtype">double</span> xhigh = hLLHResamp-&gt;GetBinLowEdge(i+1);</div>
@@ -1245,7 +1245,7 @@ $(function() {
 <div class="line"><a name="l01165"></a><span class="lineno"> 1165</span>&#160;  TLegend *legRefDelm23All = <span class="keyword">nullptr</span>;</div>
 <div class="line"><a name="l01166"></a><span class="lineno"> 1166</span>&#160;  <span class="keywordflow">if</span> (hasReferenceDelm23 &amp;&amp; hRefDelm23Shape) {</div>
 <div class="line"><a name="l01167"></a><span class="lineno"> 1167</span>&#160;    TH1D *hRefDelm23AllOverlay = (TH1D*)hRefDelm23Shape-&gt;Clone(<span class="stringliteral">&quot;hRefDelm23All_overlay_linear&quot;</span>);</div>
-<div class="line"><a name="l01168"></a><span class="lineno"> 1168</span>&#160;    hRefDelm23AllOverlay-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l01168"></a><span class="lineno"> 1168</span>&#160;    hRefDelm23AllOverlay-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l01169"></a><span class="lineno"> 1169</span>&#160;    <span class="keywordtype">double</span> refIntegral = hRefDelm23AllOverlay-&gt;Integral();</div>
 <div class="line"><a name="l01170"></a><span class="lineno"> 1170</span>&#160;    <span class="keywordflow">if</span> (refIntegral &gt; 0) {</div>
 <div class="line"><a name="l01171"></a><span class="lineno"> 1171</span>&#160;      hRefDelm23AllOverlay-&gt;Scale(h1d_delm23_all-&gt;Integral() / refIntegral);</div>
@@ -1276,7 +1276,7 @@ $(function() {
 <div class="line"><a name="l01196"></a><span class="lineno"> 1196</span>&#160;  TLegend *legRefDelm23IO = <span class="keyword">nullptr</span>;</div>
 <div class="line"><a name="l01197"></a><span class="lineno"> 1197</span>&#160;  <span class="keywordflow">if</span> (hasReferenceDelm23 &amp;&amp; hRefDelm23Shape) {</div>
 <div class="line"><a name="l01198"></a><span class="lineno"> 1198</span>&#160;    TH1D *hRefDelm23IOOverlay = (TH1D*)hRefDelm23Shape-&gt;Clone(<span class="stringliteral">&quot;hRefDelm23IO_overlay_linear&quot;</span>);</div>
-<div class="line"><a name="l01199"></a><span class="lineno"> 1199</span>&#160;    hRefDelm23IOOverlay-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l01199"></a><span class="lineno"> 1199</span>&#160;    hRefDelm23IOOverlay-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l01200"></a><span class="lineno"> 1200</span>&#160;    hRefDelm23IOOverlay-&gt;GetXaxis()-&gt;SetRangeUser(delm23_io_min, delm23_io_max);</div>
 <div class="line"><a name="l01201"></a><span class="lineno"> 1201</span>&#160;    hRefDelm23IOOverlay-&gt;SetLineColor(kMagenta + 2);</div>
 <div class="line"><a name="l01202"></a><span class="lineno"> 1202</span>&#160;    hRefDelm23IOOverlay-&gt;SetLineWidth(3);</div>
@@ -1305,7 +1305,7 @@ $(function() {
 <div class="line"><a name="l01225"></a><span class="lineno"> 1225</span>&#160;  <span class="keywordflow">if</span> (hasReferenceDelm23 &amp;&amp; hRefDelm23Shape) {</div>
 <div class="line"><a name="l01226"></a><span class="lineno"> 1226</span>&#160;    std::cout &lt;&lt; <span class="stringliteral">&quot;Drawing reference delm23 shape for NO&quot;</span> &lt;&lt; std::endl;</div>
 <div class="line"><a name="l01227"></a><span class="lineno"> 1227</span>&#160;    TH1D *hRefDelm23NOOverlay = (TH1D*)hRefDelm23Shape-&gt;Clone(<span class="stringliteral">&quot;hRefDelm23NO_overlay_linear&quot;</span>);</div>
-<div class="line"><a name="l01228"></a><span class="lineno"> 1228</span>&#160;    hRefDelm23NOOverlay-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l01228"></a><span class="lineno"> 1228</span>&#160;    hRefDelm23NOOverlay-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l01229"></a><span class="lineno"> 1229</span>&#160;    hRefDelm23NOOverlay-&gt;GetXaxis()-&gt;SetRangeUser(delm23_no_min, delm23_no_max);</div>
 <div class="line"><a name="l01230"></a><span class="lineno"> 1230</span>&#160;    hRefDelm23NOOverlay-&gt;SetLineColor(kMagenta + 2);</div>
 <div class="line"><a name="l01231"></a><span class="lineno"> 1231</span>&#160;    hRefDelm23NOOverlay-&gt;SetLineWidth(3);</div>
@@ -1362,7 +1362,7 @@ $(function() {
 <div class="line"><a name="l01282"></a><span class="lineno"> 1282</span>&#160;  TLegend *legRefSin = <span class="keyword">nullptr</span>;</div>
 <div class="line"><a name="l01283"></a><span class="lineno"> 1283</span>&#160;  <span class="keywordflow">if</span> (hasReferenceSin2Th23 &amp;&amp; hRefSin2Th23Shape) {</div>
 <div class="line"><a name="l01284"></a><span class="lineno"> 1284</span>&#160;      TH1D *hRefSinOverlay = (TH1D*)hRefSin2Th23Shape-&gt;Clone(<span class="stringliteral">&quot;hRefSin2Th23_overlay_linear&quot;</span>);</div>
-<div class="line"><a name="l01285"></a><span class="lineno"> 1285</span>&#160;      hRefSinOverlay-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l01285"></a><span class="lineno"> 1285</span>&#160;      hRefSinOverlay-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l01286"></a><span class="lineno"> 1286</span>&#160;      <span class="keywordtype">double</span> refIntegral = hRefSinOverlay-&gt;Integral();</div>
 <div class="line"><a name="l01287"></a><span class="lineno"> 1287</span>&#160;      <span class="keywordflow">if</span> (refIntegral &gt; 0) {</div>
 <div class="line"><a name="l01288"></a><span class="lineno"> 1288</span>&#160;        hRefSinOverlay-&gt;Scale(h1d_sinth23-&gt;Integral() / refIntegral);</div>
@@ -1491,7 +1491,7 @@ $(function() {
 <div class="line"><a name="l01411"></a><span class="lineno"> 1411</span>&#160;  TLegend *legRefLog = <span class="keyword">nullptr</span>;</div>
 <div class="line"><a name="l01412"></a><span class="lineno"> 1412</span>&#160;  <span class="keywordflow">if</span> (hasReferenceDcp &amp;&amp; hRefDcpShape) {</div>
 <div class="line"><a name="l01413"></a><span class="lineno"> 1413</span>&#160;    TH1D *hRefOverlayLog = (TH1D*)hRefDcpShape-&gt;Clone(<span class="stringliteral">&quot;hRefDcpShape_overlay_log&quot;</span>);</div>
-<div class="line"><a name="l01414"></a><span class="lineno"> 1414</span>&#160;    hRefOverlayLog-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l01414"></a><span class="lineno"> 1414</span>&#160;    hRefOverlayLog-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l01415"></a><span class="lineno"> 1415</span>&#160;    <span class="keywordtype">double</span> refIntegral = hRefOverlayLog-&gt;Integral();</div>
 <div class="line"><a name="l01416"></a><span class="lineno"> 1416</span>&#160;    <span class="keywordflow">if</span> (refIntegral &gt; 0) {</div>
 <div class="line"><a name="l01417"></a><span class="lineno"> 1417</span>&#160;      hRefOverlayLog-&gt;Scale(h1d_delta_cp_log-&gt;Integral() / refIntegral);</div>
@@ -1512,7 +1512,7 @@ $(function() {
 <div class="line"><a name="l01432"></a><span class="lineno"> 1432</span>&#160;  <span class="keywordflow">if</span> (hasReferenceLLH_Dcp &amp;&amp; hRefLLH_Dcp) {</div>
 <div class="line"><a name="l01433"></a><span class="lineno"> 1433</span>&#160;    <span class="comment">// Resample LLH histogram to match log-plot binning</span></div>
 <div class="line"><a name="l01434"></a><span class="lineno"> 1434</span>&#160;    TH1D *hLLHResampLog = <span class="keyword">new</span> TH1D(<span class="stringliteral">&quot;hRefLLH_dcp_resamp_log&quot;</span>, <span class="stringliteral">&quot;&quot;</span>, h1d_delta_cp_log-&gt;GetNbinsX(), h1d_delta_cp_log-&gt;GetXaxis()-&gt;GetXmin(), h1d_delta_cp_log-&gt;GetXaxis()-&gt;GetXmax());</div>
-<div class="line"><a name="l01435"></a><span class="lineno"> 1435</span>&#160;    hLLHResampLog-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l01435"></a><span class="lineno"> 1435</span>&#160;    hLLHResampLog-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l01436"></a><span class="lineno"> 1436</span>&#160;    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 1; i &lt;= hLLHResampLog-&gt;GetNbinsX(); ++i) {</div>
 <div class="line"><a name="l01437"></a><span class="lineno"> 1437</span>&#160;      <span class="keywordtype">double</span> xlow = hLLHResampLog-&gt;GetBinLowEdge(i);</div>
 <div class="line"><a name="l01438"></a><span class="lineno"> 1438</span>&#160;      <span class="keywordtype">double</span> xhigh = hLLHResampLog-&gt;GetBinLowEdge(i+1);</div>
@@ -1580,7 +1580,7 @@ $(function() {
 <div class="line"><a name="l01500"></a><span class="lineno"> 1500</span>&#160;  drawAsimovLineWithLegend(asimovDcp);</div>
 <div class="line"><a name="l01501"></a><span class="lineno"> 1501</span>&#160;  <span class="keywordflow">if</span> (hasReferenceLLH_Dcp_IO &amp;&amp; hRefLLH_Dcp_IO) {</div>
 <div class="line"><a name="l01502"></a><span class="lineno"> 1502</span>&#160;    TH1D *hLLHIO = <span class="keyword">new</span> TH1D(<span class="stringliteral">&quot;hRefLLH_dcp_io_resamp&quot;</span>, <span class="stringliteral">&quot;&quot;</span>, h1d_delta_cp_io_log-&gt;GetNbinsX(), h1d_delta_cp_io_log-&gt;GetXaxis()-&gt;GetXmin(), h1d_delta_cp_io_log-&gt;GetXaxis()-&gt;GetXmax());</div>
-<div class="line"><a name="l01503"></a><span class="lineno"> 1503</span>&#160;    hLLHIO-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l01503"></a><span class="lineno"> 1503</span>&#160;    hLLHIO-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l01504"></a><span class="lineno"> 1504</span>&#160;    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 1; i &lt;= hLLHIO-&gt;GetNbinsX(); ++i) {</div>
 <div class="line"><a name="l01505"></a><span class="lineno"> 1505</span>&#160;      <span class="keywordtype">double</span> xlow = hLLHIO-&gt;GetBinLowEdge(i);</div>
 <div class="line"><a name="l01506"></a><span class="lineno"> 1506</span>&#160;      <span class="keywordtype">double</span> xhigh = hLLHIO-&gt;GetBinLowEdge(i+1);</div>
@@ -1636,7 +1636,7 @@ $(function() {
 <div class="line"><a name="l01556"></a><span class="lineno"> 1556</span>&#160;  drawAsimovLineWithLegend(asimovDcp);</div>
 <div class="line"><a name="l01557"></a><span class="lineno"> 1557</span>&#160;  <span class="keywordflow">if</span> (hasReferenceLLH_Dcp_NO &amp;&amp; hRefLLH_Dcp_NO) {</div>
 <div class="line"><a name="l01558"></a><span class="lineno"> 1558</span>&#160;    TH1D *hLLHNO = <span class="keyword">new</span> TH1D(<span class="stringliteral">&quot;hRefLLH_dcp_no_resamp&quot;</span>, <span class="stringliteral">&quot;&quot;</span>, h1d_delta_cp_no_log-&gt;GetNbinsX(), h1d_delta_cp_no_log-&gt;GetXaxis()-&gt;GetXmin(), h1d_delta_cp_no_log-&gt;GetXaxis()-&gt;GetXmax());</div>
-<div class="line"><a name="l01559"></a><span class="lineno"> 1559</span>&#160;    hLLHNO-&gt;SetDirectory(0);</div>
+<div class="line"><a name="l01559"></a><span class="lineno"> 1559</span>&#160;    hLLHNO-&gt;SetDirectory(<span class="keyword">nullptr</span>);</div>
 <div class="line"><a name="l01560"></a><span class="lineno"> 1560</span>&#160;    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 1; i &lt;= hLLHNO-&gt;GetNbinsX(); ++i) {</div>
 <div class="line"><a name="l01561"></a><span class="lineno"> 1561</span>&#160;      <span class="keywordtype">double</span> xlow = hLLHNO-&gt;GetBinLowEdge(i);</div>
 <div class="line"><a name="l01562"></a><span class="lineno"> 1562</span>&#160;      <span class="keywordtype">double</span> xhigh = hLLHNO-&gt;GetBinLowEdge(i+1);</div>

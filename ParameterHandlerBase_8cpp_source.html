@@ -624,7 +624,7 @@ $(function() {
 <div class="line"><a name="l00541"></a><span class="lineno">  541</span>&#160;<span class="preprocessor">    #endif</span></div>
 <div class="line"><a name="l00542"></a><span class="lineno">  542</span>&#160;    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; <a class="code" href="classParameterHandlerBase.html#a8d9a71d60c526da6b9ef9d276b1a2fad">_fNumPar</a>; ++i) {</div>
 <div class="line"><a name="l00543"></a><span class="lineno">  543</span>&#160;      <span class="comment">// If parameter isn&#39;t fixed</span></div>
-<div class="line"><a name="l00544"></a><span class="lineno">  544</span>&#160;      <span class="keywordflow">if</span> (!<a class="code" href="classParameterHandlerBase.html#a78ffc15979c158c7a3e3eb7bd40a4e79">IsParameterFixed</a>(i) &gt; 0.0) {</div>
+<div class="line"><a name="l00544"></a><span class="lineno">  544</span>&#160;      <span class="keywordflow">if</span> (!<a class="code" href="classParameterHandlerBase.html#a78ffc15979c158c7a3e3eb7bd40a4e79">IsParameterFixed</a>(i)) {</div>
 <div class="line"><a name="l00545"></a><span class="lineno">  545</span>&#160;        <a class="code" href="classParameterHandlerBase.html#a166763aa1cc313512fb502bca6ea8a2c">randParams</a>[i] = <a class="code" href="namespaceM3_1_1rand.html#a952155f291230e2818766fec0997d551">M3::rand::Gaus</a>(0, 1);</div>
 <div class="line"><a name="l00546"></a><span class="lineno">  546</span>&#160;        <span class="comment">// If parameter IS fixed</span></div>
 <div class="line"><a name="l00547"></a><span class="lineno">  547</span>&#160;      } <span class="keywordflow">else</span> {</div>
