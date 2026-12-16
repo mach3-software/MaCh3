@@ -19,7 +19,7 @@
 namespace M3{
 RHatModule::~RHatModule() = default;
 
-MaCh3ArgumentParser* RHatModule::get_parser(){
+MaCh3ArgumentParser* RHatModule::get_parser() {
   m_parser = std::make_unique<MaCh3ArgumentParser>("rhat", "1.0", argparse::default_arguments::help);
   m_parser->add_description("Tool for computing the R-hat diagnostic for MCMC chains.");
   m_parser->add_argument("n-thin")
@@ -30,6 +30,9 @@ MaCh3ArgumentParser* RHatModule::get_parser(){
   m_parser->add_argument("--high-mem")
     .help("Enable high memory mode.")
     .flag();
+  m_parser->add_argument("--seed")
+    .help("Seed for random throws.")
+    .scan<'i', int>();
   m_parser->add_argument("mcmc-chain")
     .help("MCMC chain root files")
     .metavar("MCMC_CHAIN1 [MCMC_CHAIN2 [...]]")
@@ -45,7 +48,7 @@ int RHatModule::Run() {
   std::vector<std::string> MCMCFile;
   auto mcmc_chain_args = m_parser->get<std::vector<std::string>>("mcmc-chain");
 
-  if (mcmc_chain_args.empty()){  // No MCMC chain files provided, shouldn't be possible with the argparser req.
+  if (mcmc_chain_args.empty()){ // No MCMC chain files provided, shouldn't be possible with the argparser req.
     MACH3LOG_ERROR("Wrong arguments");
     MACH3LOG_ERROR("./RHat NThin MCMCchain_1.root MCMCchain_2.root MCMCchain_3.root ... [how many you like]");
     throw MaCh3Exception(__FILE__ , __LINE__ );
@@ -75,9 +78,13 @@ int RHatModule::Run() {
     }
   }
 
+  if (auto seed = m_parser->present<int>("--seed")) {
+    MACH3LOG_INFO("Setting seed to {}", *seed);
+    M3::rand::SetSeed(*seed);
+  }
   auto RHatCalc = std::make_unique<RHatCalculator>(high_mem, mcmc_chain_args, NThinToys);
   RHatCalc->RunDiagnostic();
 
   return 0;
 }
-}
+} // end namespace

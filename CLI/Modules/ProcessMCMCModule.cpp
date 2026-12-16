@@ -46,6 +46,9 @@ MaCh3ArgumentParser* ProcessMCMCModule::get_parser(){
     .help("Config file.")
     .metavar("CONFIG")
     .required();
+ m_parser->add_argument("--seed")
+    .help("Seed for random throws.")
+    .scan<'i', int>();
   m_parser->add_argument("mcmc-chain")
     .help("MCMC chain root files and titles.\n"
           "single chain mode: MCMC_CHAIN1\n"
@@ -59,6 +62,10 @@ MaCh3ArgumentParser* ProcessMCMCModule::get_parser(){
 
 int ProcessMCMCModule::Run() {
   SetMaCh3LoggerFormat();
+  if (auto seed = m_parser->present<int>("--seed")) {
+    MACH3LOG_INFO("Setting seed to {}", *seed);
+    M3::rand::SetSeed(*seed);
+  }
   nFiles = 0;
   config = m_parser->get<std::string>("config");
   auto mcmc_chain_args = m_parser->get<std::vector<std::string>>("mcmc-chain");
@@ -908,4 +915,4 @@ void ProcessMCMCModule::KolmogorovSmirnovTest(const std::vector<std::unique_ptr<
     Posterior->Print(canvasname);
   } //End loop over parameter
 }
-}
+} // end namespace
