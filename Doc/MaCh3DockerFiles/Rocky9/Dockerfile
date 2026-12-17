@@ -53,7 +53,7 @@ RUN pip wheel --no-cache-dir --no-deps -w /wheels .
 ############################
 # Stage 2: final image
 ############################
-FROM python_base
+FROM ${BASE_IMAGE}
 
 LABEL maintainer="The MaCh3 Collaboration"
 LABEL website="https://mach3-software.github.io/MaCh3/"
