@@ -46,11 +46,7 @@ void MR2T2::ProposeStep() {
         // Get the likelihood from the systematics
         syst_llh[s] = systematics[s]->GetLikelihood();
         llh += syst_llh[s];
-
-#ifdef MACH3_DEBUG
-        if (debug)
-            debugFile << "LLH after " << systematics[s]->GetName() << " " << llh << std::endl;
-#endif
+        MACH3LOG_DEBUG("LLH after {} {}", systematics[s]->GetName(), llh);
     }
 
     // if we're using the multicanonical method, we need to add the penalty to the
@@ -60,16 +56,11 @@ void MR2T2::ProposeStep() {
         // weighting it using the beta value to increase or decrease the strength of
         // the penalty
         double multicanonical_penalty = multicanonicalHandler->GetMulticanonicalWeight();
-
-#ifdef MACH3_DEBUG
-        // Print the multicanonical penalty and the delta_cp and delm23 values to the debug file
-        if (debug) {
-            auto delta_cp_value = *multicanonicalHandler->multicanonicalVarValue;
-            auto delm23_value = *multicanonicalHandler->multicanonicalVar_dm23_value;
-            debugFile << " delta_cp: " << delta_cp_value << " delm23: " << delm23_value << " multicanonical_penalty: " << multicanonical_penalty << std::endl;
-        }
-#endif
-
+        // Print the multicanonical penalty and the delta_cp and delm23 values
+        MACH3LOG_DEBUG("delta_cp: {} delm23: {} multicanonical_penalty: {}",
+                       *multicanonicalHandler->multicanonicalVarValue,
+                       *multicanonicalHandler->multicanonicalVar_dm23_value,
+                       multicanonical_penalty);
         llh += multicanonical_penalty;
 
         MACH3LOG_DEBUG("Delta CP value: {}", *multicanonicalHandler->multicanonicalVarValue);
@@ -82,10 +73,7 @@ void MR2T2::ProposeStep() {
     if (llh >= M3::_LARGE_LOGL_)
     {
         out_of_bounds = true;
-#ifdef MACH3_DEBUG
-        if (debug)
-            debugFile << "Rejecting based on boundary" << std::endl;
-#endif
+        MACH3LOG_DEBUG("Rejecting based on boundary");
     }
 
     // Only reweight when we have a good parameter configuration
@@ -105,10 +93,7 @@ void MR2T2::ProposeStep() {
             // Get the sample likelihoods and add them
             sample_llh[i] = samples[i]->GetLikelihood();
             llh += sample_llh[i];
-#ifdef MACH3_DEBUG
-            if (debug)
-                debugFile << "LLH after sample " << i << " " << llh << std::endl;
-#endif
+            MACH3LOG_DEBUG("LLH after sample {} {}", i, llh);
         }
         // For when we don't have to reweight, set sample to madness
     }
@@ -118,10 +103,7 @@ void MR2T2::ProposeStep() {
         {
             // Set the sample_llh[i] to be madly high also to signify a step out of bounds
             sample_llh[i] = M3::_LARGE_LOGL_;
-#ifdef MACH3_DEBUG
-            if (debug)
-                debugFile << "LLH after REJECT sample " << i << " " << llh << std::endl;
-#endif
+            MACH3LOG_DEBUG("LLH after REJECT sample {} {}", i, llh);
         }
     }
     // Save the proposed likelihood (class member)

@@ -17,6 +17,10 @@ Manager::Manager(const YAML::Node ConfigNode) {
 // *************************
 void Manager::Initialise() {
 // *************************
+  if (config["LoggerSing"]) {
+    auto sink_file = Get<std::string>(config["LoggerSing"], __FILE__ , __LINE__);
+    M3::SetLoggerSink(sink_file, true);
+  }
   SetMaCh3LoggerFormat();
   M3::Utils::MaCh3Welcome();
 

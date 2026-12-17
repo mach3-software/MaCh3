@@ -16,8 +16,7 @@ PSO::PSO(Manager *man) : LikelihoodFit(man) {
 
   fDim = 0;
 
-  if(fTestLikelihood)
-  {
+  if(fTestLikelihood) {
     fDim = Get<int>(fitMan->raw()["General"]["PSO"]["TestLikelihoodDim"], __FILE__, __LINE__);
   }
 }
@@ -44,7 +43,6 @@ void PSO::RunMCMC(){
       paramlist.emplace_back(fParticles);
       outTree->Branch(Form("Parameter_%d", i), paramlist[i].data(), Form("Parameter_%d[nParts]/D",i));
     }
-//  vel = new double[fParticles];
     outTree->Branch("vel", vel, "vel[nParts]/D");
   }
 
@@ -371,7 +369,7 @@ double PSO::swarmIterate(){
         paramlist[j][i] = new_pos[j];
         velo += new_velocity[j]*new_velocity[j];
       }
-      vel[i] = sqrt(velo);
+      vel[i] = std::sqrt(velo);
     }
 
     system[i]->set_velocity(new_velocity);
