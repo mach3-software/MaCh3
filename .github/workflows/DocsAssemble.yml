@@ -1,0 +1,116 @@
+name: Assemble documentation
+
+on:
+  workflow_call:
+    inputs:
+      base_url:
+        description: GitHub Pages base URL
+        required: true
+        type: string
+    outputs:
+      publish:
+        description: Whether the assembled site should be deployed
+        value: ${{ jobs.assemble.outputs.publish }}
+      artifact_name:
+        description: Name of the assembled Pages artifact
+        value: ${{ jobs.assemble.outputs.artifact_name }}
+
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      publish: ${{ steps.revision.outputs.publish }}
+      artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Checkout publishing tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check documentation revision
+        id: revision
+        shell: bash
+        run: |
+          publish=true
+          if [ "$GITHUB_REF" = "refs/heads/develop" ]; then
+            remote=$(git ls-remote --exit-code origin refs/heads/develop)
+            head_sha=${remote%%[[:space:]]*}
+            if [ "$GITHUB_SHA" != "$head_sha" ]; then
+              echo "Skipping superseded develop build $GITHUB_SHA (current head: $head_sha)"
+              publish=false
+            fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+      - name: Download current documentation
+        if: steps.revision.outputs.publish == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: SphinxHTML
+          path: current-docs
+
+      - name: Download Doxygen documentation
+        if: steps.revision.outputs.publish == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: DocumentationHTML
+          path: current-doxygen
+
+      - name: Restore published versions
+        if: steps.revision.outputs.publish == 'true'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          published=$(git ls-remote --heads origin refs/heads/docs-site)
+          if [ -n "$published" ]; then
+            git fetch --depth=1 origin refs/heads/docs-site
+            git worktree add --detach site FETCH_HEAD
+          else
+            empty_tree=$(git mktree </dev/null)
+            initial_commit=$(printf 'Initialize documentation archive\n' | git commit-tree "$empty_tree")
+            git worktree add --detach site "$initial_commit"
+          fi
+
+      - name: Preserve upstream Doxygen before migration
+        if: steps.revision.outputs.publish == 'true' && github.repository == 'mach3-software/MaCh3'
+        shell: bash
+        run: |
+          if [ ! -d site/.Archive ] || \
+             { [ "$GITHUB_REF" != "refs/heads/develop" ] && [ ! -f site/legacy/develop/index.html ]; }; then
+            git clone --depth=1 --branch gh-pages \
+              https://github.com/mach3-software/MaCh3.git legacy-site
+          fi
+
+      - name: Assemble versioned site
+        if: steps.revision.outputs.publish == 'true'
+        env:
+          DOCS_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'develop' }}
+          DOCS_BASE_URL: ${{ inputs.base_url }}
+          PRESERVE_LEGACY: ${{ github.repository == 'mach3-software/MaCh3' }}
+        run: |
+          options=()
+          if [ "$PRESERVE_LEGACY" = "true" ]; then
+            options+=(--preserve-legacy)
+          fi
+          python3 .github/CIscripts/publish_docs.py \
+            --source current-docs --destination site \
+            --version "$DOCS_VERSION" --base-url "$DOCS_BASE_URL" \
+            --legacy-manifest Doc/unified_docs/_static/legacy-versions.json \
+            --legacy-site legacy-site --doxygen-source current-doxygen "${options[@]}"
+
+      - name: Save published versions
+        if: steps.revision.outputs.publish == 'true'
+        run: |
+          git -C site add --all
+          if ! git -C site diff --cached --quiet; then
+            git -C site commit -m "Update documentation for $GITHUB_REF_NAME"
+            git push origin "$(git -C site rev-parse HEAD):refs/heads/docs-site"
+          fi
+
+      - name: Upload complete GitHub Pages site
+        if: steps.revision.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: site

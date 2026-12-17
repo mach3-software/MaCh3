@@ -1,7 +1,7 @@
 ---
-# This is a basic workflow make doxygen documentation 
+# Build the legacy Doxygen documentation.
 
-name: Doxygen
+name: Legacy Doxygen
 
 # Controls when the workflow will run
 on:
@@ -14,9 +14,7 @@ on:
 # A workflow run is made up of one or more jobs that can run 
 # sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "Doxygen"
-  
-  Doxygen:
+  legacy-doxygen:
     # The type of runner that the job will run on
     runs-on: ubuntu-latest
 
@@ -63,14 +61,14 @@ jobs:
           name: DoxygenHTML
           path: Doc/html
 
-  Sphinx:
+  legacy-pymach3-sphinx:
     # The type of runner that the job will run on
     runs-on: ubuntu-latest
     
     container:
       image: ghcr.io/mach3-software/mach3:alma9v2.7.1
 
-    needs: Doxygen
+    needs: legacy-doxygen
       
     steps:
     
@@ -95,8 +93,8 @@ jobs:
           make -j4
           make install
           
-      ## EM: Now generate the sphinx documentation
-      - name: Sphinx Build    
+      ## EM: Now generate the legacy pyMaCh3 Sphinx documentation
+      - name: Build legacy pyMaCh3 Sphinx docs
         working-directory: Doc/sphinx
         run: | 
           source ../../build/bin/setup.MaCh3.sh
@@ -105,8 +103,8 @@ jobs:
           pip install -r requirements.txt 
           make html
           
-      ## EM: Move the generated sphinx docs into the final html folder
-      - name: Move Sphinx Docs
+      ## EM: Move the generated legacy pyMaCh3 Sphinx docs into the final html folder
+      - name: Move legacy pyMaCh3 Sphinx docs
         run: |
           mkdir to-upload/pyMaCh3
           mv Doc/sphinx/build/html/* to-upload/pyMaCh3/

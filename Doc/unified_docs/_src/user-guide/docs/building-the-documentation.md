@@ -173,13 +173,17 @@ Reference Python entries using fully qualified roles, for example
 
 ## Publishing with GitHub Pages
 
-The Documentation workflow builds the checked-out MaCh3 revision and its Python
-bindings in the MaCh3 container, then builds Sphinx using the same interpreter.
+The Documentation workflow calls the reusable Sphinx workflow to build the
+checked-out MaCh3 revision and its Python bindings in the MaCh3 container,
+then builds Sphinx using the same interpreter. The Sphinx workflow can also be
+run manually to produce an artifact without publishing.
 It builds Doxygen 1.18.0 because AlmaLinux's older Doxygen misparses C++17
 attributes in some public headers.
 The container supplies the build environment, not the version of pyMaCh3 to
 document. Every successful build uploads a `SphinxHTML` artifact for review,
 including on pull requests.
+For publishing, the Documentation workflow calls the reusable assembly
+workflow after both the Sphinx and legacy Doxygen builds succeed.
 
 To enable deployment for a repository:
 

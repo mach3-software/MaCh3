@@ -8,12 +8,13 @@ import yaml
 
 
 WORKFLOW = Path(__file__).resolve().parents[1] / "workflows/Docs.yml"
+ASSEMBLE_WORKFLOW = WORKFLOW.with_name("DocsAssemble.yml")
 
 
 class RevisionGuardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["assemble"]["steps"]
+        steps = yaml.safe_load(ASSEMBLE_WORKFLOW.read_text())["jobs"]["assemble"]["steps"]
         cls.guard = next(step for step in steps if step.get("id") == "revision")
         cls.following_steps = steps[steps.index(cls.guard) + 1:]
 
@@ -68,7 +69,7 @@ class RevisionGuardTests(unittest.TestCase):
                 self.assertIn("steps.revision.outputs.publish == 'true'", step["if"])
 
     def test_development_and_release_deployments_pass_the_doxygen_artifact(self):
-        steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["assemble"]["steps"]
+        steps = yaml.safe_load(ASSEMBLE_WORKFLOW.read_text())["jobs"]["assemble"]["steps"]
         assemble = next(step for step in steps if step["name"] == "Assemble versioned site")
         script = 'python3() { printf "%s\\n" "$@"; }\n' + assemble["run"]
         for version in ("develop", "v3.0.0", "v3.0.0-rc.1"):
@@ -82,16 +83,57 @@ class RevisionGuardTests(unittest.TestCase):
 
     def test_release_deployments_require_the_doxygen_job_and_artifact(self):
         jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
-        self.assertIn("startsWith(github.ref, 'refs/tags/v')", jobs["doxygen"]["if"])
-        self.assertIn("needs.doxygen.result == 'success'", jobs["assemble"]["if"])
-        download = next(step for step in jobs["assemble"]["steps"]
+        self.assertIn("startsWith(github.ref, 'refs/tags/v')", jobs["legacy-doxygen"]["if"])
+        self.assertEqual(jobs["legacy-doxygen"]["uses"], "./.github/workflows/DocsLegacyDoxygen.yml")
+        self.assertIn("legacy-doxygen", jobs["assemble"]["needs"])
+        self.assertIn("needs.legacy-doxygen.result == 'success'", jobs["assemble"]["if"])
+        steps = yaml.safe_load(ASSEMBLE_WORKFLOW.read_text())["jobs"]["assemble"]["steps"]
+        download = next(step for step in steps
                         if step["name"] == "Download Doxygen documentation")
         self.assertIn("steps.revision.outputs.publish == 'true'", download["if"])
         self.assertEqual(download["with"]["name"], "DocumentationHTML")
 
+    def test_legacy_sphinx_waits_for_legacy_doxygen(self):
+        workflow = WORKFLOW.with_name("DocsLegacyDoxygen.yml")
+        jobs = yaml.safe_load(workflow.read_text())["jobs"]
+        self.assertEqual(jobs["legacy-pymach3-sphinx"]["needs"], "legacy-doxygen")
+        upload = next(step for step in jobs["legacy-doxygen"]["steps"]
+                      if step.get("name") == "Upload Doxygen Artifact")
+        download = next(step for step in jobs["legacy-pymach3-sphinx"]["steps"]
+                        if step.get("name") == "Download Doxygen Artifact")
+        self.assertEqual(upload["with"]["name"], download["with"]["name"])
+
+    def test_sphinx_workflow_exposes_pages_url_and_build_artifact(self):
+        caller = yaml.safe_load(WORKFLOW.read_text())["jobs"]
+        sphinx = yaml.load(WORKFLOW.with_name("DocsSphinx.yml").read_text(), Loader=yaml.BaseLoader)
+        build = sphinx["jobs"]["build"]
+        self.assertEqual(caller["build"]["uses"], "./.github/workflows/DocsSphinx.yml")
+        self.assertEqual(caller["build"]["permissions"]["pages"], "read")
+        self.assertEqual(build["outputs"]["base_url"], "${{ steps.pages.outputs.base_url }}")
+        self.assertEqual(
+            sphinx["on"]["workflow_call"]["outputs"]["base_url"]["value"],
+            "${{ jobs.build.outputs.base_url }}",
+        )
+        self.assertIn("build", caller["assemble"]["needs"])
+        self.assertEqual(caller["assemble"]["with"]["base_url"], "${{ needs.build.outputs.base_url }}")
+        assembly = yaml.load(ASSEMBLE_WORKFLOW.read_text(), Loader=yaml.BaseLoader)
+        self.assertEqual(assembly["on"]["workflow_call"]["inputs"]["base_url"]["type"], "string")
+        self.assertEqual(assembly["on"]["workflow_call"]["inputs"]["base_url"]["required"], "true")
+        steps = assembly["jobs"]["assemble"]["steps"]
+        assemble = next(step for step in steps
+                        if step["name"] == "Assemble versioned site")
+        self.assertEqual(assemble["env"]["DOCS_BASE_URL"], "${{ inputs.base_url }}")
+        upload = next(step for step in build["steps"]
+                      if step.get("name") == "Upload documentation for review")
+        download = next(step for step in steps
+                        if step.get("name") == "Download current documentation")
+        self.assertEqual(upload["with"]["name"], download["with"]["name"])
+
     def test_artifact_is_published_in_a_separate_job_per_attempt(self):
         workflow = yaml.safe_load(WORKFLOW.read_text())
-        assemble = workflow["jobs"]["assemble"]
+        caller = workflow["jobs"]["assemble"]
+        assembly = yaml.load(ASSEMBLE_WORKFLOW.read_text(), Loader=yaml.BaseLoader)
+        assemble = assembly["jobs"]["assemble"]
         deploy = workflow["jobs"]["deploy"]
         upload = next(step for step in assemble["steps"]
                       if step["name"] == "Upload complete GitHub Pages site")
@@ -100,8 +142,14 @@ class RevisionGuardTests(unittest.TestCase):
         self.assertIn("github.run_attempt", artifact)
         self.assertEqual(deploy["needs"], "assemble")
         self.assertEqual(deploy["if"], "needs.assemble.outputs.publish == 'true'")
+        self.assertEqual(caller["uses"], "./.github/workflows/DocsAssemble.yml")
+        self.assertEqual(caller["permissions"]["contents"], "write")
+        self.assertEqual(assemble["permissions"]["contents"], "write")
         self.assertEqual(assemble["outputs"]["publish"], "${{ steps.revision.outputs.publish }}")
         self.assertEqual(assemble["outputs"]["artifact_name"], artifact)
+        outputs = assembly["on"]["workflow_call"]["outputs"]
+        self.assertEqual(outputs["publish"]["value"], "${{ jobs.assemble.outputs.publish }}")
+        self.assertEqual(outputs["artifact_name"]["value"], "${{ jobs.assemble.outputs.artifact_name }}")
         self.assertEqual(
             deploy["steps"][0]["with"]["artifact_name"],
             "${{ needs.assemble.outputs.artifact_name }}",
