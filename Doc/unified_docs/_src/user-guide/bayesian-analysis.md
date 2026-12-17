@@ -7,21 +7,21 @@
 ## Posteriors
 Marginalised posterior is the standard output of MCMC. PDF is mean, Gauss indicates Gaussian fit to posterior while HPD (Highest Posterior Density Point). In most cases parameter posteriors are Gaussian, then all 3 values would give the same result. However, the strength of MCMC is that there is no assumption about gaussiantiy, and it can handle non-Gaussian parameters.
 
-<img width="350" src="../_static/images/bayesian-analysis-01.png">
+<img width="350" src="images/bayesian-analysis-01.png">
 
 This plot will all be produced when running ProcessMCMC.
 
 ## Parameter Plot
 This plot is summarising 1D posteriors in more compact way. It is being printed by default. 1sigma errors are same as in 1D marginalised distribution.
 
-<img width="350" src="../_static/images/bayesian-analysis-02.png">
+<img width="350" src="images/bayesian-analysis-02.png">
 
 Since these plots are often targeted for publication, there is a tool called **GetPosftitParams** which make this plot with ability group parameter in whatever fashion you like. You can read more [here](https://github.com/mach3-software/MaCh3/wiki/15.-Plotting)
 
 ## Credible Intervals
 This plot helps to tell which values are excluded based on X-credible intervals.
 
-<img width="350" src="../_static/images/bayesian-analysis-03.png">
+<img width="350" src="images/bayesian-analysis-03.png">
 
 To produce, make sure the following field is true.
 ```
@@ -33,7 +33,7 @@ ProcessMCMC:
 Up to this point, we discussed marginalisation of posterior distribution into 1D.
 It is possible to produce 2D marginalised posterior distribution. They are very useful to identify if parameters are correlated or not. In this example, there are strong correlations.
 
-<img width="350" src="../_static/images/bayesian-analysis-04.png">
+<img width="350" src="images/bayesian-analysis-04.png">
 
 This can take some time, though. There are two ways: faster (using multithreading) but requiring lots of RAM, or slower but without RAM requirements. Once you obtain 2D posteriors, you can produce multiple additional plots.
 
@@ -52,7 +52,7 @@ ProcessMCMC:
 
 ## Credible Region
 
-<img width="350" src="../_static/images/bayesian-analysis-05.png">
+<img width="350" src="images/bayesian-analysis-05.png">
 
 ```
 ProcessMCMC:
@@ -66,12 +66,12 @@ By calculating correlation factor between each combination of parameters we crea
 
 Example of such a matrix can be seen below.
 
-<img width="350" src="../_static/images/bayesian-analysis-06.png">
+<img width="350" src="images/bayesian-analysis-06.png">
 
 Since for many parameters such matrices are unreadable, we also produce correlation for each parameter.
 This allows more easily to see with what are the largest correlations for a given parameter.
 
-<img width="350" src="../_static/images/bayesian-analysis-07.png">
+<img width="350" src="images/bayesian-analysis-07.png">
 
 ## Triangle plot
 Triangle plot contains both 1D posterior and 2D posterior for a set of parameters.
@@ -86,13 +86,13 @@ You can specify as many parameters as you like. But also as many combinations as
     - ["Test2", ["Norm_Param_0", "Norm_Param_1"]]
 ```
 
-<img width="350" src="../_static/images/bayesian-analysis-08.png">
+<img width="350" src="images/bayesian-analysis-08.png">
 
 ## Violin plot
 This plot includes posterior distribution and mirrored reflection for each parameter.
 Similar Parameter Plot, but it actually shows shape of distribution.
 
-<img width="350" src="../_static/images/bayesian-analysis-09.png">
+<img width="350" src="images/bayesian-analysis-09.png">
 
 ```
 ProcessMCMC:
@@ -104,7 +104,7 @@ ProcessMCMC:
 This is yet another way of presents posteriors in a compact way. Very similar conceptually to violin plot.
 Matter of taste which you prefer.
 
-<img width="350" src="../_static/images/bayesian-analysis-10.png" />
+<img width="350" src="images/bayesian-analysis-10.png" />
 
 ## Bayes factor and Savage-Dickey
 It is possible to obtain the Bayes factor for different hypothesis
@@ -114,14 +114,14 @@ It is possible to obtain the Bayes factor for different hypothesis
     - ["sin2th_23", ["LO", "UO"], [0, 0.5], [0.5, 1]]
 ```
 
-<img width="350" src="../_static/images/bayesian-analysis-11.png">
+<img width="350" src="images/bayesian-analysis-11.png">
 
 or calculate savage Dickey, which is Bayes factor for point-like hypothesis
 ```
   SavageDickey:
     - ["Alpha_q3", 0.0001, [0, 1]]
 ```
-<img width="350" src="../_static/images/bayesian-analysis-12.png">
+<img width="350" src="images/bayesian-analysis-12.png">
 
 ## Parameter Evolution
 ```
@@ -130,11 +130,11 @@ or calculate savage Dickey, which is Bayes factor for point-like hypothesis
 ```
 Select parameter name and how many frames you want. The more, the longer it takes, so be careful
 
-<img width="350" src="../_static/images/bayesian-analysis-13.gif">
+<img width="350" src="images/bayesian-analysis-13.gif">
 
 ## Bipolar plot
 
-<img width="350" src="../_static/images/bayesian-analysis-14.png">
+<img width="350" src="images/bayesian-analysis-14.png">
 
 ## Reweighting
 Chain reweighting is a technique allowing to test different priors without having to rerun fits.
@@ -145,21 +145,21 @@ An example of default and original chain can be seen below. It should be noted t
 is impossible, as we would be missing phase-space to reweight. Thus, it is safer to run flat prior and reweight to
 for example, 2023 PDG
 
-<img width="350" src="../_static/images/bayesian-analysis-15.png" />
+<img width="350" src="images/bayesian-analysis-15.png" />
 
 ## Oscillation Parameters Only
 ### Jarlskog Invariant
 
-<img width="350" src="../_static/images/bayesian-analysis-16.png">
+<img width="350" src="images/bayesian-analysis-16.png">
 
 ### Pie Plot (Clock Plot)
 
-<img width="350" src="../_static/images/bayesian-analysis-17.png">
+<img width="350" src="images/bayesian-analysis-17.png">
 
 ### PMNS Elements
 
-<img width="350" src="../_static/images/bayesian-analysis-18.png">
+<img width="350" src="images/bayesian-analysis-18.png">
 
 ### Unitarity Triangle
 
-<img width="350" src="../_static/images/bayesian-analysis-19.png">
+<img width="350" src="images/bayesian-analysis-19.png">

@@ -1,6 +1,6 @@
 # Release Notes
 
-<img width="80%" alt="mach3_release_timeline" src="../_static/images/release-notes-01.png" />
+<img width="80%" alt="mach3_release_timeline" src="images/release-notes-01.png" />
 
 Legend:
 * **Bold** - indicate breaking change.

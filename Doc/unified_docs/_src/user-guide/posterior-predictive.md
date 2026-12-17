@@ -29,7 +29,7 @@ where $p(\vec{\theta}|Z)$ is the posterior probability. We obtain the posterior 
 Figure shows the prior and posterior predictive distributions of the number of events. The prior predictive distribution is very wide compared to the posterior predictive distribution, and the relative error on the number of events for this sample has been reduced from 14\% to 0.7\%, which demonstrates how fit can reduce uncertainties.
 
 
-<img width="60%" alt="image" src="../_static/images/posterior-predictive-01.png" />
+<img width="60%" alt="image" src="images/posterior-predictive-01.png" />
 
 This technique is visualised in following animation:
 
@@ -43,7 +43,7 @@ Bayesian posterior predictive $p$-value is meant to estimate how likely we are t
 
 Firstly, an ensemble of parameter values explored by the MCMC, once the stationary state has been reached, is used. We draw parameter values from a random MCMC step after _burn-in_ stage and build the predictions for each sample (by reweighting the nominal MC to drawn parameters values). Then, we statistically fluctuate the drawn prediction by applying Poissonian smearing to each bin. Afterwards, for each sample, we calculate -2LLH between the drawn prediction and its statistical fluctuation: _-LLH(Draw Fluc, Draw)_, and similarly between the drawn prediction and the data distribution: _-LLH(Data, Draw)_. We repeat this process a few thousand times. An example of _-LLH(Data, Draw)_ vs. _-2LLH(Draw Fluc, Draw)_ is shown below.
 
-<img width="60%" alt="image" src="../_static/images/posterior-predictive-02.png" />
+<img width="60%" alt="image" src="images/posterior-predictive-02.png" />
 
 We identify two methods for calculating the $p$-value, statistically fluctuating two different distributions. The first method uses the prediction from the draw _-LLH(Draw Fluc, Draw)_, and the other uses the averaged prediction for all draws and its statistical fluctuation _-LLH(Pred Fluc, Draw)_. On average, we expect the $p$-value from the second method to be better.
 

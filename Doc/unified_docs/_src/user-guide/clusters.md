@@ -2,7 +2,7 @@
 > **Last updated:** 20 Feb 2026
 
 ## Centrum Informatyczne Świerk (CIS), Warsaw Cluster
-<img src="../_static/images/clusters-01.png" width="30%"/>
+<img src="images/clusters-01.png" width="30%"/>
 
 ```
 source /mnt/opt/spack/0.20/share/spack/setup-env.sh
@@ -29,7 +29,7 @@ System: CentOS Linux 7
 ```
 
 ## LXPLUS, CERN Cluster
-<img src="../_static/images/clusters-02.png" width="60%"/>
+<img src="images/clusters-02.png" width="60%"/>
 
 Works with default configuration:
 ```
@@ -40,7 +40,7 @@ ROOT:   6.30/04
 ```
 
 ## Fir/Rorqual/Narval, Digital Research Alliance of Canada
-<img src="../_static/images/clusters-03.png" width="60%"/>
+<img src="images/clusters-03.png" width="60%"/>
 
 ```
 module load root

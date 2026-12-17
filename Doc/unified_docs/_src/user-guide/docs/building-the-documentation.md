@@ -55,6 +55,10 @@ Missing executables, unsuccessful help commands, and runtime errors fail the
 documentation build. On macOS, if the executable cannot locate its libraries,
 also set `DYLD_LIBRARY_PATH` to the build's `lib` directory.
 
+Guide images live in `Doc/unified_docs/_src/user-guide/images/`; paths are
+relative to their Markdown files so they also work in editor previews. MyST's
+`html_image` extension resolves HTML image tags and copies images into the site.
+
 Exhale runs Doxygen during the Sphinx build and writes XML to `Doc/unified_docs/_build/xml/`
 for Breathe to consume. The generated API pages are written to `Doc/unified_docs/_src/api/`
 and are not committed.

@@ -117,6 +117,7 @@ myst_enable_extensions = [
     "dollarmath", # my inline math like $a^2 + b^2 = c^2$
     "amsmath", # enables LaTeX math
     "colon_fence", # allows ::: instead of ``` to denote directives
+    "html_image", # resolve HTML image paths relative to their source documents
 ]
 
 docs_versions_url = os.environ.get("DOCS_VERSIONS_URL", "")
