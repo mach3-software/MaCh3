@@ -1,4 +1,5 @@
 set(HEADERS
+    SampleBinningInfo.h
     BinningHandler.h
     SampleHandlerInterface.h
     SampleHandlerBase.h
