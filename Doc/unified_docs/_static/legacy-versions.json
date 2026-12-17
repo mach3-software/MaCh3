@@ -1,5 +1,5 @@
 [
-  {"version": "legacy-develop", "name": "develop (Doxygen)", "url": "https://mach3-software.github.io/MaCh3/", "legacy": true},
+  {"version": "legacy-develop", "name": "develop (Doxygen)", "url": "https://mach3-software.github.io/MaCh3/legacy/develop/index.html", "legacy": true},
   {"version": "v2.7.0", "name": "v2.7.0 (Doxygen)", "url": "https://mach3-software.github.io/MaCh3/.Archive/v2.7.0/index.html", "legacy": true},
   {"version": "v2.6.0", "name": "v2.6.0 (Doxygen)", "url": "https://mach3-software.github.io/MaCh3/.Archive/v2.6.0/index.html", "legacy": true},
   {"version": "v2.5.0", "name": "v2.5.0 (Doxygen)", "url": "https://mach3-software.github.io/MaCh3/.Archive/v2.5.0/index.html", "legacy": true},
