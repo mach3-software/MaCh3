@@ -89,9 +89,46 @@ void StyleManager::setTH1XRange(TH1 *hist) const {
   if (range.size() != 2) {
     return;
   }
+  TAxis *axis = hist->GetXaxis();
+  const int nbins = axis->GetNbins();
+  // Lower edge: snap to the nearest bin boundary, then use the bin starting there
+  int first = axis->FindFixBin(range[0]);
+  if (first < 1) {
+    first = 1;
+  } else if (first > nbins) {
+    first = nbins;
+  } else {
+    const double lowEdge = axis->GetBinLowEdge(first);
+    const double upEdge  = axis->GetBinUpEdge(first);
+    // closer to the upper edge of this bin -> start at the next bin
+    if (std::abs(range[0] - upEdge) < std::abs(range[0] - lowEdge)) {
+      first = std::min(first + 1, nbins);
+    }
+  }
 
-  MACH3LOG_TRACE("Setting range for kinem: {} with range: [{}, {}]", name, range[0], range[1]);
-  hist->GetXaxis()->SetRangeUser(range[0], range[1]);
+  // Upper edge: snap to the nearest bin boundary, then use the bin ending there
+  int last = axis->FindFixBin(range[1]);
+  if (last > nbins) {
+    last = nbins;
+  } else if (last < 1) {
+    last = 1;
+  } else {
+    const double lowEdge = axis->GetBinLowEdge(last);
+    const double upEdge  = axis->GetBinUpEdge(last);
+    // closer to the lower edge of this bin -> end at the previous bin
+    if (std::abs(range[1] - lowEdge) < std::abs(range[1] - upEdge)) {
+      last = std::max(last - 1, 1);
+    }
+  }
+
+  if (first > last) {
+    MACH3LOG_WARN("Range [{}, {}] for {} collapses to an empty bin range, skipping", range[0], range[1], name);
+    return;
+  }
+
+  MACH3LOG_TRACE("Setting range for kinem: {} requested [{}, {}], using [{}, {}] (bins {}-{})",
+                 name, range[0], range[1], axis->GetBinLowEdge(first), axis->GetBinUpEdge(last), first, last);
+  axis->SetRange(first, last);
 }
 
 double StyleManager::getBinWidthScale(const std::string &Name) const {
