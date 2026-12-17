@@ -14,7 +14,7 @@ on:
 # A workflow run is made up of one or more jobs that can run 
 # sequentially or in parallel
 jobs:
-  legacy-doxygen:
+  build-doxygen:
     # The type of runner that the job will run on
     runs-on: ubuntu-latest
 
@@ -61,14 +61,14 @@ jobs:
           name: DoxygenHTML
           path: Doc/html
 
-  legacy-pymach3-sphinx:
+  build-pymach3-sphinx:
     # The type of runner that the job will run on
     runs-on: ubuntu-latest
     
     container:
       image: ghcr.io/mach3-software/mach3:alma9v2.7.1
 
-    needs: legacy-doxygen
+    needs: build-doxygen
       
     steps:
     
