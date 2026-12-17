@@ -5,8 +5,8 @@ diagnostic tools as subcommands:
 
 - **`process`** analyses MCMC chains, including posterior distributions,
   correlations, credible intervals, and comparisons between chains.
-- **`diag`** runs MCMC diagnostics, including autocorrelation calculations.
-- **`penterm`** calculates penalty terms for selected parameters at each step.
+- **`diagnostics mcmc`** runs MCMC diagnostics, including autocorrelation calculations.
+- **`penaltyterm`** calculates penalty terms for selected parameters at each step.
 
 After building and installing MaCh3, load its environment:
 
@@ -20,19 +20,19 @@ its own help, available without supplying input files:
 
 ```sh
 mach3 process --help
-mach3 diag --help
-mach3 penterm --help
+mach3 diagnostics mcmc --help
+mach3 penaltyterm --help
 ```
 
 ## Examples
 
-Argument order differs between commands. For example:
+For example:
 
 ```sh
 mach3 process processing.yaml chain.root
 mach3 process processing.yaml chain1.root "Fit 1" chain2.root "Fit 2"
-mach3 diag chain.root diagnostics.yaml
-mach3 penterm chain.root penalty.yaml
+mach3 diagnostics mcmc diagnostics.yaml chain.root
+mach3 penaltyterm penalty.yaml chain.root
 ```
 
 These are invocation examples, not ready-to-run analyses: supply your own ROOT
