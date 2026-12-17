@@ -5,7 +5,7 @@ name: Doxygen
 
 # Controls when the workflow will run
 on:
-  # Allow the Documentation and TagDoxygen workflows to run it.
+  # Allow the Documentation workflow to run it.
   workflow_call:
 
   # Allows you to run this workflow manually from the Actions tab

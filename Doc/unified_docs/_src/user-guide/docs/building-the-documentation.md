@@ -255,8 +255,8 @@ python -m http.server --directory Doc/unified_docs/_build/html 8000
 
 The original Doxygen build remains available; it no longer publishes separately,
 so the workflows do not compete. The Documentation workflow builds both Sphinx
-and Doxygen for release tags and publishes them together. TagDoxygen can still
-be run manually to produce an artifact without publishing. The existing upstream
+and Doxygen for release tags and publishes them together. The Doxygen workflow
+can still be run manually to produce an artifact without publishing. The existing upstream
 Doxygen archive is also linked from the Sphinx sidebar.
 
 GitHub Pages serves the static site, including Sphinx's browser-side search.
