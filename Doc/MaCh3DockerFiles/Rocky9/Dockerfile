@@ -3,21 +3,9 @@
 ARG BASE_IMAGE=kamilskwarczynski/nukamil:rocky9cudaroot63612
 
 ############################
-# Stage 0: base + Python (shared by build and final stages)
-############################
-FROM ${BASE_IMAGE} AS python_base
-
-RUN dnf install -y \
-        python3.9 \
-        python3.9-devel \
-        python3-pip && \
-    dnf clean all && \
-    rm -rf /var/cache/dnf
-
-############################
 # Stage 1: build
 ############################
-FROM python_base AS mach3_build
+FROM ${BASE_IMAGE} AS mach3_build
 
 ARG MACH3_VERSION
 ENV MACH3_VERSION=${MACH3_VERSION:-develop}
@@ -72,7 +60,7 @@ LABEL website="https://mach3-software.github.io/MaCh3/"
 LABEL compiler="GNU 11.4.1"
 LABEL root_version="v6.36.12"
 LABEL cuda_version="v12.6.2"
-LABEL python_version="v3.9.25"
+LABEL python_version="v3.12"
 LABEL org.opencontainers.image.description="Official MaCh3 container"
 
 ARG MACH3_VERSION
