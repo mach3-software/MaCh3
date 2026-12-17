@@ -2,7 +2,8 @@
 
 The documentation build needs Python 3.13 or newer, compiled pyMaCh3 bindings
 and their ROOT/MaCh3 runtime libraries, Doxygen 1.9.8 or newer, Graphviz
-(`dot`), BibTeX, and Perl. CI uses Python 3.14 and Doxygen 1.18.0.
+(`dot`), BibTeX, and Perl. CI uses Python 3.14 and Doxygen 1.18.0,
+and installs CMake with the system package manager.
 Doxygen 1.9.8 (Ubuntu 24.04) requires the
 `bibtex` and `perl` executables to generate the API bibliography.
 On Ubuntu, install the system dependencies with:
