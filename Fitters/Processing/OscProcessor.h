@@ -40,6 +40,7 @@ class OscProcessor : public MCMCProcessor {
     /// @author Marvin Pfaff
     /// @note Based on makeUnitarityTriangles.C
     void ProduceUnitarityTriangles();
+
   protected:
     /// @brief Read the Osc cov file and get the input central values and errors
     /// Here we allow Jarlskog Shenanigans

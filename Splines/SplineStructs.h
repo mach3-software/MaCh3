@@ -284,27 +284,30 @@ public:
     SetFunc(spline, InterPolation);
   }
 
+  /// @brief Access coefficient j (0=b, 1=c, 2=d) of knot i in the flat Par array
+  inline M3::float_t& ParAt(const int i, const int j) { return Par[3 * i + j]; }
+  inline const M3::float_t& ParAt(const int i, const int j) const { return Par[3 * i + j]; }
+
   /// @brief constructor taking parameters
   TSpline3_red(M3::float_t *X, M3::float_t *Y, M3::int_t N, M3::float_t **P) : TResponseFunction_red() {
     nPoints = N;
     // Save the parameters for each knot
-    Par = new M3::float_t*[nPoints];
+    Par = new M3::float_t[nPoints*3];
     // Save the positions of the knots
     XPos = new M3::float_t[nPoints];
     // Save the y response at each knot
     YResp = new M3::float_t[nPoints];
     for(int j = 0; j < N; ++j){
-      Par[j] = new M3::float_t[3];
-      Par[j][0] = P[j][0];
-      Par[j][1] = P[j][1];
-      Par[j][2] = P[j][2];
+      ParAt(j, 0) = P[j][0];
+      ParAt(j, 1) = P[j][1];
+      ParAt(j, 2) = P[j][2];
       XPos[j] = X[j];
       YResp[j] = Y[j];
 
-      if((Par[j][0] == -999) | (Par[j][1] ==-999) | (Par[j][2] ==-999) | (XPos[j] ==-999) | (YResp[j] ==-999)){
+      if((ParAt(j, 0) == -999) | (ParAt(j, 1) ==-999) | (ParAt(j, 2) ==-999) | (XPos[j] ==-999) | (YResp[j] ==-999)){
         MACH3LOG_ERROR("******************* Bad parameter values when constructing TSpline3_red *********************");
         MACH3LOG_ERROR("Passed values (i, x, y, b, c, d): {}, {}, {}, {}, {}, {}", j, X[j], Y[j], P[j][0], P[j][1], P[j][2]);
-        MACH3LOG_ERROR("Set values (i, x, y, b, c, d): {}, {}, {}, {}, {}, {}", j, XPos[j], YResp[j], Par[j][0], Par[j][1], Par[j][2]);
+        MACH3LOG_ERROR("Set values (i, x, y, b, c, d): {}, {}, {}, {}, {}, {}", j, XPos[j], YResp[j], ParAt(j, 0), ParAt(j, 1), ParAt(j, 2));
         MACH3LOG_ERROR("*********************************************************************************************");
       }
     }
@@ -313,18 +316,12 @@ public:
   /// @cite povray_interpolation_guide
   inline void SetFunc(TSpline3* &spline, SplineInterpolation InterPolation = kTSpline3) {
     nPoints = M3::int_t(spline->GetNp());
-    if (Par != nullptr) {
-      for (int i = 0; i < nPoints; ++i) {
-        delete[] Par[i];
-        Par[i] = nullptr;
-      }
-      delete[] Par;
-      Par = nullptr;
-    }
+    if (Par != nullptr) {delete[] Par;}
     if (XPos != nullptr) delete[] XPos;
     if (YResp != nullptr) delete[] YResp;
     // Save the parameters for each knot
-    Par = new M3::float_t*[nPoints];
+    // 3 is the size of the TSpline3 coefficients
+    Par = new M3::float_t[nPoints*3];
     // Save the positions of the knots
     XPos = new M3::float_t[nPoints];
     // Save the y response at each knot
@@ -334,15 +331,13 @@ public:
     if(InterPolation == kTSpline3)
     {
       for (int i = 0; i < nPoints; ++i) {
-        // 3 is the size of the TSpline3 coefficients
-        Par[i] = new M3::float_t[3];
         double x = -999.99, y = -999.99, b = -999.99, c = -999.99, d = -999.99;
         spline->GetCoeff(i, x, y, b, c, d);
         XPos[i]   = M3::float_t(x);
         YResp[i]  = M3::float_t(y);
-        Par[i][0] = M3::float_t(b);
-        Par[i][1] = M3::float_t(c);
-        Par[i][2] = M3::float_t(d);
+        ParAt(i, 0) = M3::float_t(b);
+        ParAt(i, 1) = M3::float_t(c);
+        ParAt(i, 2) = M3::float_t(d);
       }
     }
     //CW: Reduce to use linear spline interpolation for certain parameters
@@ -354,23 +349,21 @@ public:
     else if(InterPolation == kLinear || InterPolation == kLinearFunc)
     {
       for (int k = 0; k < nPoints; ++k) {
-        Par[k] = new M3::float_t[3];
-
         Double_t x1, y1, b1, c1, d1, x2, y2, b2, c2, d2 = 0;
         spline->GetCoeff(k, x1, y1, b1, c1, d1);
 
         double tempb = 0;
         if (k == nPoints - 1) {
-          tempb = Par[k-1][0];
+          tempb = ParAt(k-1, 0);
         } else {
           spline->GetCoeff(k + 1, x2, y2, b2, c2, d2);
           tempb = (y2-y1)/(x2-x1);
         }
         XPos[k]   = M3::float_t(x1);
         YResp[k]  = M3::float_t(y1);
-        Par[k][0] = M3::float_t(tempb);  // linear slope
-        Par[k][1] = M3::float_t(0);
-        Par[k][2] = M3::float_t(0);
+        ParAt(k, 0) = M3::float_t(tempb);  // linear slope
+        ParAt(k, 1) = M3::float_t(0);
+        ParAt(k, 2) = M3::float_t(0);
       }
     }
     //EM: Akima spline is similar to regular cubic spline but is allowed to be discontinuous in 2nd derivative and coefficients in any segment
@@ -379,9 +372,6 @@ public:
     {
       // get the knot values for the spline
       for (int i = 0; i < nPoints; ++i) {
-        // 3 is the size of the TSpline3 coefficients
-        Par[i] = new M3::float_t[3];
-
         double x = -999.99, y = -999.99;
         spline->GetKnot(i, x, y);
 
@@ -428,9 +418,9 @@ public:
         c = M3::float_t(3.0* (YResp[i+1] - YResp[i]) / (XPos[i+1] - XPos[i]) -2.0 *svals[i] - svals[i +1]) /(XPos[i+1] - XPos[i]);
         d = M3::float_t((svals[i + 1] +svals[i]) - 2.0*(YResp[i+1] - YResp[i]) / (XPos[i+1] - XPos[i])) / ((XPos[i+1] - XPos[i]) * (XPos[i+1] - XPos[i]));
 
-        Par[i][0] = b;
-        Par[i][1] = c;
-        Par[i][2] = d;
+        ParAt(i, 0) = b;
+        ParAt(i, 1) = c;
+        ParAt(i, 2) = d;
       }
 
       // check the input spline for linear segments, if there are any then overwrite the calculated coefficients
@@ -440,9 +430,9 @@ public:
         spline->GetCoeff(i, x, y, b, c, d);
 
         if((c == 0.0 && d == 0.0)){
-          Par[i][0] = M3::float_t(b);
-          Par[i][1] = M3::float_t(0.0);
-          Par[i][2] = M3::float_t(0.0);
+          ParAt(i, 0) = M3::float_t(b);
+          ParAt(i, 1) = M3::float_t(0.0);
+          ParAt(i, 2) = M3::float_t(0.0);
         }
       }
       delete[] mvals;
@@ -459,9 +449,6 @@ public:
 
       // get the knot values for the spline
       for (int i = 0; i < nPoints; ++i) {
-        // 3 is the size of the TSpline3 coefficients
-        Par[i] = new M3::float_t[3];
-
         double x = -999.99, y = -999.99;
         spline->GetKnot(i, x, y);
 
@@ -473,12 +460,12 @@ public:
 
       // deal with the case of two points (just do linear interpolation between them)
       if (nPoints == 2){
-        Par[0][0] = (YResp[1] - YResp[0]) / (XPos[1] - XPos[0]);
-        Par[0][1] = 0.0;
-        Par[0][2] = 0.0;
+        ParAt(0, 0) = (YResp[1] - YResp[0]) / (XPos[1] - XPos[0]);
+        ParAt(0, 1) = 0.0;
+        ParAt(0, 2) = 0.0;
         // extra "virtual" segment at end to make Par array shape fit with knot arrays shapes
-        Par[1][1] = 0.0;
-        Par[1][2] = 0.0;
+        ParAt(1, 1) = 0.0;
+        ParAt(1, 2) = 0.0;
 
         return;
       } // if nPoints !=2 do full monotonic spline treatment:
@@ -537,13 +524,14 @@ public:
           c = M3::float_t(3.0* (YResp[i+1] - YResp[i]) -2.0 *dx * Tangents[i] - dx * Tangents[i +1]);
           d = M3::float_t(2.0* (YResp[i] - YResp[i+1]) + dx * (Tangents[i] + Tangents[i+1]));
 
-          Par[i][0] = b /  dx;
-          Par[i][1] = c / (dx * dx);
-          Par[i][2] = d / (dx * dx * dx);
+          ParAt(i, 0) = b /  dx;
+          ParAt(i, 1) = c / (dx * dx);
+          ParAt(i, 2) = d / (dx * dx * dx);
 
-          if((Par[i][0] == -999) | (Par[i][1] == -999) | (Par[i][2] ==-999) | (Par[i][0] == -999.999) | (Par[i][1] == -999.999) | (Par[i][2] ==-999.999)){
+          if((ParAt(i, 0) == -999) | (ParAt(i, 1) == -999) | (ParAt(i, 2) ==-999) |
+             (ParAt(i, 0) == -999.999) | (ParAt(i, 1) == -999.999) | (ParAt(i, 2) ==-999.999)){
             MACH3LOG_INFO("Bad spline parameters for segment {}: (b, c, d) = {}, {}, {}. This will cause problems with GPU.",
-                          i, Par[i][0], Par[i][1], Par[i][2]);
+                          i, ParAt(i, 0), ParAt(i, 1), ParAt(i, 2));
           }
           MACH3LOG_TRACE("b: {}", b);
           MACH3LOG_TRACE("dx: {}, x_0: {}, x_1: {}", dx, XPos[i], XPos[i+1]);
@@ -552,9 +540,9 @@ public:
 
         // include params for final "segment" outside of the spline so that par array fits with x and y arrays,
         // should never actually get used but if not set then the GPU code gets very angry
-        Par[nPoints-1][0] = 0.0;
-        Par[nPoints-1][1] = 0.0;
-        Par[nPoints-1][2] = 0.0;
+        ParAt(nPoints-1, 0) = 0.0;
+        ParAt(nPoints-1, 1) = 0.0;
+        ParAt(nPoints-1, 2) = 0.0;
 
         // check the input spline for linear segments, if there are any then overwrite the calculated coefficients
         // this will pretty much only ever be the case if they are set to be linear in samplePDFND i.e. the user wants it to be linear
@@ -563,9 +551,9 @@ public:
           spline->GetCoeff(i, x, y, b, c, d);
 
           if((c == 0.0 && d == 0.0)){
-            Par[i][0] = M3::float_t(b);
-            Par[i][1] = 0.0;
-            Par[i][2] = 0.0;
+            ParAt(i, 0) = M3::float_t(b);
+            ParAt(i, 1) = 0.0;
+            ParAt(i, 2) = 0.0;
           }
         }
         delete[] Secants;
@@ -578,7 +566,6 @@ public:
       M3::float_t* Tangents = new M3::float_t[nPoints];
       for (int i = 0; i < nPoints; ++i)
       {
-        Par[i] = new M3::float_t[3];
         double x = -999.99, y = -999.99;
         spline->GetKnot(i, x, y);
         XPos[i]  = M3::float_t(x);
@@ -629,17 +616,17 @@ public:
         M3::float_t m0 = Tangents[i];
         M3::float_t m1 = Tangents[i+1];
 
-        Par[i][0] = m0;                                  // b
-        Par[i][1] = (3*dy/(dx*dx)) - (2*m0 + m1)/dx;     // c
-        Par[i][2] = (m0 + m1 - 2*dy/dx) / (dx*dx);       // d
+        ParAt(i, 0) = m0;                                  // b
+        ParAt(i, 1) = (3*dy/(dx*dx)) - (2*m0 + m1)/dx;     // c
+        ParAt(i, 2) = (m0 + m1 - 2*dy/dx) / (dx*dx);       // d
 
         MACH3LOG_TRACE("KB segment {}: dx={}, dy={}, b={}, c={}, d={}",
-                       i, dx, dy, Par[i][0], Par[i][1], Par[i][2]);
+                       i, dx, dy, ParAt(i, 0), ParAt(i, 1), ParAt(i, 2));
       }
       // Last "virtual" segment
-      Par[nPoints-1][0] = 0.0;
-      Par[nPoints-1][1] = 0.0;
-      Par[nPoints-1][2] = 0.0;
+      ParAt(nPoints-1, 0) = 0.0;
+      ParAt(nPoints-1, 1) = 0.0;
+      ParAt(nPoints-1, 2) = 0.0;
 
       delete[] Tangents;
     }
@@ -655,18 +642,10 @@ public:
 
   /// @brief Empty destructor
   virtual ~TSpline3_red() {
-    if(Par != nullptr) {
-      for (int i = 0; i < nPoints; ++i) {
-        if (Par[i] != nullptr) {
-          delete[] Par[i];
-        }
-      }
-      delete[] Par;
-    }
+    if(Par != nullptr) delete[] Par;
     if(XPos != nullptr) delete[] XPos;
     if(YResp != nullptr) delete[] YResp;
-    Par = nullptr;
-    XPos = YResp = nullptr;
+    Par = XPos = YResp = nullptr;
   }
 
   /// @brief Find the segment relevant to this variation in x
@@ -729,9 +708,9 @@ public:
   /// @brief CW: Get the coefficient of a given segment
   inline void GetCoeff(int segment, M3::float_t &x, M3::float_t &y,
                        M3::float_t &b, M3::float_t &c, M3::float_t &d) const {
-    b = Par[segment][0];
-    c = Par[segment][1];
-    d = Par[segment][2];
+    b = ParAt(segment, 0);
+    c = ParAt(segment, 1);
+    d = ParAt(segment, 2);
     x = XPos[segment];
     y = YResp[segment];
   }
@@ -751,7 +730,7 @@ public:
     TSpline3 *spline = new TSpline3("Spline", XPos, YResp, nPoints);
     #endif
     for (Int_t i = 0; i < nPoints; ++i) {
-      spline->SetPointCoeff(i, Par[i][0], Par[i][1], Par[i][2]);
+      spline->SetPointCoeff(i, ParAt(i, 0), ParAt(i, 1), ParAt(i, 2));
     }
 
     return spline;
@@ -763,7 +742,7 @@ public:
     MACH3LOG_INFO(" Nknots = {}", nPoints);
     for (int i = 0; i < nPoints; ++i) {
       MACH3LOG_INFO("  i = {} x = {} y = {} b = {} c = {} d = {}",
-                    i, XPos[i], YResp[i], Par[i][0], Par[i][1], Par[i][2]);
+                    i, XPos[i], YResp[i], ParAt(i, 0), ParAt(i, 1), ParAt(i, 2));
     }
   }
 
@@ -771,7 +750,8 @@ public:
     /// Number of points/knot in TSpline3
     M3::int_t nPoints;
     /// Always uses a third order polynomial, so hard-code the number of coefficients in implementation
-    M3::float_t **Par;
+    /// FLAT: knot i, coefficient j is Par[3*i + j].
+    M3::float_t *Par;
     /// Positions of each x for each knot
     M3::float_t *XPos;
     /// y-value for each knot

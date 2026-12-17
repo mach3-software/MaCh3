@@ -34,6 +34,7 @@ MaCh3ArgumentParser* UmbrellaModule::get_parser(){
 int UmbrellaModule::Run() {
   if (m_parser->is_subcommand_used("plot")) return m_plotModule.Run();
   SetMaCh3LoggerFormat();
+  gROOT->SetBatch(true);
   std::string config_file = m_default_parser->get<std::string>("config");
   try {
     UmbrellaSolver(config_file);
@@ -61,6 +62,15 @@ UmbrellaConfig UmbrellaModule::parseYAMLConfig(const std::string &filename) {
     config.dynamic_files = GetFromManager<bool>(yaml_config["dynamic_files"], false, __FILE__ , __LINE__);
     config.dynamic_pattern = Get<std::string>(yaml_config["dynamic_pattern"], __FILE__ , __LINE__);
     config.dynamic_n_windows = Get<int>(yaml_config["dynamic_n_windows"], __FILE__ , __LINE__);
+    config.use_openmp = GetFromManager<bool>(yaml_config["use_openmp"], true, __FILE__, __LINE__);
+    config.robustness_check = GetFromManager<bool>(yaml_config["robustness_check"], true, __FILE__, __LINE__);
+    config.cache_windows = GetFromManager<bool>(yaml_config["cache_windows"], true, __FILE__, __LINE__);
+    config.burnin_cutoff = GetFromManager<Long64_t>(yaml_config["burnin_cutoff"], 0, __FILE__, __LINE__);
+    if (config.burnin_cutoff < 0 || config.max_iterations <= 0 ||
+        config.print_frequency <= 0 || !std::isfinite(config.tolerance) || config.tolerance <= 0) {
+      MACH3LOG_ERROR("Require burnin_cutoff >= 0, positive max_iterations/print_frequency, and positive finite tolerance.");
+      throw MaCh3Exception(__FILE__, __LINE__);
+    }
 
     if (!config.dynamic_files) {
       // TODO: these are mostly redundant now that the MaCh3_Config macro is
@@ -122,25 +132,31 @@ double UmbrellaModule::vonMisesWindow(double x, double center, double kappa) {
   }
 }
 
-// Generalised Gaussian window allows harsher constraints on the tails of the distribution, better for controlling windows in highly disfavoured regions
-double UmbrellaModule::generalisedGaussian2(double x, double mean, double width) {
-  constexpr int n = 2; // this controls the tightness of the gaussian fixed at 2
-                      // for now due to normalisation
-  const double normFactor = 1 / ((M3::UmbrellaGaussianNormFactor) * 2 * std::sqrt(2) * width); // the normalisation is a little ugly (uses gamma functions),
-                  // im just going to hardcode them for now
-  double likelihood = normFactor * std::exp(-std::pow((std::pow(x - mean, 2) / (2 * std::pow(width, 2))), n));
-  return likelihood;
+double UmbrellaModule::GetMulticanonicalWeightGenGaussian(double deltacp, double mean, double width, double multicanonicalBeta) {
+  const double normFactor = 1 / (M3::UmbrellaGaussianNormFactor * 2 * std::sqrt(2) * width);
+  const double twoWidthSquared = 2 * (width * width);
+  const auto generalisedGaussianN2 = [=](double shiftedMean) {
+    const double difference = deltacp - shiftedMean;
+    const double scaledSquare = (difference * difference) / twoWidthSquared;
+    return normFactor * std::exp(-(scaledSquare * scaledSquare));
+  };
+
+  const double g0 = generalisedGaussianN2(mean);
+  const double g1 = generalisedGaussianN2(mean - 2 * TMath::Pi());
+  const double g2 = generalisedGaussianN2(mean + 2 * TMath::Pi());
+  return (g0 + g1 + g2) * (multicanonicalBeta);
 }
 
-/// @todo modify this to instead use atan2 implementation for wrapping
-double UmbrellaModule::GetMulticanonicalWeightGenGaussian(double deltacp, double mean, double width, double multicanonicalBeta) {
-  // implementation of the generalised gaussian as a bias function
-  // for now with a fixed n = 2 for simplicity
-
-  double g0 = generalisedGaussian2(deltacp, mean, width);
-  double g1 = generalisedGaussian2(deltacp, mean - 2 * TMath::Pi(),width); // these two repeats are required for wrapping the gaussian around -+pi
-  double g2 = generalisedGaussian2(deltacp, mean + 2 * TMath::Pi(), width);
-  return (g0 + g1 + g2) * (multicanonicalBeta);
+double UmbrellaModule::evaluateWindow(double x, const WindowConfig &window) {
+  if (window.umbrellaBiasFunction == M3::BiasFunction::kVonMises) {
+    return vonMisesWindow(x, window.center, window.vonMises_kappa);
+  } else if (window.umbrellaBiasFunction == M3::BiasFunction::kGaussian) {
+    return gaussianWindow(x, window.center, window.width);
+  } else if (window.umbrellaBiasFunction == M3::BiasFunction::kGeneralisedGaussian) {
+    return GetMulticanonicalWeightGenGaussian(x, window.center, window.width, window.multicanonical_beta);
+  }
+  MACH3LOG_ERROR("Unrecognised BiasFunction!!");
+  throw MaCh3Exception(__FILE__, __LINE__);
 }
 
 // A sub calculation for the overlap matrix
@@ -148,18 +164,7 @@ double UmbrellaModule::GetMulticanonicalWeightGenGaussian(double deltacp, double
 double UmbrellaModule::summedWindowsWeighted(double x, const std::vector<WindowConfig> &windows, const std::vector<double> &z_values) {
   double sum = 0.0;
   for (size_t k = 0; k < windows.size(); k++) {
-    double window_val;
-    if (windows[k].umbrellaBiasFunction == M3::BiasFunction::kVonMises) {
-      window_val = vonMisesWindow(x, windows[k].center, windows[k].vonMises_kappa);
-    } else if (windows[k].umbrellaBiasFunction == M3::BiasFunction::kGaussian) {
-      window_val = gaussianWindow(x, windows[k].center, windows[k].width);
-    } else if (windows[k].umbrellaBiasFunction == M3::BiasFunction::kGeneralisedGaussian) {
-      window_val = GetMulticanonicalWeightGenGaussian(x, windows[k].center, windows[k].width, windows[k].multicanonical_beta);
-    } else {
-      MACH3LOG_ERROR("Unrecognised BiasFunction!!");
-      throw MaCh3Exception(__FILE__, __LINE__);
-    }
-    sum += window_val / z_values[k];
+    sum += evaluateWindow(x, windows[k]) / z_values[k];
   }
   return sum;
 }
@@ -177,7 +182,8 @@ size_t UmbrellaModule::calculateWindowCacheSizeBytes(const std::vector<WindowCon
 // at samples[i][s]
 // Memory heavy depending on number of steps/cores/windows
 std::vector<std::vector<std::vector<double>>> UmbrellaModule::buildWindowCache(const std::vector<WindowConfig> &windows,
-                                                                                const std::vector<std::vector<double>> &samples) {
+                                                                                const std::vector<std::vector<double>> &samples,
+                                                                                [[maybe_unused]] bool use_openmp) {
   TStopwatch clock;
   clock.Start();
   int n_windows = static_cast<int>(windows.size());
@@ -198,22 +204,14 @@ std::vector<std::vector<std::vector<double>>> UmbrellaModule::buildWindowCache(c
   }
   MACH3LOG_INFO("Window cache built successfully.");
 
+  for (const auto& window : windows) evaluateWindow(window.center, window);
   #ifdef MULTITHREAD
-  #pragma omp parallel for collapse(2) schedule(dynamic)
+  #pragma omp parallel for collapse(2) schedule(dynamic) if(use_openmp)
   #endif
   for (int i = 0; i < n_windows; i++) {
     for (int j = 0; j < n_windows; j++) {
       for (size_t s = 0; s < samples[i].size(); s++) {
-        if (windows[j].umbrellaBiasFunction == M3::BiasFunction::kVonMises) {
-          cache[i][j][s] = vonMisesWindow(samples[i][s], windows[j].center, windows[j].vonMises_kappa);
-        } else if (windows[j].umbrellaBiasFunction == M3::BiasFunction::kGaussian) {
-          cache[i][j][s] = gaussianWindow(samples[i][s], windows[j].center, windows[j].width);
-        } else if (windows[j].umbrellaBiasFunction == M3::BiasFunction::kGeneralisedGaussian) {
-          cache[i][j][s] = GetMulticanonicalWeightGenGaussian(samples[i][s], windows[j].center, windows[j].width, windows[j].multicanonical_beta);
-        } else {
-          MACH3LOG_ERROR("Unrecognised BiasFunction!!");
-          throw MaCh3Exception(__FILE__, __LINE__);
-        }
+        cache[i][j][s] = evaluateWindow(samples[i][s], windows[j]);
       }
     }
   }
@@ -261,11 +259,82 @@ std::vector<std::vector<std::vector<double>>> UmbrellaModule::buildWindowCache(c
   return cache;
 }
 
+std::vector<std::vector<double>> UmbrellaModule::calcFmatrixOnDemand(
+    const std::vector<double> &z_current,
+    const std::vector<WindowConfig> &windows,
+    const std::vector<std::vector<double>> &samples,
+    [[maybe_unused]] bool use_openmp) {
+  const size_t n_windows = windows.size();
+  if (n_windows == 0 || z_current.size() != n_windows || samples.size() != n_windows) {
+    MACH3LOG_ERROR("On-demand F matrix requires matching, non-empty window, sample and z containers.");
+    throw MaCh3Exception(__FILE__, __LINE__);
+  }
+  std::vector<double> z_inv(n_windows);
+  for (size_t i = 0; i < n_windows; ++i) {
+    if (!std::isfinite(z_current[i]) || z_current[i] <= 0.0 ||
+        !std::isfinite(1.0 / z_current[i]) || samples[i].empty()) {
+      MACH3LOG_ERROR("On-demand F matrix requires positive finite z and non-empty samples in window {}.", i);
+      throw MaCh3Exception(__FILE__, __LINE__);
+    }
+    z_inv[i] = 1.0 / z_current[i];
+    evaluateWindow(windows[i].center, windows[i]);
+  }
+
+  std::vector<std::vector<double>> F(n_windows, std::vector<double>(n_windows, 0.0));
+  std::vector<size_t> invalid_sample(n_windows);
+  for (size_t i = 0; i < n_windows; ++i) invalid_sample[i] = samples[i].size();
+  #ifdef MULTITHREAD
+  #pragma omp parallel for schedule(dynamic) if(use_openmp)
+  #endif
+  for (size_t i = 0; i < n_windows; ++i) {
+    std::vector<double> values(n_windows);
+    double inverse_denominator = 0.0;
+    for (size_t s = 0; s < samples[i].size(); ++s) {
+      if (s == 0 || samples[i][s] != samples[i][s - 1]) {
+        double denominator = 0.0;
+        for (size_t j = 0; j < n_windows; ++j) {
+          values[j] = evaluateWindow(samples[i][s], windows[j]);
+          denominator += values[j] * z_inv[j];
+        }
+        if (!std::isfinite(denominator) || denominator <= 0.0 ||
+            !std::isfinite(1.0 / denominator)) {
+          invalid_sample[i] = s;
+          break;
+        }
+        inverse_denominator = 1.0 / denominator;
+      }
+      for (size_t j = 0; j < n_windows; ++j) {
+        F[i][j] += (values[j] * z_inv[i]) * inverse_denominator;
+      }
+    }
+    for (size_t j = 0; j < n_windows; ++j) {
+      F[i][j] /= static_cast<double>(samples[i].size());
+    }
+  }
+  for (size_t i = 0; i < n_windows; ++i) {
+    if (invalid_sample[i] != samples[i].size()) {
+      MACH3LOG_ERROR("Invalid on-demand F matrix denominator in window {}, sample {}.", i, invalid_sample[i]);
+      throw MaCh3Exception(__FILE__, __LINE__);
+    }
+    for (size_t j = 0; j < n_windows; ++j) {
+      if (!std::isfinite(F[i][j])) {
+        MACH3LOG_ERROR("Non-finite on-demand F matrix element [{}, {}].", i, j);
+        throw MaCh3Exception(__FILE__, __LINE__);
+      }
+    }
+  }
+  return F;
+}
+
 // Main function to calculate the F matrix from a given set of samples plus weights
 std::vector<std::vector<double>> UmbrellaModule::calcFmatrix(const std::vector<double> &z_current,
               const std::vector<WindowConfig> &windows,
               const std::vector<std::vector<double>> &samples,
-              const std::vector<std::vector<std::vector<double>>> &window_cache) {
+              const std::vector<std::vector<std::vector<double>>> &window_cache,
+              bool cache_windows, [[maybe_unused]] bool use_openmp) {
+  if (!cache_windows) {
+    return calcFmatrixOnDemand(z_current, windows, samples, use_openmp);
+  }
   int n_windows = static_cast<int>(windows.size());
   std::vector<std::vector<double>> F(n_windows, std::vector<double>(n_windows, 0.0));
 
@@ -281,7 +350,7 @@ std::vector<std::vector<double>> UmbrellaModule::calcFmatrix(const std::vector<d
     }
   }
   #ifdef MULTITHREAD
-  #pragma omp parallel for schedule(dynamic)
+  #pragma omp parallel for schedule(dynamic) if(use_openmp)
   #endif
   for (int i = 0; i < n_windows; i++) {
     std::vector<double> denominator_cache(samples[i].size(), 0.0);
@@ -328,12 +397,13 @@ std::vector<double> UmbrellaModule::zSolver(const std::vector<double> &z_current
           const std::vector<WindowConfig> &windows,
           const std::vector<std::vector<double>> &samples,
           const std::vector<std::vector<std::vector<double>>> &window_cache,
+          bool cache_windows, bool use_openmp,
           [[maybe_unused]] bool verbose,
           [[maybe_unused]] int *total_lines) {
   int n_windows = static_cast<int>(windows.size());
 
   // F matrix and update z values
-  std::vector<std::vector<double>> F = calcFmatrix(z_current, windows, samples, window_cache);
+  std::vector<std::vector<double>> F = calcFmatrix(z_current, windows, samples, window_cache, cache_windows, use_openmp);
   // Compute z_new = z_current * F
   // could do faster matrix multiplication here?
   std::vector<double> z_new(n_windows, 0.0);
@@ -597,7 +667,8 @@ void UmbrellaModule::LoadFiles(std::vector<std::vector<double>>& samples, Umbrel
         throw MaCh3Exception(__FILE__, __LINE__);
     }
 
-    double var_value;
+    double var_value = 0.0;
+    unsigned int step = 0;
 
     tree->SetBranchStatus("*", false);
     const auto* branch = tree->GetBranch(config.variable_of_interest.c_str());
@@ -606,14 +677,51 @@ void UmbrellaModule::LoadFiles(std::vector<std::vector<double>>& samples, Umbrel
       throw MaCh3Exception(__FILE__, __LINE__);
     }
     tree->SetBranchStatus(config.variable_of_interest.c_str(), true);
-    tree->SetBranchAddress(config.variable_of_interest.c_str(), &var_value);
-    Long64_t nentries = tree->GetEntries();
-    MACH3LOG_DEBUG("Window {}: {} entries", i, nentries);
-    samples[i].resize(nentries);
-    for (Long64_t entry = 0; entry < nentries; entry++) {
-      tree->GetEntry(entry);
-      samples[i][entry] = var_value;
+    if (tree->SetBranchAddress(config.variable_of_interest.c_str(), &var_value) < 0) {
+      MACH3LOG_ERROR("Cannot bind required observable branch in {}.", file->GetName());
+      throw MaCh3Exception(__FILE__, __LINE__);
     }
+    if (config.burnin_cutoff > 0) {
+      tree->SetBranchStatus("step", true);
+      if (tree->SetBranchAddress("step", &step) < 0) {
+        MACH3LOG_ERROR("Cannot read the 'step' branch in {} for burn-in selection; it may be missing or have an incompatible type.", file->GetName());
+        throw MaCh3Exception(__FILE__, __LINE__);
+      }
+    }
+    Long64_t nentries = tree->GetEntries();
+    const bool apply_burnin = config.burnin_cutoff > 0;
+    if (!apply_burnin) {
+      samples[i].reserve(static_cast<size_t>(nentries));
+    }
+
+    for (Long64_t entry = 0; entry < nentries; entry++) {
+      if (tree->GetEntry(entry) <= 0) {
+        MACH3LOG_ERROR("Cannot read {} entry {}.", file->GetName(), entry);
+        throw MaCh3Exception(__FILE__, __LINE__);
+      }
+
+      if (apply_burnin && step < config.burnin_cutoff) {
+        continue;
+      }
+
+      if (!std::isfinite(var_value)) {
+        MACH3LOG_ERROR("Non-finite observable in {}, entry {}.", file->GetName(), entry);
+        throw MaCh3Exception(__FILE__, __LINE__);
+      }
+      samples[i].push_back(var_value);
+    }
+    if (samples[i].empty()) {
+      MACH3LOG_ERROR("burnin_cutoff {} leaves no entries in {} ({} entries).",
+                    config.burnin_cutoff, file->GetName(), nentries);
+      throw MaCh3Exception(__FILE__, __LINE__);
+    }
+    if (config.burnin_cutoff > 0) {
+      MACH3LOG_INFO("Window {}: retaining {} of {} samples with step >= {}.",
+                    i, samples[i].size(), nentries, config.burnin_cutoff);
+    } else {
+      MACH3LOG_INFO("Window {}: retaining all {} samples.", i, samples[i].size());
+    }
+    tree->DropBaskets();
     // need to set all to true so later part of the code don't produce bonkers results
     tree->SetBranchStatus("*", true);
   }
@@ -772,10 +880,13 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
   int max_threads = M3::GetNThreads();
   MACH3LOG_INFO("Max threads reported: {}", max_threads);
 
-  MACH3LOG_INFO("Precomputing window cache...");
-  // TODO: this is slow as hell and causes massive memory usage, what's a smarter
-  // way to do this? break out to a file? RDataFrame?
-  std::vector<std::vector<std::vector<double>>> window_cache = buildWindowCache(config.windows, samples);
+  std::vector<std::vector<std::vector<double>>> window_cache;
+  if (config.cache_windows) {
+    MACH3LOG_INFO("Precomputing window cache...");
+    window_cache = buildWindowCache(config.windows, samples, config.use_openmp);
+  } else {
+    MACH3LOG_INFO("Evaluating windows on demand; retaining samples but not the window or denominator caches.");
+  }
 
   // TFile to hold the F matrix evolution for the first 15 iterations if needed
   bool save_matrix = true; // Set to true to enable saving F matrix evolution
@@ -790,7 +901,7 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
       save_matrix = false; // Disable saving if file cannot be created
     }
     // add an initial FMatrix with the initial z values for reference
-    std::vector<std::vector<double>> initial_F = calcFmatrix(z_current, config.windows, samples, window_cache);
+    std::vector<std::vector<double>> initial_F = calcFmatrix(z_current, config.windows, samples, window_cache, config.cache_windows, config.use_openmp);
     int n_windows = static_cast<int>(config.windows.size());
     TH2D initial_F_TH2D("F_matrix_initial", "Initial F matrix;Window j;Window i", n_windows, 0, n_windows, n_windows, 0, n_windows);
     for (int i = 0; i < n_windows; i++) {
@@ -816,6 +927,7 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
   }
   // Iterative solver
   int total_output_lines = 0; // Track total lines printed for clearing
+  bool converged = false;
   for (int iteration = 0; iteration < config.max_iterations; iteration++) {
     if (iteration % config.print_frequency == 0 || iteration == 1) {
       auto current_time = std::chrono::high_resolution_clock::now();
@@ -853,7 +965,8 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
     }
 
     z_prev = z_current;
-    z_current = zSolver(z_current, config.windows, samples, window_cache, iteration % config.print_frequency == 0, &total_output_lines);
+    z_current = zSolver(z_current, config.windows, samples, window_cache, config.cache_windows, config.use_openmp,
+                        iteration % config.print_frequency == 0, &total_output_lines);
     z_evolution.push_back(z_current);
 
     // save the first 15 iterations of the F matrix to check convergence
@@ -861,7 +974,7 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
     // plotting in root, with axes of iteration number and window index, and the
     // value being the F matrix element
     if (save_matrix && (iteration < 15 || iteration % config.print_frequency == 0)) {
-      std::vector<std::vector<double>> F_matrix = calcFmatrix(z_current, config.windows, samples, window_cache);
+      std::vector<std::vector<double>> F_matrix = calcFmatrix(z_current, config.windows, samples, window_cache, config.cache_windows, config.use_openmp);
       // convert F_matrix to Th2D for saving to root file
       int n_windows = static_cast<int>(config.windows.size());
       TH2D F_TH2D(Form("F_matrix_iter_%02d", iteration),Form("F matrix at iteration %02d;Window j;Window i", iteration), n_windows, 0, n_windows, n_windows, 0, n_windows);
@@ -888,8 +1001,8 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
     // values to see if they return to the same values, this is a robustness
     // check to see if the solution is stable or if it is just meeting the
     // convergence criteria by chance due to small changes in z values
-    bool apply_robustness_check = true;
-    if (iteration % 100 == 0 &&
+    bool apply_robustness_check = config.robustness_check;
+    if ((iteration % 100 == 0 || iteration == config.max_iterations - 1) &&
         (checkConvergence(z_current, z_prev, config.tolerance) || checkConvergenceStalled(z_current, z_prev, config.tolerance))) {
       if (!converged_robustness_check && apply_robustness_check) {
         MACH3LOG_INFO("Convergence check passed at iteration {}. Starting robustness check with random perturbation...", iteration);
@@ -911,13 +1024,10 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
         MACH3LOG_INFO("Applied random perturbation to z values for robustness check.");
       } else {
         if (checkConvergence(z_current, z_prev, config.tolerance)) {
+          converged = true;
           MACH3LOG_INFO("Convergence achieved at iteration {}", iteration);
         } else {
           MACH3LOG_WARN("Convergence appears to be stalled at iteration {}", iteration);
-        }
-
-        if (iteration == config.max_iterations - 1) {
-          MACH3LOG_WARN("Reached maximum iterations without convergence.");
         }
 
         auto end_time = std::chrono::high_resolution_clock::now();
@@ -932,6 +1042,12 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
         break;
       }
     }
+  }
+
+  if (!converged) {
+    if (F_file && F_file->IsOpen()) F_file->Close();
+    MACH3LOG_ERROR("Solver stopped without confirmed convergence (max_iterations = {}). No weighted solution will be written.", config.max_iterations);
+    throw MaCh3Exception(__FILE__, __LINE__);
   }
 
   std::ostringstream oss;
@@ -958,6 +1074,7 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
   double umbrella_weight;
   int window_id;
   double umbrella_variable;
+  unsigned int step = 0;
 
   combined_tree->Branch("umbrella_weight", &umbrella_weight, "umbrella_weight/D");
   combined_tree->Branch("window_id", &window_id, "window_id/I");
@@ -978,13 +1095,24 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
     // KS: SetBranchAddress above decouples the input branch address, so update the
     // copied output branch address to use the current umbrella_variable value.
     combined_tree->GetBranch(config.variable_of_interest.c_str())->SetAddress(&umbrella_variable);
+    if (config.burnin_cutoff > 0) {
+      if (tree->SetBranchAddress("step", &step) < 0) {
+        MACH3LOG_ERROR("Cannot read the 'step' branch in {} for burn-in selection; it may be missing or have an incompatible type.", input_files[i]->GetName());
+        throw MaCh3Exception(__FILE__, __LINE__);
+      }
+      combined_tree->GetBranch("step")->SetAddress(&step);
+    }
     if (z_current[i] == 0) {
       MACH3LOG_WARN("Z value for window {} is zero, skipping weighting for this window to avoid division by zero.", i);
     }
       window_id = static_cast<int>(i);
 
     for (Long64_t entry = 0; entry < nentries; entry++) {
-      tree->GetEntry(entry);
+      if (tree->GetEntry(entry) <= 0) {
+        MACH3LOG_ERROR("Cannot read {} entry {} during output.", input_files[i]->GetName(), entry);
+        throw MaCh3Exception(__FILE__, __LINE__);
+      }
+      if (config.burnin_cutoff > 0 && step < config.burnin_cutoff) continue;
 
       if (z_current[i] == 0) {
         umbrella_weight = 0.0; // If z is zero, we cannot apply the umbrella weight, so we set it to 0 (completely downweigh this window's contribution)
@@ -1002,6 +1130,9 @@ void UmbrellaModule::UmbrellaSolver(const std::string &config_file) {
         throw MaCh3Exception(__FILE__, __LINE__);
       }
     }
+    // Release each window's loaded baskets to limit memory use during final filling;
+    // otherwise, their buffers may remain allocated unnecessarily until the input files are closed.
+    tree->DropBaskets();
   }
   // Write final results
   combined_tree->Write(input_tree->GetName(), TObject::kOverwrite);

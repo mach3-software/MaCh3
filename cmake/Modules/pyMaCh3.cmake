@@ -22,7 +22,7 @@ function(setup_pyMaCh3)
   set(PYBIND11_FINDPYTHON ON)
   CPMAddPackage(
       NAME pybind11
-      GIT_TAG v2.13.6
+      GIT_TAG v3.1.0
       GITHUB_REPOSITORY "pybind/pybind11"
       GIT_SHALLOW YES
     )

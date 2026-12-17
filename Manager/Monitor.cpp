@@ -8,7 +8,6 @@
 
 namespace M3 {
 namespace Utils {
-
 // *************************
 void MaCh3Welcome() {
 // *************************
@@ -43,25 +42,10 @@ void MaCh3Welcome() {
 }
 
 // ************************
-// KS: Get version of MaCh3
-std::string GetMaCh3Version() {
+// KS: Extract version of MaCh3
+std::string ExtractMaCh3Version(std::istream& versionFile) {
 // ************************
-  //KS: Find MaCh3 version based on header file. There could be better way to just include version.h but as long as we don't have to hardcode version I am content
   std::string MaCh3_VERSION = "";
-
-  if(std::getenv("MaCh3_ROOT") == nullptr){
-    throw MaCh3Exception(__FILE__, __LINE__, "Error: you haven't sourced setup.MaCh3.sh in core!");
-  }
-
-  std::string file = std::string(std::getenv("MaCh3_ROOT")) + "/version.h";
-  // Open the version.h file
-  std::ifstream versionFile(file);
-
-  // Check if the file is opened successfully
-  if (!versionFile.is_open()) {
-    MACH3LOG_ERROR("Error: Couldn't open version.h {}", file);
-    throw MaCh3Exception(__FILE__, __LINE__);
-  }
 
   std::string line;
   const std::string searchKey = "MaCh3_VERSION=";
@@ -78,10 +62,38 @@ std::string GetMaCh3Version() {
       break; // Stop searching once found
     }
   }
-  // Close the file
-  versionFile.close();
 
   return MaCh3_VERSION;
+}
+
+// ************************
+// KS: Get version of MaCh3
+std::string GetMaCh3Version() {
+// ************************
+  //KS: Find MaCh3 version based on header file. There could be better way to just include version.h but as long as we don't have to hardcode version I am content
+  if(std::getenv("MaCh3_ROOT") == nullptr){
+    throw MaCh3Exception(__FILE__, __LINE__, "Error: you haven't sourced setup.MaCh3.sh in core!");
+  }
+  std::string file = std::string(std::getenv("MaCh3_ROOT")) + "/version.h";
+  // Open the version.h file
+  std::ifstream versionFile(file);
+  // Check if the file is opened successfully
+  if (!versionFile.is_open()) {
+    MACH3LOG_ERROR("Couldn't open version.h {}", file);
+    throw MaCh3Exception(__FILE__, __LINE__);
+  }
+
+  return ExtractMaCh3Version(versionFile);
+}
+
+// ************************
+// KS: Get version of MaCh3 from MaCh3 Chain
+std::string GetMaCh3VersionFromChain(TFile* Chain) {
+// ************************
+  TDirectory* VersionDir = Chain->GetDirectory("MaCh3Engine");
+  std::unique_ptr<TMacro> macro(dynamic_cast<TMacro*>(VersionDir->Get("version_header")));
+  std::istringstream versionStream(TMacroToString(*macro));
+  return ExtractMaCh3Version(versionStream);
 }
 
 // ************************
