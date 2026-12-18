@@ -278,7 +278,7 @@ class SampleHandlerBase :  public SampleHandlerInterface
   ///          objects that are used to apply the shifts are able to access the
   ///          full event information from the experiment class, rather than
   ///          only being able to respond to event properties defined in
-  ///          Samples/EventInfo.h
+  ///          @ref EventInfo.
   ///          A vector of input parameter names that should be consumed by the
   ///          functional shift is also passed. For a 1D version of this method,
   ///          see below.
@@ -316,7 +316,7 @@ class SampleHandlerBase :  public SampleHandlerInterface
   /// @brief DB Function which determines if an event is selected based on @ref KinematicCut
   bool IsEventSelected(const int iSample, const int iEvent) const _noexcept_;
   /// @brief JM Function which determines if a subevent is selected
-  bool IsSubEventSelected(const std::vector<KinematicCut> &SubEventCuts, const int iEvent, unsigned const int iSubEvent, size_t nsubevents);
+  bool IsSubEventSelected(const std::vector<KinematicCut> &SubEventCuts, const int iEvent, const unsigned int iSubEvent, size_t nsubevents);
 
   /// @brief Check whether a normalisation systematic affects an event or not
   /// @param norm_parameters indexed [sample][param] describe norm params and associated kinematic cuts etc.
