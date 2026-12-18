@@ -250,6 +250,11 @@ class MCMCProcessor {
     const std::vector<TString>& GetBranchNames() const { return BranchNames;};
     /// @brief Get properties of parameter by passing it number
     void GetNthParameter(const int param, double &Prior, double &PriorError, TString &Title) const;
+    /// @brief Whether the parameter has a flat prior
+    bool HasFlatPrior(const int param) const {
+      const ParameterEnum type = ParamType[param];
+      return ParamFlat[type][param - ParamTypeStartPos[type]];
+    }
     /// @brief Get parameter number based on name
     int GetParamIndexFromName(const std::string& Name) const;
     /// @brief Get Number of entries that Chain has, for merged chains will not be the same Nsteps

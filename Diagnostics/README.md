@@ -50,3 +50,10 @@ Most commonly used when studying impact of reactor constrains on θ<sub>13</sub>
 ```bash
 ReweightMCMC Config.yaml MCMCchain.root
 ```
+Existing configurations place weight definitions under `ReweightMCMC`.
+For separate settings, use `ReweightMCMC.WeightConfigs` for the weight
+definitions and `ReweightMCMC.Settings.CombineReweights` to select a single
+combined `Weight` branch. Without that setting, the new layout writes separate
+weight branches; the existing layout retains the combined `Weight` branch.
+The output file's `Reweight_Metadata` macro stores the input reweight
+configuration and the effective `CombineReweights` setting.

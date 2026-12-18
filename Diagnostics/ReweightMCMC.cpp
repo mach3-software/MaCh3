@@ -103,13 +103,19 @@ int main(int argc, char *argv[])
 
     std::string configFile = argv[1]; 
     std::string inputFile = argv[2];
-    
+
     ReweightMCMC(configFile, inputFile);
     
     return 0;
 }
 
 void LoadReweightingSettings(std::vector<ReweightConfig>& reweightConfigs, const YAML::Node& reweight_settings) {
+    // Experimental mode: set true only if you intentionally want multi-reweight support.
+    constexpr bool kEnableExperimentalMultiReweight = true;
+    if (kEnableExperimentalMultiReweight) {
+        MACH3LOG_WARN("EXPERIMENTAL multi-reweight mode is enabled. This path is not validated and will break your other plotting scripts");
+    }
+
     // iterate through the keys in the reweighting yaml creating and storing the ReweightConfig as we go
     for (const auto& reweight : reweight_settings) {
         const std::string& reweightKey = reweight.first.as<std::string>();
@@ -126,8 +132,7 @@ void LoadReweightingSettings(std::vector<ReweightConfig>& reweightConfigs, const
         reweightConfig.name = GetFromManager<std::string>(reweightConfigNode["ReweightName"], reweightKey);
         reweightConfig.type = GetFromManager<std::string>(reweightConfigNode["ReweightType"], "Gaussian");
         reweightConfig.dimension = GetFromManager<int>(reweightConfigNode["ReweightDim"], 1);
-        // reweightConfig.weightBranchName = "Weight_" + reweightKey; // for now all weights will be stored in branches called Weight until multi weight support
-        reweightConfig.weightBranchName = "Weight";
+        reweightConfig.weightBranchName = kEnableExperimentalMultiReweight ? ("Weight_" + reweightKey) : "Weight";
         reweightConfig.enabled = true;
 
         // Handle different reweight types as they fill different members
@@ -344,9 +349,13 @@ void LoadReweightingSettings(std::vector<ReweightConfig>& reweightConfigs, const
     if (reweightConfigs.empty()) {
         MACH3LOG_ERROR("No valid reweight configurations found in config file");
         throw MaCh3Exception(__FILE__, __LINE__);
-    } else if (reweightConfigs.size() > 1) {    // check number of ReweightConfigs, currently maximum supported is 1 due to structure of ProcessMCMC
-        MACH3LOG_ERROR("Currently only one reweight configuration is supported at a time, found {}", reweight_settings.size());
+    } else if (!kEnableExperimentalMultiReweight && reweightConfigs.size() > 1) {
+        MACH3LOG_ERROR("Currently only one reweight configuration is supported at a time, found {}", reweightConfigs.size());
+        MACH3LOG_ERROR("To try multi-reweight anyway, set kEnableExperimentalMultiReweight=true in ReweightMCMC.cpp and recompile MaCh3.");
         throw MaCh3Exception(__FILE__, __LINE__);
+    } else if (kEnableExperimentalMultiReweight && reweightConfigs.size() > 1) {
+        MACH3LOG_WARN("Proceeding with {} reweights in EXPERIMENTAL mode.", reweightConfigs.size());
+        MACH3LOG_WARN("Check your yaml to save as combined or separate weight branches");
     }
 }
 
@@ -354,8 +363,28 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
 {
     MACH3LOG_INFO("File for reweighting: {} with config {}", inputFile, configFile);
     // Load configuration
-    YAML::Node reweight_yaml = M3OpenConfig(configFile);
-    YAML::Node reweight_settings = reweight_yaml["ReweightMCMC"];
+    const YAML::Node reweight_yaml = M3OpenConfig(configFile);
+    const YAML::Node reweight_config = reweight_yaml["ReweightMCMC"];
+    const YAML::Node weight_configs = reweight_config["WeightConfigs"];
+    const bool legacy_config = !weight_configs.IsDefined();
+    const YAML::Node reweight_settings = legacy_config ? reweight_config : weight_configs;
+    const YAML::Node configured_settings = reweight_config["Settings"];
+    const YAML::Node general_settings = configured_settings ? configured_settings : YAML::Node(YAML::NodeType::Map);
+    if (!reweight_settings.IsMap() || !general_settings.IsMap()) {
+        MACH3LOG_ERROR("ReweightMCMC configuration and settings must be maps");
+        throw MaCh3Exception(__FILE__, __LINE__);
+    }
+    if (legacy_config) {
+        MACH3LOG_INFO("Using legacy ReweightMCMC configuration layout");
+    }
+
+
+    const bool combineWeights = GetFromManager<bool>(general_settings["CombineReweights"], legacy_config);
+    if (combineWeights) {
+        MACH3LOG_WARN("CombineWeights is enabled, final weight will be product of all individual weights. This is EXPERIMENTAL and may not be validated, use with caution.");
+    } else {
+        MACH3LOG_WARN("CombineWeights is disabled, all weights will appear in the output file and this may break your plotting/processing scripts!");
+    }
 
     // Parse all reweight configurations first
     std::vector<ReweightConfig> reweightConfigs;
@@ -366,7 +395,14 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
     auto processor = std::make_unique<MCMCProcessor>(inputFile);
     processor->Initialise();
     
-    // Validate that all required parameters exist in the chain 
+    struct OriginalPrior {
+        double mean;
+        double sigma;
+        bool flat;
+    };
+    std::map<std::string, OriginalPrior> originalPriors;
+
+    // Validate that all required parameters exist in the chain
     /// @todo Get list only of unique parameters, this is repeating unnecessarily when adding more than 1 weight DWR
     for (const auto& rwConfig : reweightConfigs) {
         for (const auto& paramName : rwConfig.paramNames) {
@@ -376,6 +412,18 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
                 throw MaCh3Exception(__FILE__, __LINE__);
             }
             MACH3LOG_INFO("Parameter {} found in chain", paramName);
+            if (rwConfig.dimension == 1 && rwConfig.type == "Gaussian") {
+                double mean = 0.0;
+                double sigma = 0.0;
+                TString title;
+                processor->GetNthParameter(paramIndex, mean, sigma, title);
+                const bool flat = processor->HasFlatPrior(paramIndex);
+                if (!flat && (!std::isfinite(sigma) || sigma <= 0.0)) {
+                    MACH3LOG_ERROR("Invalid original Gaussian sigma={} for parameter {}", sigma, paramName);
+                    throw MaCh3Exception(__FILE__, __LINE__);
+                }
+                originalPriors.emplace(paramName, OriginalPrior{mean, sigma, flat});
+            }
         }
     }
 
@@ -472,42 +520,47 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
     // Add weight branches
     std::map<std::string, double> weights;
     std::map<std::string, TBranch*> weightBranches;
-    
-    for (const auto& rwConfig : reweightConfigs) {
-        weights[rwConfig.weightBranchName] = 1.0;
-        weightBranches[rwConfig.weightBranchName] = outTree->Branch(
-            rwConfig.weightBranchName.c_str(), 
-            &weights[rwConfig.weightBranchName], 
-            (rwConfig.weightBranchName + "/D").c_str()
-        );
-        MACH3LOG_INFO("Added weight branch: {}", rwConfig.weightBranchName);
-    }
-    
-    bool processMCMCreweighted=false;
-
-    // If a given reweight is 1D Gaussian we can just let MCMCProcessor method do the reweight
-    for (const auto& rwConfig : reweightConfigs){
-        if (rwConfig.dimension == 1 && rwConfig.type == "Gaussian"){
-            // Extract the parameter names and convert priorValues to the format processor needs
-            const std::vector<std::string>& paramNames = rwConfig.paramNames;
-            std::vector<double> priorCentral;
-            std::vector<double> priorSigma;
-            
-            // Extract means and sigmas from the prior pairs
-            for (const auto& priorPair : rwConfig.priorValues) {
-                priorCentral.push_back(priorPair[0]); // mean
-                priorSigma.push_back(priorPair[1]);   // sigma
-            }
-            
-            processor->ReweightPrior(paramNames, priorCentral, priorSigma);
-            MACH3LOG_INFO("Applied Gaussian reweighting for {} parameters", paramNames.size());
-            for (size_t i = 0; i < paramNames.size(); ++i) {
-                MACH3LOG_INFO("  {}: mean={}, sigma={}", paramNames[i], priorCentral[i], priorSigma[i]);
-            }
-            processMCMCreweighted=true;
+    if (combineWeights){
+        weights["CombinedWeight"] = 1.0;
+        weightBranches["CombinedWeight"] = outTree->Branch("Weight", &weights["CombinedWeight"], "Weight/D");
+        MACH3LOG_INFO("Added combined weight branch: Weight");
+    } else {
+        for (const auto& rwConfig : reweightConfigs) {
+            weights[rwConfig.weightBranchName] = 1.0;
+            weightBranches[rwConfig.weightBranchName] = outTree->Branch(
+                rwConfig.weightBranchName.c_str(),
+                &weights[rwConfig.weightBranchName],
+                (rwConfig.weightBranchName + "/D").c_str()
+            );
+            MACH3LOG_INFO("Added weight branch: {}", rwConfig.weightBranchName);
         }
     }
-    // For 2D reweight and non-gaussian (ie TGraph) 1D reweight we need to do it ourselves
+
+    bool processMCMCreweighted = false;
+
+    // Keep separate-weight outputs in the local path, including a single Gaussian.
+    const bool useProcessMCMCForGaussian = (combineWeights && reweightConfigs.size() == 1 && reweightConfigs[0].dimension == 1 && reweightConfigs[0].type == "Gaussian");
+
+    if (useProcessMCMCForGaussian) {
+        const auto& rwConfig = reweightConfigs[0];
+        const std::vector<std::string>& paramNames = rwConfig.paramNames;
+        std::vector<double> priorCentral;
+        std::vector<double> priorSigma;
+
+        for (const auto& priorPair : rwConfig.priorValues) {
+            priorCentral.push_back(priorPair[0]);
+            priorSigma.push_back(priorPair[1]);
+        }
+
+        processor->ReweightPrior(paramNames, priorCentral, priorSigma);
+        MACH3LOG_INFO("Applied Gaussian reweighting with MCMCProcessor for {} parameters", paramNames.size());
+        for (size_t i = 0; i < paramNames.size(); ++i) {
+            MACH3LOG_INFO("  {}: mean={}, sigma={}", paramNames[i], priorCentral[i], priorSigma[i]);
+        }
+        processMCMCreweighted = true;
+    }
+
+    // Process all entries for local reweighting path.
     // Process all entries
     Long64_t nEntries = inTree->GetEntries();
     const Long64_t progressStep = (nEntries >= 20) ? (nEntries / 20) : 1;
@@ -521,14 +574,35 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
     } else {
         for (Long64_t i = 0; i < nEntries; ++i) {
             if (i % progressStep == 0) MaCh3Utils::PrintProgressBar(i, nEntries);
-        
             inTree->GetEntry(i);
-            
+
+            if (combineWeights) {
+                weights["CombinedWeight"] = 1.0; // reset combined weight for this entry
+            }
+
             // Calculate weights for all configurations
             for (const auto& rwConfig : reweightConfigs) {
                 double weight = 1.0;
-                
-                if (rwConfig.dimension == 1 && rwConfig.type != "Gaussian") {
+
+                if (rwConfig.dimension == 1 && rwConfig.type == "Gaussian") {
+                    for (size_t j = 0; j < rwConfig.paramNames.size(); ++j) {
+                        const std::string& paramName = rwConfig.paramNames[j];
+                        const double paramValue = paramValues[paramName];
+                        const double newCentral = rwConfig.priorValues[j][0];
+                        const double newError = rwConfig.priorValues[j][1];
+                        if (newError <= 0.0) {
+                            MACH3LOG_ERROR("Invalid Gaussian sigma={} for parameter {}", newError, paramName);
+                            throw MaCh3Exception(__FILE__, __LINE__);
+                        }
+
+                        const double newChi = (paramValue - newCentral) / newError;
+                        const double newPrior = std::exp(-0.5 * newChi * newChi);
+                        const auto& original = originalPriors.at(paramName);
+                        const double oldChi = original.flat ? 0.0 : (paramValue - original.mean) / original.sigma;
+                        const double oldPrior = original.flat ? 1.0 : std::exp(-0.5 * oldChi * oldChi);
+                        weight *= (newPrior / oldPrior);
+                    }
+                } else if (rwConfig.dimension == 1 && rwConfig.type != "Gaussian") {
                     if (rwConfig.type == "TGraph" || rwConfig.type == "TGraph1D") {
                         double paramValue = paramValues[rwConfig.paramNames[0]];
                         if (rwConfig.graph_NO_1D && rwConfig.graph_IO_1D) {
@@ -568,11 +642,16 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
                         }
                     }
                 }
-                weights[rwConfig.weightBranchName] = weight;
+
+                if (combineWeights) {
+                    weights["CombinedWeight"] *= weight;
+                } else {
+                    weights[rwConfig.weightBranchName] = weight;
+                }
             }
-            // Fill the output tree
+
             outTree->Fill();
-        } // end loop over entries
+        }
     }
     
     // Write and close
@@ -588,6 +667,28 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
     ss << reweight_settings;
     reweightMacro.AddLine(ss.str().c_str());
     reweightMacro.Write();
+
+    YAML::Node metadata;
+    metadata["ReweightMCMC"] = reweight_config;
+    metadata["EffectiveCombineReweights"] = combineWeights;
+    TMacro metadataMacro = YAMLtoTMacro(metadata, "Reweight_Metadata");
+    std::unique_ptr<TFile> processorOutput;
+    TFile* metadataFile = outFile.get();
+    if (processMCMCreweighted) {
+        const std::string processorOutputName = inputFile.substr(0, inputFile.find_last_of('.')) + "_reweighted.root";
+        processorOutput.reset(TFile::Open(processorOutputName.c_str(), "UPDATE"));
+        if (!processorOutput || processorOutput->IsZombie()) {
+            MACH3LOG_ERROR("Cannot open reweighted output file: {}", processorOutputName);
+            throw MaCh3Exception(__FILE__, __LINE__);
+        }
+        metadataFile = processorOutput.get();
+    }
+    metadataFile->cd();
+    if (metadataMacro.Write("Reweight_Metadata", TObject::kOverwrite) <= 0) {
+        MACH3LOG_ERROR("Failed to write reweight metadata to {}", metadataFile->GetName());
+        throw MaCh3Exception(__FILE__, __LINE__);
+    }
+    if (processorOutput) processorOutput->Close();
 
     if (processMCMCreweighted){
         MACH3LOG_INFO("MCMCProcessor reweighting applied, Final reweighted file is: {}_reweighted.root", inputFile.substr(0, inputFile.find_last_of('.')));
