@@ -160,7 +160,10 @@ class ParameterHandlerBase {
   /// @brief Adaptive Step Tuning Stuff
   void ResetIndivStepScale();
 
-  /// @brief Set individual step scale for parameters which are skipped during adaption to initial values
+  /// @brief Capture current individual and global scales as the nominal adaptive step scales
+  void CaptureAdaptiveStepScaleNominal();
+
+  /// @brief Restore step scales for skipped parameters using the nominal snapshot
   void SetIndivStepScaleForSkippedAdaptParams();
 
   /// @brief Initialise adaptive MCMC
@@ -180,7 +183,7 @@ class ParameterHandlerBase {
   /// @brief Set number of MCMC step, when running adaptive MCMC it is updated with given frequency. We need number of steps to determine frequency.
   void SetNumberOfSteps(const int nsteps) {
     AdaptiveHandler->SetTotalSteps(nsteps);
-    if(AdaptiveHandler->AdaptionUpdate()) ResetIndivStepScale();
+    if(!AdaptiveHandler->IsResumingCovariance() && AdaptiveHandler->AdaptionUpdate()) ResetIndivStepScale();
   }
 
   /// @brief Get matrix used for step proposal

@@ -4,6 +4,8 @@
 #include "Manager/Manager.h"
 #include "Parameters/ParameterHandlerUtils.h"
 
+#include <memory>
+
 _MaCh3_Safe_Include_Start_ //{
 #include "Math/DistFunc.h"
 _MaCh3_Safe_Include_End_ //}
@@ -21,6 +23,9 @@ _MaCh3_Safe_Include_End_ //}
 /// \f]
 /// - **Robbins-Monro style**: Dynamically updates the scale factor to target
 ///   a specific acceptance rate, potentially improving mixing.
+///
+/// Parameters skipped during adaptation retain the effective step scales captured
+/// at StartThrow, including runtime adjustments such as umbrella step scaling.
 ///
 class AdaptiveMCMCHandler
 {
@@ -66,7 +71,10 @@ class AdaptiveMCMCHandler
   void SetThrowMatrixFromFile(const std::string &matrix_file_name,
                               const std::string &matrix_name,
                               const std::string &means_name,
-                              bool &use_adaptive);
+                              bool &use_adaptive,
+                              bool resume_covariance);
+
+  bool IsResumingCovariance() const { return resuming_covariance; }
 
   /// @brief Check if there are structures in matrix that could result in failure of adaption fits.
   /// this mostly cover cases of highly correlated block which seem to results in adaption failure
@@ -80,6 +88,10 @@ class AdaptiveMCMCHandler
 
   /// @brief Tell whether we want reset step scale or not
   bool IndivStepScaleAdapt() const;
+
+  bool ShouldInitialiseAdaptiveScales() const {
+    return !IsResumingCovariance() && IndivStepScaleAdapt();
+  }
 
   /// @brief Tell whether matrix should be updated
   bool ShouldUpdateMatrixAdapt();
@@ -220,6 +232,12 @@ class AdaptiveMCMCHandler
     return adaption_scale;
   }
 
+  /// @brief Set the nominal global scale used when saving skipped and initial matrices
+  void SetInitialStepScale(const double scale)
+  {
+    initial_scale = scale;
+  }
+
   /// Use Robbins-Monro approach?
   bool GetStartRobbinsMonro() const
   {
@@ -270,6 +288,9 @@ private:
   /// Full adaptive covariance matrix
   TMatrixDSym *adaptive_covariance;
 
+  int covariance_samples = 0;
+  bool resuming_covariance = false;
+
   /// Total number of MCMC steps
   int total_steps;
 
@@ -313,7 +334,7 @@ private:
   const std::vector<bool>* _param_skip_adapt_flags;
 
   /// Initial throw matrix
-  const TMatrixDSym* initial_throw_matrix;
+  std::unique_ptr<TMatrixDSym> initial_throw_matrix;
 
   /// Flag to check if initial throw matrix has been saved
   bool initial_throw_matrix_saved = false;
