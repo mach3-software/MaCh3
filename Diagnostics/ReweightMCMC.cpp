@@ -21,8 +21,11 @@ _MaCh3_Safe_Include_Start_ //{
 _MaCh3_Safe_Include_End_ //}
 
 /// @file ReweightMCMC.cpp
-/// @brief This executable allow to reweight MCMC Chain, such technique is used to study impact of different priors without rerunning MCMC
-///
+/// @brief This executable allow you to reweight MCMC Chain, such technique is used to study impact of different priors without rerunning MCMC
+/// It can currently handle two types of reweights:
+/// - 1D Gaussian prior reweighting on any parameter(s) in the chain, using the ratio of the new and original priors
+/// - 1D TGraph reweighting using a TGraph, where the weight is calculated by interpolating the TGraph at the current value of the parameter in the chain. This can be done per ordering
+/// - 2D reweighting using a TGraph2D, currently set up to handle the specific case of applying a 2D reactor constraint in the (theta13, dm32) plane, where the weight is calculated as exp(-0.5 * chi^2) with chi^2 obtained from interpolating the TGraph2D at the point corresponding to the current values of theta13 and dm32 in the chain. The TGraph2D can contain separate surfaces for Normal and Inverted ordering and will automatically apply the correct one based on the sign of dm32 in each point in the chain.
 /// @author David Riley
 /// @author Evan Goodman
 
@@ -67,12 +70,12 @@ struct ReweightConfig {
 };
 
 /// @brief Main executable responsible for reweighting MCMC chains
+/// @param configFile Config file with reweighting settings. Example in MaCh3Tutorial/TutorialConfigs/ReweightingConfigs/
 /// @param inputFile MCMC Chain file path
-/// @param configFile Config file with reweighting settings
 /// @author David Riley
 /// @author Evan Goodman
-void ReweightMCMC(const std::string& inputFile, const std::string& configFile);
 
+void ReweightMCMC(const std::string& configFile, const std::string& inputFile);
 /// @todo add a generic 2D reweight that is not dm32 and theta13 specific DWR
 
 namespace {
@@ -96,8 +99,7 @@ bool GetParameterInfo(MCMCProcessor* processor, const std::string& paramName,
 void LoadReweightingSettings(std::vector<ReweightConfig>& reweightConfigs, const YAML::Node& reweight_settings);
 
 /// @brief Main function
-int main(int argc, char *argv[]) 
-{
+int main(int argc, char *argv[]) {
     SetMaCh3LoggerFormat();
     
     if (argc != 3 && argc != 4) {
@@ -119,7 +121,7 @@ int main(int argc, char *argv[])
             throw MaCh3Exception(__FILE__, __LINE__);
         }
     }
-
+    
     ReweightMCMC(configFile, inputFile);
     
     return 0;
@@ -127,7 +129,7 @@ int main(int argc, char *argv[])
 
 void LoadReweightingSettings(std::vector<ReweightConfig>& reweightConfigs, const YAML::Node& reweight_settings) {
     // Experimental mode: set true only if you intentionally want multi-reweight support.
-    constexpr bool kEnableExperimentalMultiReweight = true;
+    constexpr bool kEnableExperimentalMultiReweight = false;
     if (kEnableExperimentalMultiReweight) {
         MACH3LOG_WARN("EXPERIMENTAL multi-reweight mode is enabled. This path is not validated and will break your other plotting scripts");
     }
@@ -375,8 +377,7 @@ void LoadReweightingSettings(std::vector<ReweightConfig>& reweightConfigs, const
     }
 }
 
-void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
-{
+void ReweightMCMC(const std::string& configFile, const std::string& inputFile){
     MACH3LOG_INFO("File for reweighting: {} with config {}", inputFile, configFile);
     // Load configuration
     const YAML::Node reweight_yaml = M3OpenConfig(configFile);
@@ -461,7 +462,7 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
     bool asimovfit = GetFromManager<bool>(Settings["General"]["Asimov"], false);
     if (asimovfit) {
         MACH3LOG_WARN("MCMC chain was produced from an Asimov fit");
-        MACH3LOG_WARN("ReweightMCMC does not currently handle Asimov shifting, results may be incorrect!");
+        MACH3LOG_WARN("ReweightMCMC does not currently handle Asimov shifting, results may be incorrect depending on what you want from me!");
     } else {
         MACH3LOG_INFO("Not an Asimov fit, proceeding with reweighting");
     }
@@ -643,8 +644,7 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
                         if (dm32 > 0) {
                             // Normal Ordering
                             if (rwConfig.graph_NO) {
-                                weight = Graph_interpolateNO(rwConfig.graph_NO.get(), theta13, dm32,
-                                                            rwConfig.graphNO_xmin, rwConfig.graphNO_xmax, rwConfig.graphNO_ymin, rwConfig.graphNO_ymax);
+                                weight = Graph_interpolateNO(rwConfig.graph_NO.get(), theta13, dm32, rwConfig.graphNO_xmin, rwConfig.graphNO_xmax, rwConfig.graphNO_ymin, rwConfig.graphNO_ymax);
                             } else {
                                 MACH3LOG_ERROR("NO graph not available for {}", rwConfig.key);
                                 weight = 0.0;
@@ -652,8 +652,7 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
                         } else {
                             // Inverted Ordering
                             if (rwConfig.graph_IO) {
-                                weight = Graph_interpolateIO(rwConfig.graph_IO.get(), theta13, dm32,
-                                                            rwConfig.graphIO_xmin, rwConfig.graphIO_xmax, rwConfig.graphIO_ymin, rwConfig.graphIO_ymax);
+                                weight = Graph_interpolateIO(rwConfig.graph_IO.get(), theta13, dm32, rwConfig.graphIO_xmin, rwConfig.graphIO_xmax, rwConfig.graphIO_ymin, rwConfig.graphIO_ymax);
                             } else {
                                 MACH3LOG_ERROR("IO graph not available for {}", rwConfig.key);
                                 weight = 0.0;
@@ -709,13 +708,14 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
     }
     if (processorOutput) processorOutput->Close();
 
-    if (processMCMCreweighted){
+    // finally give final diagnostics to reader, and handle file cleanup if MCMCProcessor already did the reweighting
+    if (processMCMCreweighted) {
         MACH3LOG_INFO("MCMCProcessor reweighting applied, Final reweighted file is: {}_reweighted.root", inputFile.substr(0, inputFile.find_last_of('.')));
         // delete the file we just created since MCMCProcessor already did the reweighting and saved it to a file
-        outTree.reset(); // Release TTree before closing TFile
+        outTree.reset();
         outFile->Close();
-        outFile.reset(); 
-        
+        outFile.reset();
+
         if (std::remove(outputFile.c_str()) != 0) {
             MACH3LOG_ERROR("Error deleting temporary file: {}", outputFile);
         } else {
