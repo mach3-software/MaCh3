@@ -83,9 +83,10 @@ class RevisionGuardTests(unittest.TestCase):
 
     def test_release_deployments_require_the_doxygen_job_and_artifact(self):
         jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
-        self.assertIn("startsWith(github.ref, 'refs/tags/v')", jobs["legacy-doxygen"]["if"])
+        self.assertNotIn("if", jobs["legacy-doxygen"])
         self.assertEqual(jobs["legacy-doxygen"]["uses"], "./.github/workflows/DocsLegacyDoxygen.yml")
         self.assertIn("legacy-doxygen", jobs["publish"]["needs"])
+        self.assertIn("startsWith(github.ref, 'refs/tags/v')", jobs["publish"]["if"])
         steps = yaml.safe_load(ASSEMBLE_WORKFLOW.read_text())["jobs"]["assemble"]["steps"]
         download = next(step for step in steps
                         if step["name"] == "Download Doxygen documentation")
