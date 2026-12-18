@@ -48,6 +48,14 @@ struct ReweightConfig {
     std::string hierarchyType; // "NO", "IO", or "auto"
     std::unique_ptr<TGraph2D> graph_NO;
     std::unique_ptr<TGraph2D> graph_IO;
+    double graphNO_xmin = 0.0;
+    double graphNO_xmax = 0.0;
+    double graphNO_ymin = 0.0;
+    double graphNO_ymax = 0.0;
+    double graphIO_xmin = 0.0;
+    double graphIO_xmax = 0.0;
+    double graphIO_ymin = 0.0;
+    double graphIO_ymax = 0.0;
 };
 
 /// @brief Main executable responsible for reweighting MCMC chains
@@ -60,10 +68,10 @@ void ReweightMCMC(const std::string& inputFile, const std::string& configFile);
 /// @todo add a generic 2D reweight that is not dm32 and theta13 specific DWR
 
 /// @brief Function to interpolate 2D graph for Normal Ordering
-double Graph_interpolateNO(TGraph2D* graph, double theta13, double dm32);
+double Graph_interpolateNO(TGraph2D* graph, double theta13, double dm32, double xmin, double xmax, double ymin, double ymax);
 
 /// @brief Function to interpolate 2D graph for Inverted Ordering  
-double Graph_interpolateIO(TGraph2D* graph, double theta13, double dm32);
+double Graph_interpolateIO(TGraph2D* graph, double theta13, double dm32, double xmin, double xmax, double ymin, double ymax);
 
 /// @brief Function to interpolate 1D graph
 double Graph_interpolate1D(TGraph* graph, double theta13);
@@ -231,6 +239,10 @@ void LoadReweightingSettings(std::vector<ReweightConfig>& reweightConfigs, const
                         cloned_graph->SetDirectory(nullptr); // Detach from file
                         cloned_graph->SetBit(kCanDelete, true); // Allow ROOT to delete it when we're done
                         reweightConfig.graph_NO = std::unique_ptr<TGraph2D>(cloned_graph);
+                        reweightConfig.graphNO_xmin = reweightConfig.graph_NO->GetXmin();
+                        reweightConfig.graphNO_xmax = reweightConfig.graph_NO->GetXmax();
+                        reweightConfig.graphNO_ymin = reweightConfig.graph_NO->GetYmin();
+                        reweightConfig.graphNO_ymax = reweightConfig.graph_NO->GetYmax();
                         MACH3LOG_INFO("Loaded NO graph: {}", graphName_NO);
                     } else {
                         MACH3LOG_ERROR("Failed to load NO graph: {}", graphName_NO);
@@ -247,6 +259,10 @@ void LoadReweightingSettings(std::vector<ReweightConfig>& reweightConfigs, const
                         cloned_graph->SetDirectory(nullptr); // Detach from file
                         cloned_graph->SetBit(kCanDelete, true); // Allow ROOT to delete it when we're done
                         reweightConfig.graph_IO = std::unique_ptr<TGraph2D>(cloned_graph);
+                        reweightConfig.graphIO_xmin = reweightConfig.graph_IO->GetXmin();
+                        reweightConfig.graphIO_xmax = reweightConfig.graph_IO->GetXmax();
+                        reweightConfig.graphIO_ymin = reweightConfig.graph_IO->GetYmin();
+                        reweightConfig.graphIO_ymax = reweightConfig.graph_IO->GetYmax();
                         MACH3LOG_INFO("Loaded IO graph: {}", graphName_IO);
                     } else {
                         MACH3LOG_ERROR("Failed to load IO graph: {}", graphName_IO);
@@ -462,7 +478,8 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
                         if (dm32 > 0) {
                             // Normal Ordering
                             if (rwConfig.graph_NO) {
-                                weight = Graph_interpolateNO(rwConfig.graph_NO.get(), theta13, dm32);
+                                weight = Graph_interpolateNO(rwConfig.graph_NO.get(), theta13, dm32,
+                                                            rwConfig.graphNO_xmin, rwConfig.graphNO_xmax, rwConfig.graphNO_ymin, rwConfig.graphNO_ymax);
                             } else {
                                 MACH3LOG_ERROR("NO graph not available for {}", rwConfig.key);
                                 weight = 0.0;
@@ -470,7 +487,8 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
                         } else {
                             // Inverted Ordering
                             if (rwConfig.graph_IO) {
-                                weight = Graph_interpolateIO(rwConfig.graph_IO.get(), theta13, dm32);
+                                weight = Graph_interpolateIO(rwConfig.graph_IO.get(), theta13, dm32,
+                                                            rwConfig.graphIO_xmin, rwConfig.graphIO_xmax, rwConfig.graphIO_ymin, rwConfig.graphIO_ymax);
                             } else {
                                 MACH3LOG_ERROR("IO graph not available for {}", rwConfig.key);
                                 weight = 0.0;
@@ -517,17 +535,12 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
     }
 }
 
-double Graph_interpolateNO(TGraph2D* graph, double theta13, double dm32)
+double Graph_interpolateNO(TGraph2D* graph, double theta13, double dm32, double xmin, double xmax, double ymin, double ymax)
 {
     if (!graph) {
         MACH3LOG_ERROR("Graph pointer is null");
         throw MaCh3Exception(__FILE__, __LINE__);
     }
-    
-    double xmax = graph->GetXmax(); 
-    double xmin = graph->GetXmin(); 
-    double ymin = graph->GetYmin();
-    double ymax = graph->GetYmax();
     
     double chiSquared, prior; 
  
@@ -541,17 +554,12 @@ double Graph_interpolateNO(TGraph2D* graph, double theta13, double dm32)
     return prior;
 }
 
-double Graph_interpolateIO(TGraph2D* graph, double theta13, double dm32)
+double Graph_interpolateIO(TGraph2D* graph, double theta13, double dm32, double xmin, double xmax, double ymin, double ymax)
 {
     if (!graph) {
         MACH3LOG_ERROR("Graph pointer is null");
         throw MaCh3Exception(__FILE__, __LINE__);
     }
-    
-    double xmax = graph->GetXmax();
-    double xmin = graph->GetXmin();
-    double ymax = graph->GetYmax();
-    double ymin = graph->GetYmin();
     
     // The dm32 value is positive for in the TGraph2D so we should compare the abs value of the -delM32 values to get the chisq
     double mod_dm32 = std::abs(dm32);
