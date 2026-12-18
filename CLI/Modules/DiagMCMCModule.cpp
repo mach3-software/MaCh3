@@ -59,4 +59,4 @@ int DiagMCMCModule::Run() {
 
   return 0;
 }
-}
+} // end namespace

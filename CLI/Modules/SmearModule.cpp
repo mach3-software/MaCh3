@@ -16,6 +16,9 @@ MaCh3ArgumentParser* SmearModule::get_parser(){
   .help("MCMC chain root file.")
   .metavar("MCMC_CHAIN")
   .required();
+  m_parser->add_argument("--seed")
+    .help("Seed for random throws.")
+    .scan<'i', int>();
   m_parser->add_argument("config")
   .help("Config file.")
   .metavar("CONFIG")
@@ -25,7 +28,6 @@ MaCh3ArgumentParser* SmearModule::get_parser(){
 
 void SmearModule::SmearChain(const std::string& inputFile, const std::string& config){
   MACH3LOG_INFO("File for study: {}", inputFile);
-
   YAML::Node Settings = M3OpenConfig(config);
 
   // Make the processor
@@ -35,8 +37,8 @@ void SmearModule::SmearChain(const std::string& inputFile, const std::string& co
 
   const auto& Smear = Settings["SmearChain"];
 
-  std::vector<std::string> Names = Get<std::vector<std::string>>(Smear["Smear"][0], __FILE__, __LINE__);
-  std::vector<double> ErrorValue = Get<std::vector<double>>(Smear["Smear"][1], __FILE__, __LINE__);
+  auto Names = Get<std::vector<std::string>>(Smear["Smear"][0], __FILE__, __LINE__);
+  auto ErrorValue = Get<std::vector<double>>(Smear["Smear"][1], __FILE__, __LINE__);
 
   bool SaveUnsmearedBranch = GetFromManager<bool>(Smear["SaveUnsmearedBranch"], false, __FILE__ , __LINE__);
   Processor->SmearChain(Names, ErrorValue, SaveUnsmearedBranch);
@@ -44,6 +46,10 @@ void SmearModule::SmearChain(const std::string& inputFile, const std::string& co
 
 int SmearModule::Run() {
   SetMaCh3LoggerFormat();
+  if (auto seed = m_parser->present<int>("--seed")) {
+    MACH3LOG_INFO("Setting seed to {}", *seed);
+    M3::rand::SetSeed(*seed);
+  }
   MACH3LOG_INFO("Producing single fit output");
   std::string filename = m_parser->get<std::string>("mcmc-output");
   std::string config = m_parser->get<std::string>("config");
@@ -51,7 +57,7 @@ int SmearModule::Run() {
 
   return 0;
 }
-}
+} // end namespace
 
 
 
