@@ -172,6 +172,8 @@ class ParameterHandlerBase {
 
   /// @brief Do we adapt or not
   bool GetDoAdaption() const {return use_adaptive;}
+  /// @brief Is the throw matrix read from an external file, which already includes its step scale
+  bool GetUseExternalThrowMatrix() const {return use_external_throw_matrix;}
   /// @brief Use new throw matrix, used in adaptive MCMC
   void SetThrowMatrix(const TMatrixDSym *cov);
   void SetSubThrowMatrix(int first_index, int last_index, TMatrixDSym const &subcov);
@@ -244,6 +246,9 @@ class ParameterHandlerBase {
     if (pca) return PCAObj->GetNumberPCAedParameters();
     else return _fNumPar;
   }
+
+  /// @brief Get number of parameters thrown at each step, i.e. non-fixed parameters (in PCA base if using PCA)
+  int GetNumThrownParams() const;
 
   /// @brief Print prior value for every parameter
   void PrintPreFitValues() const;
@@ -461,6 +466,8 @@ class ParameterHandlerBase {
   bool pca;
   /// Are we using AMCMC?
   bool use_adaptive;
+  /// Is the throw matrix read from an external file?
+  bool use_external_throw_matrix = false;
 
   /// Struct containing information about PCA
   std::unique_ptr<PCAHandler> PCAObj;

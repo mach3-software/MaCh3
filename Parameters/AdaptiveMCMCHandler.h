@@ -17,10 +17,15 @@ _MaCh3_Safe_Include_End_ //}
 /// @details Adaptation can be performed in two ways:
 /// - **Haario/Roberts-Rosenthal style**: Uses a constant scale factor of
 /// \f[
-/// \frac{2.38}{\sqrt{\text{num\_params}}}
+/// \frac{2.38}{\sqrt{N_\text{thrown}}}
 /// \f]
+///   where \f$N_\text{thrown}\f$ is the total number of non-fixed parameters
+///   across ALL parameter handlers in the fit, since all handlers are proposed
+///   simultaneously. This is set by MCMCBase via SetAdaptionScale().
 /// - **Robbins-Monro style**: Dynamically updates the scale factor to target
-///   a specific acceptance rate, potentially improving mixing.
+///   a specific acceptance rate, potentially improving mixing. Starts from the same
+///   scale, and also uses \f$N_\text{thrown}\f$ as the dimension of the search,
+///   so every Robbins-Monro handler follows the same scale.
 ///
 class AdaptiveMCMCHandler
 {
@@ -179,6 +184,12 @@ class AdaptiveMCMCHandler
     return total_steps;
   }
 
+  /// @brief Get step at which we start adding steps to the adaptive covariance
+  int GetStartAdaptiveUpdate() const
+  {
+    return start_adaptive_update;
+  }
+
   /// @brief Change Total Number of Steps to new value
   void SetTotalSteps(const int nsteps)
   {
@@ -220,6 +231,12 @@ class AdaptiveMCMCHandler
     return adaption_scale;
   }
 
+  /// @brief Set the adaption scale
+  void SetAdaptionScale(const double scale)
+  {
+    adaption_scale = scale;
+  }
+
   /// Use Robbins-Monro approach?
   bool GetStartRobbinsMonro() const
   {
@@ -233,10 +250,11 @@ class AdaptiveMCMCHandler
   /// Update the scale factor for Robbins-Monro adaption
   void UpdateRobbinsMonroScale();
 
-private:
-  /// Calculate the constant step length for Robbins-Monro adaption
-  void CalculateRobbinsMonroStepLength();
+  /// @brief Set the dimension of the proposal used by Robbins-Monro, and calculate its constant step length
+  /// @param n_dim Number of thrown parameters across all handlers proposed together
+  void SetRobbinsMonroDimension(const int n_dim);
 
+private:
   /// Meta variables related to adaption run time
   /// When do we start throwing
   int start_adaptive_throw;
@@ -299,6 +317,9 @@ private:
 
   /// Constant "step scaling" factor for Robbins-Monro
   double c_robbins_monro;
+
+  /// Dimension of the proposal used by Robbins-Monro
+  int rm_n_dim = 0;
 
   /// Number of restarts for Robbins Monro (so far)
   int n_rm_restarts;
