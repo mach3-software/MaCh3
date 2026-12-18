@@ -32,7 +32,7 @@ class BinnedSplineHandler : public SplineBase {
     /// @note DB Add virtual so it can be overridden in experiment specific (if needed)
     virtual void FillSampleArray(const std::string& SampleTitle, const std::vector<std::string>& OscChanFileNames);
     /// @brief Return the splines which affect a given event
-    std::vector<SplineIndex> GetEventSplines(const std::string& SampleTitle, int iOscChan, int EventMode, const std::vector<double>& VarVals);
+    std::vector<SplineIndex> GetEventSplines(const std::string& SampleTitle, int iOscChan, int EventMode, const std::vector<double>& VarVals) const;
     /// @brief Count how many splines we have
     int CountNumberOfLoadedSplines(bool NonFlat=false, int Verbosity=0) const;
 
@@ -51,7 +51,7 @@ class BinnedSplineHandler : public SplineBase {
     /// Only need 1 indexing array everything else interfaces with this to get binning properties
     void BuildSampleIndexingArray(const std::string& SampleTitle);
     /// @brief Grab histograms with spline binning
-    std::vector<TAxis*> FindSplineBinning(const std::string& FileName, const std::string& SampleTitle);
+    std::vector<TAxis*> FindSplineBinning(const std::string& FileName, const std::string& SampleTitle) const;
 
     /// @brief Print spline binning
     void PrintBinning(TAxis* Axis) const;
@@ -63,7 +63,7 @@ class BinnedSplineHandler : public SplineBase {
     /// @param SampleTitle The title of the sample to search for.
     int GetSampleIndex(const std::string& SampleTitle) const;
     /// @brief Ensure we have spline for a given bin
-    bool isValidSplineIndex(const std::string& SampleTitle, int iSyst, int iOscChan, int iMode, const std::vector<int>& iVar) const;
+    bool isValidSplineIndex(int SampleId, int iSyst, int iOscChan, int iMode, const std::vector<int>& iVar) const;
     /// @brief Creates an array to be filled with monolith indexes for each sample (allows for indexing between 7D binning and 1D Vector).
     /// @brief Check if there are any repeated modes. This is used to reduce the number
     /// of modes in case many interaction modes get averaged into one spline

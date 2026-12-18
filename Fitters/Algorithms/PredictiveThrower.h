@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Algorithms/FitterBase.h"
+#include "Fitters/Algorithms/FitterBase.h"
 
 class ParameterHandlerGeneric;
 
@@ -15,7 +15,7 @@ struct PredictiveSample {
   /// Local SampleId in SampleHandler
   int LocalId;
   /// Sample Dimension
-  int Dimenstion;
+  int Dimension;
 };
 
 /// @brief Implementation of Prior/Posterior Predictive and Bayesian p-Value calculations
@@ -94,7 +94,7 @@ class PredictiveThrower : public FitterBase {
   /// @brief Make Poisson fluctuation of TH1D hist
   /// @param FluctHist Histogram to store fluctuated values (must match Hist type)
   /// @param Hist Original histogram to fluctuate
-  void MakeFluctuatedHistogram(TH1* FluctHist, TH1* PolyHist);
+  void MakeFluctuatedHistogram(TH1* FluctHist, TH1* Hist);
 
   /// @brief Calculate Posterior Predictive LLH
   void PredictiveLLH(const std::vector<std::unique_ptr<TH1>>& Data_histogram,

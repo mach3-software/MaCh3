@@ -19,6 +19,7 @@ _MaCh3_Safe_Include_Start_ //{
 #include "TMacro.h"
 #include "TChain.h"
 #include "TStopwatch.h"
+#include "TFile.h"
 _MaCh3_Safe_Include_End_ //}
 
 
@@ -55,6 +56,10 @@ namespace Utils {
   /// @return The current MaCh3 version as a string.
   /// @details This function fetches and returns the version of the MaCh3 software being used.
   std::string GetMaCh3Version();
+  /// @brief KS: Extract version of MaCh3 from a version.h
+  std::string ExtractMaCh3Version(std::istream& versionFile);
+  /// @brief KS: Get version of MaCh3 from MaCh3 Chain
+  std::string GetMaCh3VersionFromChain(TFile* Chain);
   /// @brief CW: Get info like RAM
   /// @param Type The type of system information to retrieve (e.g., RAM, CPU usage).
   /// @return The requested system information as an integer.

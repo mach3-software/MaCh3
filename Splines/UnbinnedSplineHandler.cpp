@@ -1,4 +1,5 @@
 #include "UnbinnedSplineHandler.h"
+#include "Utils/IOUtils.h"
 
 #ifdef MaCh3_CUDA
 #include "Splines/gpuSplineUtils.cuh"
@@ -36,12 +37,12 @@ UnbinnedSplineHandler::UnbinnedSplineHandler(std::vector<std::vector<TResponseFu
   Initialise();
 
   // Convert the TSpline3 pointers to the reduced form and call the reduced constructor
-  PrepareForGPU(MasterSpline, SplineType);
+  TransferToMonolith(MasterSpline, SplineType);
 }
 
 // *****************************************
 // The shared initialiser from constructors of TSpline3 and TSpline3_red
-void UnbinnedSplineHandler::PrepareForGPU(std::vector<std::vector<TResponseFunction_red*> > &MasterSpline, const std::vector<RespFuncType> &SplineType) {
+void UnbinnedSplineHandler::TransferToMonolith(std::vector<std::vector<TResponseFunction_red*> > &MasterSpline, const std::vector<RespFuncType> &SplineType) {
 // *****************************************
   // Scan for the max number of knots, the number of events (number of splines), and number of parameters
   int maxnSplines = 0;
@@ -71,7 +72,8 @@ void UnbinnedSplineHandler::PrepareForGPU(std::vector<std::vector<TResponseFunct
 
   // Declare the {y,b,c,d} for each knot
   // float because GPU precision (could change to double, but will incur significant speed reduction on GPU unless you're very rich!)
-  cpu_monolith->coeff_many.resize(nKnots*_nCoeff_); // *4 because we store y,b,c,d parameters in this array
+  const std::size_t totalCoefficients = static_cast<std::size_t>(nKnots) * static_cast<std::size_t>(_nCoeff_);
+  cpu_monolith->coeff_many.resize(totalCoefficients);// *4 because we store y,b,c,d parameters in this array
   //KS: For x coeff we assume that for given dial (MAQE) spacing is identical,
   // here we are sloppy and assume each dial has the same number of knots, not a big problem
   cpu_monolith->coeff_x.resize(event_size_max, -999);
@@ -131,7 +133,14 @@ void UnbinnedSplineHandler::PrepareForGPU(std::vector<std::vector<TResponseFunct
         GetSplineCoeff_SepMany(CurrSpline, nPoints_tmp, x_tmp, many_tmp);
 
         //KS: One knot means flat spline so ignore
-        if (nPoints_tmp == 1) continue;
+        if (nPoints_tmp == 1) {
+          //KS: Don't delete in debug
+          #ifndef MACH3_DEBUG
+          delete MasterSpline[EventCounter][ParamNumber];
+          MasterSpline[EventCounter][ParamNumber] = nullptr;
+          #endif
+          continue;
+        }
         for (int j = 0; j < _max_knots; ++j) {
           cpu_monolith->coeff_x[ParamNumber*_max_knots + j] = x_tmp[j];
         }
@@ -224,6 +233,9 @@ void UnbinnedSplineHandler::PrepareForGPU(std::vector<std::vector<TResponseFunct
   // Can pass the spline segments to the GPU instead of the values
   // Make these here and only refill them for each loop, avoiding unnecessary new/delete on each reconfigure
   SetupSegments();
+
+  // KS: Attempt to recover memory
+  M3::TrimMemory();
 }
 
 // *****************************************
@@ -626,6 +638,7 @@ void UnbinnedSplineHandler::GetSplineCoeff_SepMany(TSpline3_red* &spl, int &nPoi
   }
   // Get number of points in spline
   int Np = spl->GetNp();
+
   // If spline is flat, set number of knots to 1.0,
   // This is used later to expedite the calculations for flat splines
   // tmpArray[0] is number of knots
@@ -636,7 +649,6 @@ void UnbinnedSplineHandler::GetSplineCoeff_SepMany(TSpline3_red* &spl, int &nPoi
     MACH3LOG_ERROR("nPoints = {}, _max_knots = {}", nPoints, _max_knots);
     throw MaCh3Exception(__FILE__ , __LINE__ );
   }
-
   // The coefficients we're writing to
   M3::float_t x, y, b, c, d;
   // TSpline3 can only take doubles, not floats

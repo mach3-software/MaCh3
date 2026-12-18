@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <iomanip>
 #include <iostream>
+#include <optional>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -35,6 +36,18 @@ namespace Plotting {
 /// @author Ewan Miller
 class PlottingManager {
 public:
+  /// @brief Parser-independent settings for initialising plotting inputs and output.
+  struct Options {
+    std::vector<std::string> fileNames;
+    std::vector<std::string> fileLabels;  //!< Empty uses the input file names.
+    bool splitBySample = false;
+    bool plotRatios = false;
+    bool drawGrid = false;
+    std::string extraDrawOptions;
+    std::optional<std::string> configFileName;  //!< Unset preserves the constructor's config.
+    std::optional<std::string> outputFileName;  //!< Unset preserves the current output name.
+  };
+
   // EM: cant make these static as std::getenv("MACH3") not known at compile time
   const std::string DEFAULT_TRANSLATION_CONFIG =
       std::string(std::getenv("MACH3")) +
@@ -63,6 +76,11 @@ public:
 
   /// @brief initalise this PlottingManager.
   void initialise();
+
+  /// @brief Set plotting options and initialise the input and style managers.
+  /// @param options Input files, labels, flags, and optional configuration/output overrides.
+  /// @details Call setExec() afterwards to select executable-specific configuration, as with parseInputs().
+  void initialise(const Options& options);
 
   ~PlottingManager() {
     MACH3LOG_DEBUG("##### Deleting PlottingManager Instance #####");

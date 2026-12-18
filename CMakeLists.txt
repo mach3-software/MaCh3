@@ -3,7 +3,7 @@ set(CMAKE_VERBOSE_MAKEFILE ON)
 # CMake version check
 cmake_minimum_required(VERSION 3.14 FATAL_ERROR)
 
-project(MaCh3 VERSION 2.7.1 LANGUAGES CXX)
+project(MaCh3 VERSION 2.8.0 LANGUAGES CXX)
 set(MaCh3_VERSION ${PROJECT_VERSION})
 
 option(MaCh3_PYTHON_ENABLED "Whether to build MaCh3 python bindings" OFF)
@@ -15,7 +15,7 @@ option(MaCh3_DEBUG_ENABLED "Enable special debugging mode, with additional print
 option(MaCh3_DependancyGraph "Will produce dependency graph" OFF)
 option(MaCh3_GPU_BENCHMARK "Perform fancy CUDA Benchmarking" OFF)
 option(MaCh3_NATIVE_ENABLED "Enable native CPU optimizations for improved performance during benchmarking)" OFF)
-option(MaCh3_GPU_ENABLED "Use GPU acceleration or not" ON)
+option(MaCh3_GPU_ENABLED  "Use GPU acceleration or not" ON)
 option(MaCh3_NuOsc_GPU_ENABLED "By default MaCh3 will use NuOscillator with GPU if MaCh3 is compiled with GPU, this flag allows disabling GPU for NuOscillator even if MaCh3 has GPU enabled" ON)
 set(MaCh3_PYTHON_INSTALL_DIR  CACHE STRING "The location to install the MaCh3 python module to (if MaCh3_PYTHON_ENABLED is set to ON). If not set then will be installed in the build location of MaCh3")
 
@@ -166,32 +166,34 @@ add_subdirectory(Fitters)
 add_subdirectory(Utils)
 add_subdirectory(CLI)
 add_subdirectory(python)
+if (MaCh3_NUDOCK_ENABLED)
+  add_subdirectory(NuDock)
+endif()
 
-foreach( lib Fitters;FitProcessing;Samples;Parameters;Splines;Manager;Plotting;Oscillator;OscProbCalcer )
+if(APPLE)
+  set(MaCh3_RPATH_ORIGIN "@loader_path")
+  set(MaCh3_SO_EXTENSION ".dylib")
+else()
+  set(MaCh3_RPATH_ORIGIN "$ORIGIN")
+  set(MaCh3_SO_EXTENSION ".so")
+endif()
+set(mach3_libs)
+list(APPEND mach3_libs Oscillator)
+list(APPEND mach3_libs OscProbCalcer)
+
+foreach(lib IN LISTS mach3_libs)
   set_property(
     TARGET
     ${lib}
     PROPERTY
-      INSTALL_RPATH "$ORIGIN"
+      INSTALL_RPATH "${MaCh3_RPATH_ORIGIN}"
   )
 endforeach()
 
-#This is to export the target properties of MaCh3
-#Anything that links to "MaCh3" will get all of these target properties
-target_link_libraries(MaCh3 INTERFACE CLIApi Fitters FitProcessing Samples Parameters Splines Manager MaCh3CompilerOptions MaCh3GPUCompilerOptions Plotting)
 set_target_properties(MaCh3 PROPERTIES EXPORT_NAME All)
-
 install(TARGETS MaCh3
     EXPORT MaCh3-targets
     LIBRARY DESTINATION lib/)
-
-add_library(MaCh3::All ALIAS MaCh3)
-
-if (MaCh3_NUDOCK_ENABLED)
-  add_subdirectory(NuDock)
-  target_link_libraries(MaCh3 INTERFACE MaCh3NuDock)
-endif()
-
 add_library(MaCh3::All ALIAS MaCh3)
 
 configure_file(cmake/Templates/setup.MaCh3.sh.in "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/setup.MaCh3.sh" @ONLY)
@@ -240,7 +242,7 @@ install(FILES
     ${CMAKE_BINARY_DIR}/MaCh3ConfigVersion.cmake
   DESTINATION ${CMAKE_INSTALL_PREFIX}/lib/cmake/MaCh3)
 
-include(mach3-config)
+include(MaCh3CLIConfig)
 
 ############################ Version Info ##########################
 ## Based on Ewan Miller implementation in OAGenWeightsApp (T2K)
@@ -296,3 +298,4 @@ endif()
 
 # KS: Configure the Doxygen input file, this is to ensure whenever we update MaCh3 version Doxyfile will have same version.
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Templates/Doxyfile.in ${CMAKE_CURRENT_SOURCE_DIR}/Doc/Doxyfile @ONLY)
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Templates/conf.py.in ${CMAKE_CURRENT_SOURCE_DIR}/Doc/sphinx/source/conf.py @ONLY)

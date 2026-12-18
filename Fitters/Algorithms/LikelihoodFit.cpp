@@ -1,4 +1,4 @@
-#include "Algorithms/LikelihoodFit.h"
+#include "Fitters/Algorithms/LikelihoodFit.h"
 
 // *******************
 // Run the Markov chain with all the systematic objects added
@@ -97,9 +97,7 @@ double LikelihoodFit::CalcChi2(const double* x) {
     //GetLikelihood will return LargeL if out of bounds, for minimizers this is not the problem, while calcLikelihood will return actual likelihood
     syst_llh[stdIt] = (*it)->CalcLikelihood();
     llh += syst_llh[stdIt];
-    #ifdef MACH3_DEBUG
-    if (debug) debugFile << "LLH after " << systematics[stdIt]->GetName() << " " << llh << std::endl;
-    #endif
+  MACH3LOG_DEBUG("LLH after {} {}", systematics[stdIt]->GetName(), llh);
   }
   // Could multi-thread this
   // But since sample reweight is multi-threaded it's probably better to do that
@@ -113,9 +111,7 @@ double LikelihoodFit::CalcChi2(const double* x) {
     // Get the sample likelihoods and add them
     sample_llh[i] = samples[i]->GetLikelihood();
     llh += sample_llh[i];
-    #ifdef MACH3_DEBUG
-    if (debug) debugFile << "LLH after sample " << i << " " << llh << std::endl;
-    #endif
+    MACH3LOG_DEBUG("LLH after sample {} {}", i, llh);
   }
 
   // Save the proposed likelihood (class member)

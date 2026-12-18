@@ -15,6 +15,34 @@ PlottingManager::PlottingManager(const std::string &PlottingConfigName) {
   _configFileName = PlottingConfigName;
 }
 
+void PlottingManager::initialise(const Options& options) {
+  if (options.fileNames.empty()) {
+    MACH3LOG_ERROR("No input files specified for plotting.");
+    throw MaCh3Exception(__FILE__, __LINE__);
+  }
+  _fileNames = options.fileNames;
+  _defaultFileLabels = _fileNames;
+  _fileLabels = options.fileLabels.empty() ? _defaultFileLabels : options.fileLabels;
+
+  if (_fileLabels.size() != _fileNames.size()) {
+    MACH3LOG_ERROR("Number of labels does not match number of input files.");
+    throw MaCh3Exception(__FILE__, __LINE__);
+  }
+
+  _splitBySample = options.splitBySample;
+  _plotRatios = options.plotRatios;
+  _drawGrid = options.drawGrid;
+  _extraDrawOptions = options.extraDrawOptions;
+  if (options.configFileName) {
+    _configFileName = *options.configFileName;
+  }
+  if (options.outputFileName) {
+    setOutFileName(*options.outputFileName);
+  }
+
+  initialise();
+}
+
 /// - Read the plotting config file
 /// - Instantiate a StyleManager using the style config file specified in the plotting config file,
 /// or if none was provided, using DEFAULT_STYLE_CONFIG.

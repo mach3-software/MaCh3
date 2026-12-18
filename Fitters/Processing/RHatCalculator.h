@@ -1,8 +1,9 @@
 #pragma once
 
 // MaCh3 includes
-#include "Processing/StatisticalUtils.h"
-#include "Samples/HistogramUtils.h"
+#include "Fitters/Processing/StatisticalUtils.h"
+#include "Utils/HistogramUtils.h"
+#include "Utils/IOUtils.h"
 #include "Parameters/ParameterHandlerUtils.h"
 
 /// @brief Class responsible for calculating \f$ \hat{R} \f$ estimator for Markov Chain Monte Carlo (MCMC) convergence.
@@ -23,6 +24,7 @@ class RHatCalculator {
     virtual ~RHatCalculator();
 
     void RunDiagnostic();
+
   private:
     /// @brief Load chain and prepare toys
     void PrepareChains_HighMem();

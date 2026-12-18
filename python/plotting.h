@@ -32,7 +32,7 @@ void initPlottingModule(py::module &m_plotting){
         
         .def(
             "initialise", 
-            &M3::Plotting::PlottingManager::initialise,
+            py::overload_cast<>(&M3::Plotting::PlottingManager::initialise),
             "initalise this PlottingManager"
         )
         

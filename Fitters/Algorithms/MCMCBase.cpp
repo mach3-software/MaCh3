@@ -1,4 +1,4 @@
-#include "Algorithms/MCMCBase.h"
+#include "Fitters/Algorithms/MCMCBase.h"
 
 // *************************
 // Initialise the Manager and make it an object of mcmc class
@@ -15,24 +15,18 @@ MCMCBase::MCMCBase(Manager *man) : FitterBase(man) {
         MACH3LOG_ERROR("MCMC chain length must be at least 10 steps, otherwise this will result in a floating point exception.");
         throw MaCh3Exception(__FILE__, __LINE__);
     }
-
-    AnnealTemp = GetFromManager<double>(fitMan->raw()["General"]["MCMC"]["AnnealTemp"], -999, __FILE__ , __LINE__);
-    if (AnnealTemp < 0)
-        anneal = false;
-    else
-    {
-        MACH3LOG_INFO("Enabling simulated annealing with T = {}", AnnealTemp);
-        anneal = true;
-    }
 }
-
 
 // *******************
 // Run the Markov chain with all the systematic objects added
 void MCMCBase::RunMCMC() {
 // *******************
     // Multicanonical method toggle from yaml config
-    multicanonical = GetFromManager<bool>(fitMan->raw()["General"]["MCMC"]["Multicanonical"]["Enabled"], false, __FILE__, __LINE__);
+    multicanonical = false;
+    // Need to check if multicanonical itself exists first
+    if(CheckNodeExists(fitMan->raw()["General"]["MCMC"]["Multicanonical"])){
+        multicanonical = GetFromManager<bool>(fitMan->raw()["General"]["MCMC"]["Multicanonical"]["Enabled"], false, __FILE__, __LINE__);
+    }
     MACH3LOG_INFO("Multicanonical Method: {}", multicanonical);
 
     if (multicanonical) {
@@ -41,10 +35,6 @@ void MCMCBase::RunMCMC() {
     
         // Initialize the multicanonical handler with the systematics
         multicanonicalHandler->InitializeMulticanonicalHandlerConfig(fitMan, systematics);
-#ifdef MACH3_DEBUG
-    // Enable debug output stream for multicanonical handler if debug is enabled
-    multicanonicalHandler->setDebugStream(&debugFile, debug);
-#endif
     }
 
     // Save the settings into the output file
@@ -158,18 +148,11 @@ void MCMCBase::PrintProgress(bool StepsPrint) {
     for (ParameterHandlerBase *cov : systematics) {
         cov->PrintPreFitCurrPropValues();
     }
-#ifdef MACH3_DEBUG
-    if (debug)
-    {
-        debugFile << "\n-------------------------------------------------------" << std::endl;
-        debugFile << "Step:\t" << step + 1 << "/" << chainLength << "  |  current: " << logLCurr << " proposed: " << logLProp << std::endl;
-    }
-#endif
 }
 
 // *******************
 // Handles warnings for low acceptance rates
-void MCMCBase::CheckAcceptanceRates() {
+void MCMCBase::CheckAcceptanceRates() const {
 // *******************
     const auto StepEnd = stepStart + chainLength;
 
@@ -182,8 +165,7 @@ void MCMCBase::CheckAcceptanceRates() {
         MACH3LOG_CRITICAL("No steps were accepted in the MCMC chain after {} steps. Please check your  step sizes.", step - stepStart);
     }
 
-    double acc_rate = static_cast<double>(accCount) / static_cast<double>(step - stepStart);
-
+    const double acc_rate = static_cast<double>(accCount) / static_cast<double>(step - stepStart);
     if (acc_rate < 0.01) {
         MACH3LOG_WARN("Acceptance rate is very low: {:.4f}. This may indicate that the proposal distribution is not well-tuned. Consider reducing the step size.", acc_rate);
     } else if (acc_rate > 0.5) {
@@ -234,14 +216,9 @@ bool MCMCBase::IsStepAccepted(const double acc_prob) {
     // Get the random number
     const double fRandom = M3::rand::Uniform();
     // Do the accept/reject
-    #ifdef MACH3_DEBUG
-    debugFile << " logLProp: " << logLProp << " logLCurr: " << logLCurr << " acc_prob: " << acc_prob << " fRandom: " << fRandom << std::endl;
-    #endif
-
-    if (fRandom > acc_prob)
-    {
-        // Reject
-        return false;
+    MACH3LOG_DEBUG("logLProp: {} logLCurr: {} acc_prob: {} fRandom: {}", logLProp, logLCurr, acc_prob, fRandom);
+    if (fRandom > acc_prob) {
+        return false; // Reject
     }
     return true;
 }
@@ -270,6 +247,9 @@ std::string MCMCBase::GetFancyName() const {
 
     for(unsigned int i = 0; i < systematics.size(); ++i){
         if(systematics[i]->GetDoAdaption()){
+            if(systematics[i]->GetAdaptiveHandler()->GetUseRobbinsMonro()){
+                OutName += "RobbinsMonro_";
+            }
             OutName += "Adaptive_";
             break;
         }
@@ -278,4 +258,3 @@ std::string MCMCBase::GetFancyName() const {
     OutName += originalName;
     return OutName;
 }
-

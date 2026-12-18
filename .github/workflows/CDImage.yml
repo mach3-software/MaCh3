@@ -4,12 +4,15 @@ name: Image CD
 
 # The events that trigger the workflow
 on:
+  schedule:
+    # Saturday 18:00 UTC
+    - cron: '0 18 * * 6'
   push:
-    branches:
-      - develop
     tags:
       - 'v*'
-
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+  
 permissions:
   contents: read
   packages: write
@@ -25,11 +28,11 @@ jobs:
             file: Doc/MaCh3DockerFiles/Alma9/Dockerfile
             tag_latest: alma9latest
             installoptions: -j4
-            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DNuFastLinear_ENABLED=ON -DNuFastEarth_ENABLED=ON -DCUDAProb3Linear_ENABLED=ON -DCUDAProb3_ENABLED=ON -DProb3ppLinear_ENABLED=ON
+            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DNuFastLinear_ENABLED=ON -DNuFastEarth_ENABLED=ON -DCUDAProb3Linear_ENABLED=ON -DCUDAProb3_ENABLED=ON -DProb3pp_ENABLED=ON -DUseCHIC=1 -DUseOscLibLinearLinear=1
           - os: rocky9cuda
             file: Doc/MaCh3DockerFiles/Rocky9/Dockerfile
             tag_latest: rocky9cudalatest
-            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DNuFastLinear_ENABLED=ON -DNuFastEarth_ENABLED=ON -DCUDAProb3Linear_ENABLED=ON -DCUDAProb3_ENABLED=ON -DProb3ppLinear_ENABLED=ON -DProbGPULinear_ENABLED=ON
+            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DNuFastLinear_ENABLED=ON -DNuFastEarth_ENABLED=ON -DCUDAProb3Linear_ENABLED=ON -DCUDAProb3_ENABLED=ON -DProb3pp_ENABLED=ON -DProbGPULinear_ENABLED=ON -DUseCHIC=1 -DUseOscLibLinearLinear=1
             installoptions: -j4
 
     name: Image CD ${{ matrix.os }}
