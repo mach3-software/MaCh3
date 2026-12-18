@@ -840,6 +840,7 @@ void SampleHandlerBase::AddData(const int Sample, TH1* Data) {
   // delete old histogram
   delete SampleDetails[Sample].DataHist;
   SampleDetails[Sample].DataHist = static_cast<TH1*>(Data->Clone());
+  SampleDetails[Sample].DataHist->SetDirectory(nullptr);
 
   if(!SampleHandler_data.size()) {
     MACH3LOG_ERROR("SampleHandler_data haven't been initialised yet");
