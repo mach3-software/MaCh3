@@ -35,24 +35,12 @@ class PublishingTests(unittest.TestCase):
         self.publish("v3.9.0")
         (self.source / "index.html").write_text("v3.10")
         self.publish("v3.10.0")
-        self.publish("v4.0.0-rc.1")
         manifest = self.publish("v3.8.0")
         self.assertIn(self.base + "v3.10.0/", (self.site / "index.html").read_text())
         self.assertEqual(sum(bool(entry.get("preferred")) for entry in manifest), 1)
         self.assertEqual((self.site / "v3.9.0/index.html").read_text(), "new documentation")
         self.assertEqual((self.site / "v3.10.0/index.html").read_text(), "v3.10")
         self.assertNotIn("(stable)", next(e["name"] for e in manifest if e["version"] == "v3.9.0"))
-
-    def test_prereleases_do_not_replace_development_default(self):
-        self.publish("develop")
-        self.publish("v3.0.0-rc.10")
-        manifest = self.publish("v3.0.0-rc.2")
-        self.assertIn(self.base + "develop/", (self.site / "index.html").read_text())
-        self.assertEqual(manifest[1]["version"], "v3.0.0-rc.10")
-
-    def test_first_prerelease_is_browsable_without_development(self):
-        self.publish("v3.0.0-rc.1")
-        self.assertIn(self.base + "v3.0.0-rc.1/", (self.site / "index.html").read_text())
 
     def test_unsupported_old_manifest_entries_do_not_break_deployment(self):
         manifest = self.publish("develop")
@@ -170,20 +158,20 @@ class PublishingTests(unittest.TestCase):
         (doxygen / "index.html").write_text("development")
         self.publish("develop", doxygen_source=doxygen)
         (doxygen / "index.html").write_text("release")
-        manifest = self.publish("v3.0.0-rc.1", doxygen_source=doxygen)
-        sphinx = next(e for e in manifest if e["version"] == "v3.0.0-rc.1")
-        release = next(e for e in manifest if e["version"] == "legacy-v3.0.0-rc.1")
-        self.assertEqual(sphinx["url"], self.base + "v3.0.0-rc.1/")
-        self.assertEqual(release["name"], "v3.0.0-rc.1 (Doxygen)")
-        self.assertEqual(release["url"], self.base + "legacy/v3.0.0-rc.1/index.html")
+        manifest = self.publish("v3.0.0", doxygen_source=doxygen)
+        sphinx = next(e for e in manifest if e["version"] == "v3.0.0")
+        release = next(e for e in manifest if e["version"] == "legacy-v3.0.0")
+        self.assertEqual(sphinx["url"], self.base + "v3.0.0/")
+        self.assertEqual(release["name"], "v3.0.0 (Doxygen)")
+        self.assertEqual(release["url"], self.base + "legacy/v3.0.0/index.html")
         self.assertTrue(release["legacy"])
         self.assertEqual((self.site / "legacy/develop/index.html").read_text(), "development")
-        self.assertEqual((self.site / "legacy/v3.0.0-rc.1/index.html").read_text(), "release")
+        self.assertEqual((self.site / "legacy/v3.0.0/index.html").read_text(), "release")
 
         (doxygen / "index.html").write_text("later development")
         manifest = self.publish("develop", doxygen_source=doxygen)
         self.assertIn(release, manifest)
-        self.assertEqual((self.site / "legacy/v3.0.0-rc.1/index.html").read_text(), "release")
+        self.assertEqual((self.site / "legacy/v3.0.0/index.html").read_text(), "release")
         self.assertEqual((self.site / "legacy/develop/index.html").read_text(), "later development")
 
     def test_first_upstream_release_preserves_development_and_archives(self):
@@ -245,7 +233,7 @@ class PublishingTests(unittest.TestCase):
         self.assertEqual((self.site / "legacy/develop/index.html").read_text(), "current")
 
     def test_invalid_versions_and_missing_build_fail_explicitly(self):
-        for version in ("../escape", ".git", "v3", "v3.0.0/extra"):
+        for version in ("../escape", ".git", "v3", "v3.0.0/extra", "v3.0.0-rc.1"):
             with self.subTest(version=version), self.assertRaises(ValueError):
                 self.publish(version)
         (self.source / "index.html").unlink()

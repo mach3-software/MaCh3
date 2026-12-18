@@ -32,7 +32,7 @@ class DocumentationWorkflowTests(unittest.TestCase):
         steps = yaml.safe_load(ASSEMBLE_WORKFLOW.read_text())["jobs"]["assemble"]["steps"]
         assemble = next(step for step in steps if step["name"] == "Assemble versioned site")
         script = 'python3() { printf "%s\\n" "$@"; }\n' + assemble["run"]
-        for version in ("develop", "v3.0.0", "v3.0.0-rc.1"):
+        for version in ("develop", "v3.0.0"):
             with self.subTest(version=version):
                 result = subprocess.run(
                     ["bash", "-e", "-o", "pipefail", "-c", script],

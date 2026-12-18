@@ -193,8 +193,8 @@ To enable deployment for a repository:
 Successful non-PR builds of `develop` and release tags matching `v*` deploy,
 using the `github-pages` environment; deployments are automatic, including after
 the workflow is merged into `develop`. A weekly scheduled build also refreshes
-the development documentation. Tags must have the form `vMAJOR.MINOR.PATCH`
-or `vMAJOR.MINOR.PATCH-PRERELEASE`, following the existing release convention.
+the development documentation. Tags must have the form `vMAJOR.MINOR.PATCH`,
+following the existing release convention.
 Each tag builds its own C++ source and Python bindings; tags predating the Sphinx
 migration are not rebuilt with today's guides. To retry a release that includes
 this versioned workflow, run the Documentation workflow manually with that tag
@@ -208,8 +208,7 @@ URL. For a project repository, the site is normally hosted at
 
 Each Sphinx build is published under `develop/` or its release tag, for example
 `v2.8.0/`. The site root redirects to the highest published stable Sphinx release,
-or to development documentation until a stable release is available. Prereleases
-appear in the selector but do not replace a stable release as the default.
+or to development documentation until a release is available.
 The version selector combines Sphinx releases with entries from the legacy
 Doxygen site's selector. The **develop (Doxygen)** entry points to a fresh
 Doxygen build, updated with each successful `develop` deployment and the weekly
