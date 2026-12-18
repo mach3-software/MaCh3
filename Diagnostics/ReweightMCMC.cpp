@@ -505,6 +505,7 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
     // For 2D reweight and non-gaussian (ie TGraph) 1D reweight we need to do it ourselves
     // Process all entries
     Long64_t nEntries = inTree->GetEntries();
+    const Long64_t progressStep = (nEntries >= 20) ? (nEntries / 20) : 1;
     MACH3LOG_INFO("Processing {} entries", nEntries);
     
 
@@ -514,7 +515,7 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
         MACH3LOG_INFO("MCMCProcessor has reweighted, skipping duplicate reweighting");
     } else {
         for (Long64_t i = 0; i < nEntries; ++i) {
-            if(i % (nEntries/20) == 0) MaCh3Utils::PrintProgressBar(i, nEntries);
+            if (i % progressStep == 0) MaCh3Utils::PrintProgressBar(i, nEntries);
         
             inTree->GetEntry(i);
             
