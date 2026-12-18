@@ -233,14 +233,13 @@ branch: it stores the release snapshots, not the seven-day review artifacts.
 The assembly job needs `contents: write` for this branch, and the deployment job
 needs Pages and ID-token permissions. Repository rules must permit the Actions
 bot to update `docs-site`.
-Documentation builds can run concurrently. Assembly and deployment are
-serialized together to prevent concurrent publishing from losing versions.
-The publishing queue holds up to 100 pending runs; GitHub cancels additional
-runs if it fills. Before publishing, superseded `develop` builds are skipped if
-their commit no longer matches the branch head. Tag snapshots are not skipped by
-this check. Site assembly uploads an artifact in one job, and a separate job
-deploys it once assembly has finished; each run attempt uses a distinct artifact
-name.
+Development and release workflows are serialized from build through deployment;
+pull-request workflows can run concurrently. GitHub allows up to 100 pending
+runs in the queue and cancels additional runs if it fills. GitHub does not
+guarantee run ordering, so a delayed or manually rerun older revision can still
+publish after a newer one. Site assembly uploads an artifact in one job, and a
+separate job deploys it once assembly has finished; each run attempt uses a
+distinct artifact name.
 
 For the first deployment in the upstream `mach3-software/MaCh3` repository, CI
 preserves the existing `.Archive/` directories at their original paths.

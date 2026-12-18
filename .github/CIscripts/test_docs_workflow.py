@@ -1,6 +1,5 @@
 import os
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -11,62 +10,23 @@ WORKFLOW = Path(__file__).resolve().parents[1] / "workflows/Docs.yml"
 ASSEMBLE_WORKFLOW = WORKFLOW.with_name("DocsPublish.yml")
 
 
-class RevisionGuardTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        steps = yaml.safe_load(ASSEMBLE_WORKFLOW.read_text())["jobs"]["assemble"]["steps"]
-        cls.guard = next(step for step in steps if step.get("id") == "revision")
-        cls.following_steps = steps[steps.index(cls.guard) + 1:]
+class DocumentationWorkflowTests(unittest.TestCase):
+    def test_develop_and_tags_queue_while_pr_runs_are_independent(self):
+        concurrency = yaml.safe_load(WORKFLOW.read_text())["concurrency"]
+        self.assertIn("github.event_name == 'pull_request'", concurrency["group"])
+        self.assertIn("github.run_id, github.run_attempt", concurrency["group"])
+        self.assertIn("'documentation-serial'", concurrency["group"])
+        self.assertFalse(concurrency["cancel-in-progress"])
+        self.assertEqual(concurrency["queue"], "max")
 
-    def check_revision(self, ref, revision, head, exit_code=0):
-        with tempfile.TemporaryDirectory() as temporary:
-            output = Path(temporary) / "output"
-            environment = {
-                **os.environ,
-                "GITHUB_REF": ref,
-                "GITHUB_SHA": revision,
-                "GITHUB_OUTPUT": str(output),
-                "TEST_HEAD": head,
-                "TEST_GIT_EXIT": str(exit_code),
-            }
-            script = (
-                'git() { printf "%s\\trefs/heads/develop\\n" "$TEST_HEAD"; '
-                'return "$TEST_GIT_EXIT"; }\n' + self.guard["run"]
-            )
-            result = subprocess.run(
-                ["bash", "-e", "-o", "pipefail", "-c", script],
-                env=environment, capture_output=True, text=True,
-            )
-            return result, output.read_text() if output.exists() else ""
-
-    def test_current_develop_revision_is_published(self):
-        result, output = self.check_revision("refs/heads/develop", "new", "new")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(output, "publish=true\n")
-
-    def test_older_develop_build_finishing_later_is_skipped(self):
-        self.check_revision("refs/heads/develop", "new", "new")
-        result, output = self.check_revision("refs/heads/develop", "old", "new")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(output, "publish=false\n")
-        self.assertIn("Skipping superseded", result.stdout)
-
-    def test_tag_snapshots_do_not_query_develop(self):
-        for tag in ("v3.0.0", "v3.0.0-rc.1"):
-            result, output = self.check_revision(f"refs/tags/{tag}", "old", "new", 1)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(output, "publish=true\n")
-
-    def test_remote_lookup_failure_stops_deployment(self):
-        result, output = self.check_revision("refs/heads/develop", "new", "", 2)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(output, "")
-
-    def test_every_publishing_step_checks_revision(self):
-        self.assertTrue(self.following_steps)
-        for step in self.following_steps:
+    def test_publishing_does_not_skip_an_older_develop_revision(self):
+        jobs = yaml.safe_load(ASSEMBLE_WORKFLOW.read_text())["jobs"]
+        steps = jobs["assemble"]["steps"]
+        for step in steps:
             with self.subTest(step=step["name"]):
-                self.assertIn("steps.revision.outputs.publish == 'true'", step["if"])
+                self.assertNotEqual(step.get("id"), "revision")
+                self.assertNotIn("steps.revision", step.get("if", ""))
+        self.assertNotIn("if", jobs["deploy"])
 
     def test_development_and_release_deployments_pass_the_doxygen_artifact(self):
         steps = yaml.safe_load(ASSEMBLE_WORKFLOW.read_text())["jobs"]["assemble"]["steps"]
@@ -90,7 +50,6 @@ class RevisionGuardTests(unittest.TestCase):
         steps = yaml.safe_load(ASSEMBLE_WORKFLOW.read_text())["jobs"]["assemble"]["steps"]
         download = next(step for step in steps
                         if step["name"] == "Download Doxygen documentation")
-        self.assertIn("steps.revision.outputs.publish == 'true'", download["if"])
         self.assertEqual(download["with"]["name"], "DocumentationHTML")
 
     def test_legacy_sphinx_waits_for_legacy_doxygen(self):
@@ -141,23 +100,17 @@ class RevisionGuardTests(unittest.TestCase):
         self.assertIn("github.run_id", artifact)
         self.assertIn("github.run_attempt", artifact)
         self.assertEqual(deploy["needs"], "assemble")
-        self.assertEqual(deploy["if"], "needs.assemble.outputs.publish == 'true'")
+        self.assertNotIn("if", deploy)
         self.assertEqual(caller["uses"], "./.github/workflows/DocsPublish.yml")
         self.assertEqual(caller["permissions"]["contents"], "write")
         self.assertEqual(caller["permissions"]["pages"], "write")
         self.assertEqual(caller["permissions"]["id-token"], "write")
         self.assertEqual(assemble["permissions"]["contents"], "write")
-        self.assertEqual(assemble["outputs"]["publish"], "${{ steps.revision.outputs.publish }}")
         self.assertEqual(assemble["outputs"]["artifact_name"], artifact)
-        outputs = assembly["on"]["workflow_call"]["outputs"]
-        self.assertEqual(outputs["publish"]["value"], "${{ jobs.assemble.outputs.publish }}")
-        self.assertEqual(outputs["artifact_name"]["value"], "${{ jobs.assemble.outputs.artifact_name }}")
         self.assertEqual(
             deploy["steps"][0]["with"]["artifact_name"],
             "${{ needs.assemble.outputs.artifact_name }}",
         )
-        self.assertEqual(caller["concurrency"]["queue"], "max")
-        self.assertFalse(caller["concurrency"]["cancel-in-progress"])
 
 if __name__ == "__main__":
     unittest.main()

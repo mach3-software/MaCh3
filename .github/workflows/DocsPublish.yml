@@ -7,13 +7,6 @@ on:
         description: GitHub Pages base URL
         required: true
         type: string
-    outputs:
-      publish:
-        description: Whether the assembled site should be deployed
-        value: ${{ jobs.assemble.outputs.publish }}
-      artifact_name:
-        description: Name of the assembled Pages artifact
-        value: ${{ jobs.assemble.outputs.artifact_name }}
 
 jobs:
   assemble:
@@ -21,43 +14,24 @@ jobs:
     permissions:
       contents: write
     outputs:
-      publish: ${{ steps.revision.outputs.publish }}
       artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - name: Checkout publishing tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Check documentation revision
-        id: revision
-        shell: bash
-        run: |
-          publish=true
-          if [ "$GITHUB_REF" = "refs/heads/develop" ]; then
-            remote=$(git ls-remote --exit-code origin refs/heads/develop)
-            head_sha=${remote%%[[:space:]]*}
-            if [ "$GITHUB_SHA" != "$head_sha" ]; then
-              echo "Skipping superseded develop build $GITHUB_SHA (current head: $head_sha)"
-              publish=false
-            fi
-          fi
-          echo "publish=$publish" >> "$GITHUB_OUTPUT"
-
       - name: Download current documentation
-        if: steps.revision.outputs.publish == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: SphinxHTML
           path: current-docs
 
       - name: Download Doxygen documentation
-        if: steps.revision.outputs.publish == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: DocumentationHTML
           path: current-doxygen
 
-      - name: Restore published versions
-        if: steps.revision.outputs.publish == 'true'
+      - name: Prepare directory with previously published documentation
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
@@ -72,8 +46,9 @@ jobs:
             git worktree add --detach site "$initial_commit"
           fi
 
+      # Needed the first time the new documentation is published to preserve legacy Doxygen content
       - name: Preserve upstream Doxygen before migration
-        if: steps.revision.outputs.publish == 'true' && github.repository == 'mach3-software/MaCh3'
+        if: github.repository == 'mach3-software/MaCh3'
         shell: bash
         run: |
           if [ ! -d site/.Archive ] || \
@@ -82,8 +57,8 @@ jobs:
               https://github.com/mach3-software/MaCh3.git legacy-site
           fi
 
+      # Moves current and old documentation into the versioned site structure
       - name: Assemble versioned site
-        if: steps.revision.outputs.publish == 'true'
         env:
           DOCS_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'develop' }}
           DOCS_BASE_URL: ${{ inputs.base_url }}
@@ -99,8 +74,8 @@ jobs:
             --legacy-manifest Doc/unified_docs/_static/legacy-versions.json \
             --legacy-site legacy-site --doxygen-source current-doxygen "${options[@]}"
 
+      # Push the assembled documentation into the docs-site branch
       - name: Save published versions
-        if: steps.revision.outputs.publish == 'true'
         run: |
           git -C site add --all
           if ! git -C site diff --cached --quiet; then
@@ -109,14 +84,12 @@ jobs:
           fi
 
       - name: Upload complete GitHub Pages site
-        if: steps.revision.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: site
 
   deploy:
-    if: needs.assemble.outputs.publish == 'true'
     needs: assemble
     runs-on: ubuntu-24.04
     permissions:

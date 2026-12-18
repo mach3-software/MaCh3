@@ -10,6 +10,11 @@ on:
     - cron: '0 10 * * 2'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('documentation-pr-{0}-{1}', github.run_id, github.run_attempt) || 'documentation-serial' }}
+  cancel-in-progress: false
+  queue: max
+
 jobs:
   sphinx:
     uses: ./.github/workflows/DocsSphinx.yml
@@ -32,12 +37,5 @@ jobs:
       pages: write
       id-token: write
 
-    # Allow only one documentation publishing workflow to run at a time
-    # Prevents a version being missed due to a later publishing workflow starting before the current one finishes
-    concurrency:
-      group: documentation-publishing
-      cancel-in-progress: false
-      queue: max
-    
     with:
       base_url: ${{ needs.sphinx.outputs.base_url }}
