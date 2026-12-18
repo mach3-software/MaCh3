@@ -106,7 +106,7 @@ bool AdaptiveMCMCHandler::InitFromConfig(const YAML::Node& adapt_manager, const 
 
   _ParamNames = parameter_names;
 
-  initial_throw_matrix = static_cast<TMatrixDSym*>(throwMatrix->Clone());
+  initial_throw_matrix.reset(static_cast<TMatrixDSym*>(throwMatrix->Clone()));
 
   initial_scale = initial_scale_;
 
@@ -358,15 +358,17 @@ void AdaptiveMCMCHandler::SetThrowMatrixFromFile(const std::string& matrix_file_
     // Keep the skipped param block in saved units and undo the scale on adapted rows and columns.
     initial_scale = 1.;
     for (int i = 0; i < GetNumParams(); ++i) {
-      for (int j = 0; j < GetNumParams(); ++j) {
+      for (int j = 0; j <= i; ++j) {
         const bool skip_i = (*_param_skip_adapt_flags)[i];
         const bool skip_j = (*_param_skip_adapt_flags)[j];
         // If both parameters are skipped, we just copy the value from the adaptive covariance to the initial throw matrix.
         if (skip_i && skip_j) {
           (*initial_throw_matrix)(i, j) = (*adaptive_covariance)(i, j);
+          (*initial_throw_matrix)(j, i) = (*initial_throw_matrix)(i, j);
         } else {
           // If only one of the parameters is skipped, we need to take the adaptive scale into account for the non-skipped parameter.
           (*adaptive_covariance)(i, j) /= (skip_i ? 1. : adaption_scale) * (skip_j ? 1. : adaption_scale);
+          (*adaptive_covariance)(j, i) = (*adaptive_covariance)(i, j);
         }
       }
     }

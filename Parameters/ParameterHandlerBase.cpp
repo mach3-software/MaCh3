@@ -1226,6 +1226,7 @@ void ParameterHandlerBase::InitialiseAdaption(const YAML::Node& adapt_manager) {
     auto external_matrix_name = GetFromManager<std::string>(adapt_manager["AdaptionOptions"]["Covariance"][matrixName]["ExternalMatrixName"], "", __FILE__ , __LINE__);
     auto external_mean_name = GetFromManager<std::string>(adapt_manager["AdaptionOptions"]["Covariance"][matrixName]["ExternalMeansName"], "", __FILE__ , __LINE__);
 
+    // robbins munro meta data is not yet saved!!! this needs fixing if you want to continue updating step scales in your new chain 
     const bool resume_covariance = success && !AdaptiveHandler->GetUseRobbinsMonro();
     AdaptiveHandler->SetThrowMatrixFromFile(external_file_name, external_matrix_name, external_mean_name, use_adaptive, resume_covariance);
     SetThrowMatrix(AdaptiveHandler->GetAdaptiveCovariance());
@@ -1278,7 +1279,7 @@ void ParameterHandlerBase::UpdateAdaptiveCovariance() {
   AdaptiveHandler->UpdateAdaptiveCovariance();
 
   // Set scales to 1 * optimal scale
-  if(!AdaptiveHandler->IsResumingCovariance() && AdaptiveHandler->IndivStepScaleAdapt()) {
+  if(AdaptiveHandler->ShouldInitialiseAdaptiveScales()) {
     // Refresh the caputured step scales before the first adaptive throw
     // This ensure that any parameter which had it steps scale changed after adaptive intialisation (ie umbrella sampled params) are correctly stored
     CaptureAdaptiveStepScaleNominal();

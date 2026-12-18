@@ -4,6 +4,8 @@
 #include "Manager/Manager.h"
 #include "Parameters/ParameterHandlerUtils.h"
 
+#include <memory>
+
 _MaCh3_Safe_Include_Start_ //{
 #include "Math/DistFunc.h"
 _MaCh3_Safe_Include_End_ //}
@@ -86,6 +88,10 @@ class AdaptiveMCMCHandler
 
   /// @brief Tell whether we want reset step scale or not
   bool IndivStepScaleAdapt() const;
+
+  bool ShouldInitialiseAdaptiveScales() const {
+    return !IsResumingCovariance() && IndivStepScaleAdapt();
+  }
 
   /// @brief Tell whether matrix should be updated
   bool UpdateMatrixAdapt();
@@ -326,7 +332,7 @@ private:
   const std::vector<bool>* _param_skip_adapt_flags;
 
   /// Initial throw matrix
-  TMatrixDSym* initial_throw_matrix;
+  std::unique_ptr<TMatrixDSym> initial_throw_matrix;
 
   /// Flag to check if initial throw matrix has been saved
   bool initial_throw_matrix_saved = false;
