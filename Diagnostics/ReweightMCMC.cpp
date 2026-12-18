@@ -75,6 +75,10 @@ void ReweightMCMC(const std::string& inputFile, const std::string& configFile);
 
 /// @todo add a generic 2D reweight that is not dm32 and theta13 specific DWR
 
+namespace {
+bool gVerboseLogging = false;
+}
+
 /// @brief Function to interpolate 2D graph for Normal Ordering
 double Graph_interpolateNO(TGraph2D* graph, double theta13, double dm32, double xmin, double xmax, double ymin, double ymax);
 
@@ -96,13 +100,25 @@ int main(int argc, char *argv[])
 {
     SetMaCh3LoggerFormat();
     
-    if (argc != 3) {
-        MACH3LOG_ERROR("How to use: {} <config.yaml> <input_file.root>", argv[0]);
+    if (argc != 3 && argc != 4) {
+        MACH3LOG_ERROR("How to use: {} <config.yaml> <input_file.root> [verbose]", argv[0]);
         throw MaCh3Exception(__FILE__, __LINE__);
     }
 
     std::string configFile = argv[1]; 
     std::string inputFile = argv[2];
+
+    if (argc == 4) {
+        std::string mode = argv[3];
+        if (mode == "verbose") {
+            gVerboseLogging = true;
+            MACH3LOG_INFO("Verbose progress logging enabled (prints every 100000 entries)");
+        } else {
+            MACH3LOG_ERROR("Unknown optional argument: {}. Only 'verbose' is supported.", mode);
+            MACH3LOG_ERROR("How to use: {} <config.yaml> <input_file.root> [verbose]", argv[0]);
+            throw MaCh3Exception(__FILE__, __LINE__);
+        }
+    }
 
     ReweightMCMC(configFile, inputFile);
     
@@ -573,6 +589,9 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
         MACH3LOG_INFO("MCMCProcessor has reweighted, skipping duplicate reweighting");
     } else {
         for (Long64_t i = 0; i < nEntries; ++i) {
+            if (gVerboseLogging && nEntries > 100000 && (i % 100000 == 0)) {
+                MACH3LOG_INFO("Reweight progress (posteriors): entry {}/{}", i, nEntries);
+            }
             if (i % progressStep == 0) MaCh3Utils::PrintProgressBar(i, nEntries);
             inTree->GetEntry(i);
 

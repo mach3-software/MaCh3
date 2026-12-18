@@ -50,6 +50,9 @@ Most commonly used when studying impact of reactor constrains on θ<sub>13</sub>
 ```bash
 ReweightMCMC Config.yaml MCMCchain.root
 ```
+Add `verbose` as a third argument to log progress every 100,000 entries when
+the local reweighting path processes more than 100,000 entries. The
+single-Gaussian `MCMCProcessor` path does not use this progress logging.
 Existing configurations place weight definitions under `ReweightMCMC`.
 For separate settings, use `ReweightMCMC.WeightConfigs` for the weight
 definitions and `ReweightMCMC.Settings.CombineReweights` to select a single
