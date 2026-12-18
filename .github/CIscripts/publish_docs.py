@@ -7,6 +7,7 @@ import logging
 import re
 import shutil
 from pathlib import Path
+from typing import NotRequired, TypedDict
 from urllib.parse import urlsplit
 
 
@@ -15,8 +16,28 @@ LEGACY_BASE = "https://mach3-software.github.io/MaCh3/"
 RELEASE = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
 
 
-def release_key(version):
-    """Sort release versions numerically."""
+class VersionEntry(TypedDict):
+    """An entry in the documentation version selector."""
+
+    version: str
+    name: str
+    url: str
+    legacy: NotRequired[bool]
+    preferred: NotRequired[bool]
+
+
+def release_key(version: str) -> tuple[int, int, int]:
+    """Convert a release tag into a numerically sortable version tuple.
+
+    Args:
+        version: Release tag in the form ``vMAJOR.MINOR.PATCH``.
+
+    Returns:
+        The major, minor and patch numbers as integers.
+
+    Raises:
+        ValueError: If the tag does not match the required format.
+    """
     match = RELEASE.fullmatch(version)
     if match is None:
         raise ValueError(f"Expected a vMAJOR.MINOR.PATCH tag: {version}")
@@ -24,33 +45,59 @@ def release_key(version):
     return int(major), int(minor), int(patch)
 
 
-def validate_build(source, destination, *, is_doxygen=False):
-    kind = "Doxygen " if is_doxygen else ""
+def validate_build(source: Path, destination: Path, is_doxygen: bool = False) -> None:
+    """Check that a documentation build exists and does not overlap the site.
+
+    Args:
+        source: Directory containing the built documentation and its index.html.
+        destination: Root of the persistent site to be updated.
+        is_doxygen: Whether the source is Doxygen HTML, for error messages.
+
+    Raises:
+        ValueError: If the build is missing or overlaps the destination.
+    """
+
+    docs_kind = "Doxygen " if is_doxygen else ""
+
     if not (source / "index.html").is_file():
-        raise ValueError(f"No built {kind}documentation at {source}")
+        raise ValueError(f"No built {docs_kind}documentation at {source}")
 
     source_path = source.resolve()
     destination_path = destination.resolve()
-    if (
-        source_path == destination_path
-        or destination_path in source_path.parents
-        or source_path in destination_path.parents
-    ):
-        raise ValueError(f"The {kind}build source must be outside the persistent site")
+    if (source_path == destination_path) or (destination_path in source_path.parents) or (source_path in destination_path.parents):
+        raise ValueError(f"The {docs_kind}build source must be outside the persistent site")
 
 
-def preserve_legacy_site(destination, legacy_site, historical_legacy, needs_develop_snapshot):
-    """Copy the upstream Doxygen archives and old development site when needed."""
+def preserve_legacy_site(
+    destination: Path,
+    legacy_site: Path | None,
+    historical_legacy: list[VersionEntry],
+    needs_develop_snapshot: bool,
+) -> None:
+    """Preserve the old upstream Doxygen archives and development site.
+
+    Args:
+        destination: Root of the persistent site receiving preserved files.
+        legacy_site: Checkout of the old gh-pages site, if one is needed.
+        historical_legacy: Version entries identifying the required archives.
+        needs_develop_snapshot: Whether to preserve the old development site
+            when the destination does not already contain one.
+
+    Raises:
+        ValueError: If a required checkout or historical archive is missing.
+    """
     archive_path = destination / ".Archive"
     snapshot_path = destination / "legacy" / "develop"
     needs_archive = not archive_path.is_dir()
     needs_snapshot = needs_develop_snapshot and not (snapshot_path / "index.html").is_file()
 
-    if needs_archive or needs_snapshot:
-        if legacy_site is None or not (legacy_site / "index.html").is_file():
-            raise ValueError("The first upstream deployment needs a legacy gh-pages checkout")
+    if not needs_archive and not needs_snapshot:
+        return
+    if legacy_site is None or not (legacy_site / "index.html").is_file():
+        raise ValueError("The first upstream deployment needs a legacy gh-pages checkout")
 
     if needs_archive:
+        # Verify that all historical legacy entries exist in the legacy site before copying
         for entry in historical_legacy:
             if entry["version"] != "legacy-develop":
                 archive = legacy_site / ".Archive" / entry["version"] / "index.html"
@@ -65,16 +112,40 @@ def preserve_legacy_site(destination, legacy_site, historical_legacy, needs_deve
         )
 
 
-def replace_version(source, target):
+def replace_version(source: Path, target: Path) -> None:
+    """Replace one published version with a copy of a documentation build.
+
+    Args:
+        source: Directory containing the built documentation to copy.
+        target: Version directory to replace within the persistent site.
+    """
     if target.exists():
         shutil.rmtree(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(source, target)
 
 
-def write_version_index(destination, version, base_url, previous, legacy):
-    """Update the version selector and redirect to the preferred Sphinx version."""
-    versions = {}
+def write_version_index(
+    destination: Path,
+    version: str,
+    base_url: str,
+    previous: list[VersionEntry],
+    legacy: list[VersionEntry],
+) -> None:
+    """Write the version selector data and preferred-version redirect.
+
+    Args:
+        destination: Root of the persistent site receiving the index files.
+        version: Sphinx version just published, either ``develop`` or a tag.
+        base_url: Root URL of the published site, ending in a slash.
+        previous: Entries from the site's existing version selector.
+        legacy: Doxygen entries to retain in the version selector.
+
+    Existing entries may be updated in place to reflect the current base URL.
+    """
+    versions: dict[str, VersionEntry] = {}
+    
+    # Include previously published non-legacy versions in the version selector
     for entry in previous:
         if not entry.get("legacy", False):
             name = entry["version"]
@@ -82,24 +153,32 @@ def write_version_index(destination, version, base_url, previous, legacy):
                 versions[name] = entry
             else:
                 logging.warning("Ignoring unsupported previously published version: %s", name)
+    
+    # Include the current version in the version selector
     versions[version] = {"version": version, "name": version, "url": base_url + version + "/"}
+    
+    # Reset information about versions
     for name, entry in versions.items():
         entry["url"] = base_url + name + "/"
-        entry["name"] = name
-        entry.pop("preferred", None)
-    releases = sorted(
-        (name for name in versions if name != "develop"),
-        key=release_key, reverse=True,
-    )
+        entry["name"] = name # Removes additional labels like "(stable)" from previous entries
+        entry.pop("preferred", None) # Remove any existing preferred flag to recalculate it later
+    
+    # Set latest release as the preferred (default) version (or "develop" if no releases exist)
+    releases = sorted((name for name in versions if name != "develop"), key=release_key, reverse=True)
     preferred = releases[0] if releases else "develop"
     versions[preferred]["preferred"] = True
-    if releases:
-        versions[preferred]["name"] = f"{preferred} (stable)"
-    ordered = ([versions["develop"]] if "develop" in versions else []) + [
-        versions[name] for name in releases
-    ]
+    
+    # Add develop version first, followed by releases
+    ordered = [versions["develop"]] if "develop" in versions else []
+    ordered += [versions[name] for name in releases]
+    
+    # Append legacy versions that are not already included
     ordered.extend(entry for entry in legacy if entry["version"] not in versions)
+    
+    # Write versions.json to destination directory
     (destination / "versions.json").write_text(json.dumps(ordered, indent=2) + "\n")
+    
+    # Generate index.html redirecting to the preferred version
     url = html.escape(base_url + preferred + "/", quote=True)
     (destination / "index.html").write_text(
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
@@ -107,14 +186,36 @@ def write_version_index(destination, version, base_url, previous, legacy):
         f'<meta http-equiv="refresh" content="0; url={url}"></head>'
         f'<body><a href="{url}">Open MaCh3 documentation</a></body></html>\n'
     )
+    
+    # Create a .nojekyll file to prevent GitHub Pages from ignoring files starting with _, e.g. _static
     (destination / ".nojekyll").touch()
 
 
 def assemble(
-    source, destination, version, base_url, legacy_manifest,
-    legacy_site=None, preserve_legacy=False, doxygen_source=None,
-):
-    """Combine the current builds with previously published documentation."""
+    source: Path,
+    destination: Path,
+    version: str,
+    base_url: str,
+    legacy_manifest: Path,
+    legacy_site: Path | None = None,
+    preserve_legacy: bool = False,
+    doxygen_source: Path | None = None,
+) -> None:
+    """Combine current documentation builds with previously published versions.
+
+    Args:
+        source: Directory containing the newly built Sphinx HTML.
+        destination: Root of the persistent site to update.
+        version: Version being published, either ``develop`` or a release tag.
+        base_url: Absolute root URL of the published site.
+        legacy_manifest: JSON file listing historical Doxygen versions.
+        legacy_site: Checkout of the old upstream gh-pages site, when needed.
+        preserve_legacy: Whether to preserve upstream archives and old docs.
+        doxygen_source: Directory containing newly built Doxygen HTML, if any.
+
+    Raises:
+        ValueError: If the version, URL, builds or required archives are invalid.
+    """
     if version != "develop":
         release_key(version)
     parsed_url = urlsplit(base_url)
