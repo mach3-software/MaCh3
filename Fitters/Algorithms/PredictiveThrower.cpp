@@ -108,7 +108,7 @@ void PredictiveThrower::SetupSampleInformation() {
       SampleInfo[counter].Name = samples[iPDF]->GetSampleTitle(SampleIndex);
       SampleInfo[counter].LocalId = SampleIndex;
       SampleInfo[counter].SamHandler = samples[iPDF];
-      SampleInfo[counter].Dimenstion = SampleInfo[counter].SamHandler->GetNDim(SampleIndex);
+      SampleInfo[counter].Dimension = SampleInfo[counter].SamHandler->GetNDim(SampleIndex);
       counter++;
     }
   }
@@ -724,7 +724,7 @@ void PredictiveThrower::Study1DProjections(const std::vector<TDirectory*>& Sampl
   std::vector<std::vector<std::vector<std::unique_ptr<TH1D>>>> ProjectionToys(TotalNumberOfSamples);
   for (int sample = 0; sample < TotalNumberOfSamples; ++sample) {
     ProjectionToys[sample].resize(Ntoys);
-    const int nDims = SampleInfo[sample].Dimenstion;
+    const int nDims = SampleInfo[sample].Dimension;
     for (int iToy = 0; iToy < Ntoys; ++iToy) {
       ProjectionToys[sample][iToy].resize(nDims);
     }
@@ -733,7 +733,7 @@ void PredictiveThrower::Study1DProjections(const std::vector<TDirectory*>& Sampl
   for (int iToy = 0; iToy < Ntoys; ++iToy) {
     if (iToy % 100 == 0) MACH3LOG_INFO("   Loaded Projection toys {}", iToy);
     for (int sample = 0; sample < TotalNumberOfSamples; ++sample) {
-      const int nDims = SampleInfo[sample].Dimenstion;
+      const int nDims = SampleInfo[sample].Dimension;
       for(int iDim = 0; iDim < nDims; iDim ++){
         std::string ProjectionSuffix = "_1DProj" + std::to_string(iDim) + "_" + std::to_string(iToy);
         TH1D* MCHist1D = static_cast<TH1D*>(ToyDir->Get((SampleInfo[sample].Name + ProjectionSuffix).c_str()));
@@ -746,7 +746,7 @@ void PredictiveThrower::Study1DProjections(const std::vector<TDirectory*>& Sampl
 
   ProduceSpectra(ProjectionToys, SampleDirectories, "mc");
   for (int sample = 0; sample < TotalNumberOfSamples; ++sample) {
-    const int nDims = SampleInfo[sample].Dimenstion;
+    const int nDims = SampleInfo[sample].Dimension;
     // KS: We only care about doing projections for 2D, for 1D we have well 1D, for beyond 2D we have flattened TH1D
     if(nDims == 2){
       auto hist = Data_Hist[sample].get();
@@ -833,7 +833,7 @@ void PredictiveThrower::StudyByMode1DProjections(const std::vector<TDirectory*>&
     ProjectionToys[iMode].resize(TotalNumberOfSamples);
     for (int sample = 0; sample < TotalNumberOfSamples; ++sample) {
       ProjectionToys[iMode][sample].resize(Ntoys);
-      const int nDims = SampleInfo[sample].Dimenstion;
+      const int nDims = SampleInfo[sample].Dimension;
       for (int iToy = 0; iToy < Ntoys; ++iToy) {
         ProjectionToys[iMode][sample][iToy].resize(nDims);
       }
@@ -845,7 +845,7 @@ void PredictiveThrower::StudyByMode1DProjections(const std::vector<TDirectory*>&
     for(int iMode = 0; iMode < NModes; iMode++) {
       auto ModeName = mode->GetMaCh3ModeName(iMode);
       for (int sample = 0; sample < TotalNumberOfSamples; ++sample) {
-        const int nDims = SampleInfo[sample].Dimenstion;
+        const int nDims = SampleInfo[sample].Dimension;
         for(int iDim = 0; iDim < nDims; iDim ++) {
           std::string ProjectionSuffix = "_1DProj" + std::to_string(iDim) + "_" + ModeName + "_" + std::to_string(iToy);
           TH1D* MCHist1D = static_cast<TH1D*>(ToyDir->Get((SampleInfo[sample].Name + ProjectionSuffix).c_str()));
@@ -883,7 +883,7 @@ void PredictiveThrower::ProduceSpectra(const std::vector<std::vector<std::vector
 
   // 1. Create Max value
   for (int sample = 0; sample < TotalNumberOfSamples; ++sample) {
-    const int nDims = SampleInfo[sample].Dimenstion;
+    const int nDims = SampleInfo[sample].Dimension;
     MaxValue[sample].assign(nDims, 0);
   }
 
@@ -893,7 +893,7 @@ void PredictiveThrower::ProduceSpectra(const std::vector<std::vector<std::vector
   #endif
   for (int sample = 0; sample < TotalNumberOfSamples; ++sample) {
     for (int toy = 0; toy < Ntoys; ++toy) {
-      const int nDims = SampleInfo[sample].Dimenstion;
+      const int nDims = SampleInfo[sample].Dimension;
       for (int dim = 0; dim < nDims; dim++) {
         double max_val = Toys[sample][toy][dim]->GetMaximum();
         MaxValue[sample][dim] = std::max(MaxValue[sample][dim], max_val);
@@ -905,7 +905,7 @@ void PredictiveThrower::ProduceSpectra(const std::vector<std::vector<std::vector
   // And we now have actual max values
   std::vector<std::vector<std::unique_ptr<TH2D>>> Spectra(TotalNumberOfSamples);
   for (int sample = 0; sample < TotalNumberOfSamples; ++sample) {
-    const int nDims = SampleInfo[sample].Dimenstion;
+    const int nDims = SampleInfo[sample].Dimension;
     Spectra[sample].resize(nDims);
     for (int dim = 0; dim < nDims; dim++) {
       // Get MC histogram x-axis binning
@@ -944,7 +944,7 @@ void PredictiveThrower::ProduceSpectra(const std::vector<std::vector<std::vector
   #endif
   for (int sample = 0; sample < TotalNumberOfSamples; ++sample) {
     for (int toy = 0; toy < Ntoys; ++toy) {
-      const int nDims = SampleInfo[sample].Dimenstion;
+      const int nDims = SampleInfo[sample].Dimension;
       for (int dim = 0; dim < nDims; dim++) {
         FastViolinFill(Spectra[sample][dim].get(), Toys[sample][toy][dim].get());
       }
@@ -954,7 +954,7 @@ void PredictiveThrower::ProduceSpectra(const std::vector<std::vector<std::vector
   // 5. Save histograms which is not thread save
   for (int sample = 0; sample < TotalNumberOfSamples; ++sample) {
     SampleDirectories[sample]->cd();
-    const int nDims = SampleInfo[sample].Dimenstion;
+    const int nDims = SampleInfo[sample].Dimension;
     for (long unsigned int dim = 0; dim < Spectra[sample].size(); dim++) {
       Spectra[sample][dim]->Write();
       // For case of 2D make additional histograms
@@ -1069,7 +1069,7 @@ std::vector<std::unique_ptr<TH1>> PredictiveThrower::MakePredictive(const std::v
   std::vector<std::vector<std::unique_ptr<TH1D>>> Posterior_hist(TotalNumberOfSamples);
   // 1.initialisation
   for (int sample = 0; sample < TotalNumberOfSamples; ++sample) {
-    const int nDims = SampleInfo[sample].Dimenstion;
+    const int nDims = SampleInfo[sample].Dimension;
     const std::string Sample_Name = SampleInfo[sample].Name;
     Posterior_hist[sample] = PerBinHistogram(Toys[sample][0].get(), sample, nDims, suffix);
     auto PredictiveHist = M3::Clone(Toys[sample][0].get());
@@ -1086,7 +1086,7 @@ std::vector<std::unique_ptr<TH1>> PredictiveThrower::MakePredictive(const std::v
   #pragma omp parallel for
   #endif
   for (int sample = 0; sample < TotalNumberOfSamples; ++sample) {
-    const int nDims = SampleInfo[sample].Dimenstion;
+    const int nDims = SampleInfo[sample].Dimension;
     auto& hist = Toys[sample][0];
     for (size_t iToy = 0; iToy < Toys[sample].size(); ++iToy) {
       if(nDims == 2) {
@@ -1118,7 +1118,7 @@ std::vector<std::unique_ptr<TH1>> PredictiveThrower::MakePredictive(const std::v
 
   // 3.save
   for (int sample = 0; sample < TotalNumberOfSamples; ++sample) {
-    const int nDims = SampleInfo[sample].Dimenstion;
+    const int nDims = SampleInfo[sample].Dimension;
     auto& hist = Toys[sample][0];
     Directory[sample]->cd();
     if(nDims == 2) {
@@ -1505,7 +1505,7 @@ void PredictiveThrower::StudyBetaParameters(TDirectory* PredictiveDir) {
 
   /// 1. Initialise Beta histogram
   for (int iSample = 0; iSample < TotalNumberOfSamples; ++iSample) {
-    const int nDims = SampleInfo[iSample].Dimenstion;
+    const int nDims = SampleInfo[iSample].Dimension;
     // Use any histogram that defines the binning structure
     TH1* RefHist = Data_Hist[iSample].get();
     BetaHist[iSample] = PerBinHistogram(RefHist, iSample, nDims, "Beta_Parameter");
@@ -1520,7 +1520,7 @@ void PredictiveThrower::StudyBetaParameters(TDirectory* PredictiveDir) {
   #pragma omp parallel for
   #endif
   for (int iSample = 0; iSample < TotalNumberOfSamples; ++iSample) {
-    const int nDims = SampleInfo[iSample].Dimenstion;
+    const int nDims = SampleInfo[iSample].Dimension;
     const auto likelihood = SampleInfo[iSample].SamHandler->GetTestStatistic();
     for (int iToy = 0; iToy < Ntoys; ++iToy) {
       if (nDims == 2) {
