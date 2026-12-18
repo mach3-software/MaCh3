@@ -1,4 +1,4 @@
-name: Assemble documentation
+name: Publish documentation
 
 on:
   workflow_call:
@@ -114,3 +114,20 @@ jobs:
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: site
+
+  deploy:
+    if: needs.assemble.outputs.publish == 'true'
+    needs: assemble
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy documentation
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.assemble.outputs.artifact_name }}

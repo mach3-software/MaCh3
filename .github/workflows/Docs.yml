@@ -10,55 +10,34 @@ on:
     - cron: '0 10 * * 2'
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('documentation-pr-{0}', github.event.pull_request.number) || 'documentation-pages' }}
-  cancel-in-progress: false
-  queue: max
-
 jobs:
-  build:
-    name: sphinx
+  sphinx:
     uses: ./.github/workflows/DocsSphinx.yml
     permissions:
       contents: read
       pages: read
 
   legacy-doxygen:
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags/v'))
     uses: ./.github/workflows/DocsLegacyDoxygen.yml
+    permissions:
+      contents: read
 
-  assemble:
-    if: >-
-      ${{
-        !cancelled() &&
-        needs.build.result == 'success' &&
-        needs.legacy-doxygen.result == 'success' &&
-        (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags/v')) &&
-        github.event_name != 'pull_request'
-      }}
-    needs: [build, legacy-doxygen]
-    uses: ./.github/workflows/DocsAssemble.yml
+  publish:
+    # Only publish for the develop branch or version tags
+    if: (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags/v'))
+    needs: [sphinx, legacy-doxygen]
+    uses: ./.github/workflows/DocsPublish.yml
     permissions:
       contents: write
-    with:
-      base_url: ${{ needs.build.outputs.base_url }}
-
-  deploy:
-    if: needs.assemble.outputs.publish == 'true'
-    needs: assemble
-    runs-on: ubuntu-24.04
-    permissions:
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy documentation
-        id: deployment
-        uses: actions/deploy-pages@v4
-        with:
-          artifact_name: ${{ needs.assemble.outputs.artifact_name }}
+
+    # Allow only one documentation publishing workflow to run at a time
+    # Prevents a version being missed due to a later publishing workflow starting before the current one finishes
+    concurrency:
+      group: documentation-publishing
+      cancel-in-progress: false
+      queue: max
+    
+    with:
+      base_url: ${{ needs.sphinx.outputs.base_url }}

@@ -182,7 +182,7 @@ attributes in some public headers.
 The container supplies the build environment, not the version of pyMaCh3 to
 document. Every successful build uploads a `SphinxHTML` artifact for review,
 including on pull requests.
-For publishing, the Documentation workflow calls the reusable assembly
+For publishing, the Documentation workflow calls the reusable publishing
 workflow after both the Sphinx and legacy Doxygen builds succeed.
 
 To enable deployment for a repository:
@@ -233,13 +233,14 @@ branch: it stores the release snapshots, not the seven-day review artifacts.
 The assembly job needs `contents: write` for this branch, and the deployment job
 needs Pages and ID-token permissions. Repository rules must permit the Actions
 bot to update `docs-site`.
-Publishing workflows are serialized to prevent concurrent updates from losing
-versions; pull-request builds use separate queues. Before publishing, superseded
-`develop` builds are skipped if their commit no longer matches the branch head,
-so an old build cannot replace newer docs. Tag snapshots are not skipped by this
-check. The queue retains pending releases rather than replacing them with newer
-runs. Site assembly uploads an artifact in one job, and a separate job deploys
-it once assembly has finished; each run attempt uses a distinct artifact name.
+Documentation builds can run concurrently. Assembly and deployment are
+serialized together to prevent concurrent publishing from losing versions.
+The publishing queue holds up to 100 pending runs; GitHub cancels additional
+runs if it fills. Before publishing, superseded `develop` builds are skipped if
+their commit no longer matches the branch head. Tag snapshots are not skipped by
+this check. Site assembly uploads an artifact in one job, and a separate job
+deploys it once assembly has finished; each run attempt uses a distinct artifact
+name.
 
 For the first deployment in the upstream `mach3-software/MaCh3` repository, CI
 preserves the existing `.Archive/` directories at their original paths.
