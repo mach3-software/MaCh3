@@ -459,7 +459,12 @@ void ReweightMCMC(const std::string& configFile, const std::string& inputFile)
         for (const auto& paramName : rwConfig.paramNames) {
             if (paramValues.find(paramName) == paramValues.end()) {
                 paramValues[paramName] = 0.0;
-                inTree->SetBranchAddress(paramName.c_str(), &paramValues[paramName]);
+                const int paramIndex = processor->GetParamIndexFromName(paramName);
+                const TString& branchName = processor->GetBranchNames()[paramIndex];
+                if (inTree->SetBranchAddress(branchName.Data(), &paramValues[paramName]) < 0) {
+                    MACH3LOG_ERROR("Cannot read branch {} for parameter {}", branchName.Data(), paramName);
+                    throw MaCh3Exception(__FILE__, __LINE__);
+                }
             }
         }
     }
