@@ -6,8 +6,8 @@
 #include "Manager/gpuUtils.cuh"
 #endif
 
-namespace MaCh3Utils {
-
+namespace M3 {
+namespace Utils {
 // *************************
 void MaCh3Welcome() {
 // *************************
@@ -33,7 +33,7 @@ void MaCh3Welcome() {
 
   GetGPUInfo();
 
-  #ifdef DEBUG
+  #ifdef MACH3_DEBUG
   GetOSInfo();
   GetDiskUsage();
   #endif
@@ -42,25 +42,10 @@ void MaCh3Welcome() {
 }
 
 // ************************
-// KS: Get version of MaCh3
-std::string GetMaCh3Version() {
+// KS: Extract version of MaCh3
+std::string ExtractMaCh3Version(std::istream& versionFile) {
 // ************************
-  //KS: Find MaCh3 version based on header file. There could be better way to just include version.h but as long as we don't have to hardcode version I am content
   std::string MaCh3_VERSION = "";
-
-  if(std::getenv("MaCh3_ROOT") == nullptr){
-    throw MaCh3Exception(__FILE__, __LINE__, "Error: you haven't sourced setup.MaCh3.sh in core!");
-  }
-
-  std::string file = std::string(std::getenv("MaCh3_ROOT")) + "/version.h";
-  // Open the version.h file
-  std::ifstream versionFile(file);
-
-  // Check if the file is opened successfully
-  if (!versionFile.is_open()) {
-    MACH3LOG_ERROR("Error: Couldn't open version.h {}", file);
-    throw MaCh3Exception(__FILE__, __LINE__);
-  }
 
   std::string line;
   const std::string searchKey = "MaCh3_VERSION=";
@@ -77,10 +62,38 @@ std::string GetMaCh3Version() {
       break; // Stop searching once found
     }
   }
-  // Close the file
-  versionFile.close();
 
   return MaCh3_VERSION;
+}
+
+// ************************
+// KS: Get version of MaCh3
+std::string GetMaCh3Version() {
+// ************************
+  //KS: Find MaCh3 version based on header file. There could be better way to just include version.h but as long as we don't have to hardcode version I am content
+  if(std::getenv("MaCh3_ROOT") == nullptr){
+    throw MaCh3Exception(__FILE__, __LINE__, "Error: you haven't sourced setup.MaCh3.sh in core!");
+  }
+  std::string file = std::string(std::getenv("MaCh3_ROOT")) + "/version.h";
+  // Open the version.h file
+  std::ifstream versionFile(file);
+  // Check if the file is opened successfully
+  if (!versionFile.is_open()) {
+    MACH3LOG_ERROR("Couldn't open version.h {}", file);
+    throw MaCh3Exception(__FILE__, __LINE__);
+  }
+
+  return ExtractMaCh3Version(versionFile);
+}
+
+// ************************
+// KS: Get version of MaCh3 from MaCh3 Chain
+std::string GetMaCh3VersionFromChain(TFile* Chain) {
+// ************************
+  TDirectory* VersionDir = Chain->GetDirectory("MaCh3Engine");
+  std::unique_ptr<TMacro> macro(dynamic_cast<TMacro*>(VersionDir->Get("version_header")));
+  std::istringstream versionStream(TMacroToString(*macro));
+  return ExtractMaCh3Version(versionStream);
 }
 
 // ************************
@@ -365,9 +378,8 @@ void MaCh3Usage(int argc, char **argv) {
     throw MaCh3Exception(__FILE__, __LINE__);
   }
 }
-} //end namespace
+} //end utils namespace
 
-namespace M3 {
 // ***************************************************************************
 int GetNThreads() {
 // ***************************************************************************
@@ -385,7 +397,7 @@ void AddPath(std::string& FilePath) {
   if (std::getenv("MACH3") == nullptr) {
     MACH3LOG_ERROR("MACH3 is not defined");
     MACH3LOG_ERROR("Please source your setup script");
-    MACH3LOG_ERROR("Read more: https://github.com/mach3-software/MaCh3/wiki/0.-FAQ#error-need-mach3-environment-variable");
+    MACH3LOG_ERROR("Read more: https://mach3-software.github.io/MaCh3/FAQ.html");
     throw MaCh3Exception(__FILE__, __LINE__);
   }
 
@@ -395,5 +407,5 @@ void AddPath(std::string& FilePath) {
     FilePath.insert(0, MaCh3Path);
   }
 }
-} //end namespace
+} //end M3 namespace
 

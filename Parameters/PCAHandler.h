@@ -4,30 +4,10 @@
 #include "Manager/Manager.h"
 #include "Parameters/ParameterHandlerUtils.h"
 
-#ifdef DEBUG
-  #define DEBUG_PCA 1
-#endif
-
-#ifdef DEBUG_PCA
-//KS: When debugging we produce some fancy plots, but we don't need it during normal work flow
-#include "TCanvas.h"
-#include "TROOT.h"
-#include "TStyle.h"
-#include "TColor.h"
-#include "TLine.h"
-#include "TText.h"
-#include "TLegend.h"
-
-#if DEBUG_PCA == 2
-#include "Eigen/Eigenvalues"
-#endif
-
-#endif
-
 /// @brief Class responsible for handling Principal Component Analysis (PCA) of covariance matrix
 /// @author Clarence Wret
 ///
-/// @section introPCA Introduction
+/// # Introduction
 ///
 /// This class applies Principal Component Analysis (PCA) to covariance matrices
 /// using eigen-decomposition. The main benefit is that PCA rotates the parameter
@@ -35,7 +15,7 @@
 /// MCMC fits move more efficiently, since correlated directions in the original
 /// space often slow down convergence.
 ///
-/// @section dimredPCA Dimensionality Reduction
+/// # Dimensionality Reduction
 ///
 /// PCA makes it possible to drop directions in parameter space with very small
 /// eigenvalues. These correspond to combinations of parameters that are poorly
@@ -48,15 +28,13 @@
 /// keeping the dominant structure of the parameter space intact, often leading
 /// to faster and more stable fits.
 ///
-/// @section partialPCA Partial Decomposition
+/// # Partial Decomposition
 ///
 /// PCA does not need to be applied to the full covariance matrix. This class
 /// supports eigen-decomposition of only a submatrix. This is useful when only a
 /// subset of parameters is strongly correlated and benefits from PCA, while the
 /// rest remain in the original parameter basis.
 ///
-///
-/// @see For more details, visit the [Wiki](https://github.com/mach3-software/MaCh3/wiki/03.-Eigen-Decomposition-%E2%80%90-PCA).
 class PCAHandler{
  public:
   /// @brief Constructor
@@ -74,7 +52,7 @@ class PCAHandler{
   /// @param fCurr_Val pointer to current position of parameter
   /// @param fProp_Val pointer to proposed position of parameter
   void SetupPointers(std::vector<double>* fCurr_Val,
-                     std::vector<double>* fProp_Val);
+                     std::vector<M3::float_t>* fProp_Val);
 
   /// @brief CW: Calculate eigen values, prepare transition matrices and remove param based on defined threshold
   /// @param CovMatrix       Symmetric covariance matrix used for eigen decomposition.
@@ -91,8 +69,7 @@ class PCAHandler{
   void TransferToParam();
 
   /// @brief Throw the parameters according to the covariance matrix. This shouldn't be used in MCMC code ase it can break Detailed Balance;
-  void ThrowParameters(const std::vector<std::unique_ptr<TRandom3>>& random_number,
-                       double** throwMatrixCholDecomp,
+  void ThrowParameters(double** throwMatrixCholDecomp,
                        double* randParams,
                        double* corr_throw,
                        const std::vector<double>& fPreFitValue,
@@ -139,14 +116,12 @@ class PCAHandler{
 
   /// @brief Is parameter fixed in PCA base or not
   /// @param i Parameter index
-  /// @ingroup ParameterHandlerGetters
   bool IsParameterFixedPCA(const int i) const {
     if (_fErrorPCA[i] < 0) { return true;  }
     else                   { return false; }
   }
 
   /// @brief Get eigen vectors of covariance matrix, only works with PCA
-  /// @ingroup ParameterHandlerGetters
   const TMatrixD GetEigenVectors() const {
     return eigen_vectors;
   }
@@ -154,7 +129,6 @@ class PCAHandler{
   /// @brief Set proposed value for parameter in PCA base
   /// @param i Parameter index
   /// @param value new value
-  /// @ingroup ParameterHandlerSetters
   void SetParPropPCA(const int i, const double value) {
     _fParPropPCA(i) = value;
     // And then transfer back to the parameter basis
@@ -172,54 +146,42 @@ class PCAHandler{
 
   /// @brief Get current parameter value using PCA
   /// @param i Parameter index
-  /// @ingroup ParameterHandlerGetters
   double GetParPropPCA(const int i) const {
     return _fParPropPCA(i);
   }
 
   /// @brief Get current parameter value using PCA
   /// @param i Parameter index
-  /// @ingroup ParameterHandlerGetters
   double GetPreFitValuePCA(const int i) const {
     return _fPreFitValuePCA[i];
   }
 
   /// @brief Get current parameter value using PCA
   /// @param i Parameter index
-  /// @ingroup ParameterHandlerGetters
   double GetParCurrPCA(const int i) const {
     return _fParCurrPCA(i);
   }
 
   /// @brief Get transfer matrix allowing to go from PCA base to normal base
-  /// @ingroup ParameterHandlerGetters
   const TMatrixD GetTransferMatrix() const {
     return TransferMat;
   }
 
   /// @brief Get eigen values for all parameters, if you want for decomposed only parameters use GetEigenValuesMaster
-  /// @ingroup ParameterHandlerGetters
   const TVectorD GetEigenValues() const {
     return eigen_values;
   }
   /// @brief Get eigen value of only decomposed parameters, if you want for all parameters use GetEigenValues
-  /// @ingroup ParameterHandlerGetters
   const std::vector<double> GetEigenValuesMaster() const {
     return eigen_values_master;
   }
 
   /// @brief Check if parameter in PCA base is decomposed or not
   /// @param i Parameter index
-  /// @ingroup ParameterHandlerGetters
   bool IsParameterDecomposed(const int i) const {
     if(isDecomposedPCA[i] >= 0) return false;
     else return true;
   }
-
-  #ifdef DEBUG_PCA
-  /// @brief KS: Let's dump all useful matrices to properly validate PCA
-  void DebugPCA(const double sum, TMatrixD temp, TMatrixDSym submat, int NumPar);
-  #endif
 
  private:
   /// @brief KS: Make sure decomposed matrix isn't correlated with undecomposed
@@ -261,6 +223,6 @@ class PCAHandler{
   /// Pointer to current value of the parameter
   std::vector<double>* _pCurrVal;
   /// Pointer to proposed value of the parameter
-  std::vector<double>* _pPropVal;
+  std::vector<M3::float_t>* _pPropVal;
 };
 

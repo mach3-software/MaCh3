@@ -7,10 +7,16 @@ _MaCh3_Safe_Include_End_ //}
 
 // ************************************************
 OscillationHandler::OscillationHandler(const std::string& NuOscillatorConfigFile, bool BinningPerOscChannel_,
-                                       std::vector<const double*> OscParams_, const int SubChannels) {
+                                       std::vector<const M3::float_t*> OscParams_, std::vector<std::string> NuOscNames_, const int SubChannels) {
 // ************************************************
   EqualBinningPerOscChannel = BinningPerOscChannel_;
   OscParams = OscParams_;
+  NuOscNames = NuOscNames_;
+  // KS: Be aware we might be running with double on M3 but float in NuOsc
+  #pragma GCC diagnostic push
+  #pragma GCC diagnostic ignored "-Wuseless-cast"
+  OscParamsNuOsc.resize(OscParams.size(), static_cast<FLOAT_T>(M3::_BAD_DOUBLE_));
+  #pragma GCC diagnostic pop
   // Add first sample
   NuOscProbCalcers.resize(1);
 
@@ -28,11 +34,18 @@ OscillationHandler::OscillationHandler(const std::string& NuOscillatorConfigFile
                   this->NuOscProbCalcers[0][0] = std::unique_ptr<OscillatorBase>(OscillFactory->CreateOscillator(NuOscillatorConfigFile));
                 });
 
+    for (size_t i = 0; i < OscParams.size(); i++) {
+      NuOscProbCalcers[0][0]->DefineParameter(NuOscNames[i], &OscParamsNuOsc[i]);
+    }
     if (!NuOscProbCalcers[0][0]->EvalPointsSetInConstructor()) {
       MACH3LOG_ERROR("Attempted to use equal binning per oscillation channel, but not binning has been set in the NuOscillator::Oscillator object");
       throw MaCh3Exception(__FILE__, __LINE__);
     }
-    NuOscProbCalcers[0][0]->Setup();
+    LoggerPrint("NuOscillator",
+                [](const std::string& message) { MACH3LOG_INFO("{}", message); },
+                [this]() {
+                  NuOscProbCalcers[0][0]->Setup();
+                });
   } else {
     NuOscProbCalcers[0].resize(SubChannels);
     for (int iChannel = 0; iChannel < SubChannels; iChannel++) {
@@ -44,6 +57,9 @@ OscillationHandler::OscillationHandler(const std::string& NuOscillatorConfigFile
                     this->NuOscProbCalcers[0][iChannel] = std::unique_ptr<OscillatorBase>(
                       OscillFactory->CreateOscillator(NuOscillatorConfigFile));
                   });
+      for (size_t i = 0; i < OscParams.size(); i++) {
+        NuOscProbCalcers[0][iChannel]->DefineParameter(NuOscNames[i], &OscParamsNuOsc[i]);
+      }
     }
   }
 }
@@ -73,6 +89,9 @@ void OscillationHandler::AddSample(const std::string& NuOscillatorConfigFile, co
                   OscProbCalcersTemp[iChannel] = std::unique_ptr<OscillatorBase>(
                     OscillFactory->CreateOscillator(NuOscillatorConfigFile));
                 });
+    for (size_t i = 0; i < OscParams.size(); i++) {
+      OscProbCalcersTemp[iChannel]->DefineParameter(NuOscNames[i], &OscParamsNuOsc[i]);
+    }
   }
   NuOscProbCalcers.push_back(std::move(OscProbCalcersTemp));
 }
@@ -80,20 +99,22 @@ void OscillationHandler::AddSample(const std::string& NuOscillatorConfigFile, co
 // ************************************************
 void OscillationHandler::Evaluate() {
 // ************************************************
-  std::vector<M3::float_t> OscVec(OscParams.size());
+  // NuOscillator is using FLOAT_T while MaCh3 M3::float_t
+  // Moslty they are same however it is possible to have double on M3
+  // but float on NuOsc hence we need conversion
   for (size_t iPar = 0; iPar < OscParams.size(); ++iPar) {
     #pragma GCC diagnostic push
     #pragma GCC diagnostic ignored "-Wuseless-cast"
-    OscVec[iPar] = static_cast<M3::float_t>(*OscParams[iPar]);
+    OscParamsNuOsc[iPar] = static_cast<FLOAT_T>(*OscParams[iPar]);
     #pragma GCC diagnostic pop
   }
 
   if (EqualBinningPerOscChannel) {
-    NuOscProbCalcers[0][0]->CalculateProbabilities(OscVec);
+    NuOscProbCalcers[0][0]->CalculateProbabilities();
   } else {
     for (size_t iSample = 0; iSample < NuOscProbCalcers.size(); iSample++) {
       for (size_t iChannel = 0; iChannel < NuOscProbCalcers[iSample].size(); iChannel++) {
-        NuOscProbCalcers[iSample][iChannel]->CalculateProbabilities(OscVec);
+        NuOscProbCalcers[iSample][iChannel]->CalculateProbabilities();
       }
     }
   }
@@ -127,5 +148,9 @@ void OscillationHandler::SetOscillatorBinning(const int Sample, const int Channe
     NuOscProbCalcers[Sample][Channel]->SetEnergyArrayInCalcer(EnergyArray);
     if(CosineZArray.size() != 0) NuOscProbCalcers[Sample][Channel]->SetCosineZArrayInCalcer(CosineZArray);
   }
-  NuOscProbCalcers[Sample][Channel]->Setup();
+  LoggerPrint("NuOscillator",
+              [](const std::string& message) { MACH3LOG_INFO("{}", message); },
+              [this, Sample, Channel]() {
+                NuOscProbCalcers[Sample][Channel]->Setup();
+              });
 }

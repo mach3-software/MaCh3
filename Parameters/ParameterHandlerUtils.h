@@ -13,7 +13,6 @@ _MaCh3_Safe_Include_Start_ //{
 #include "TH2D.h"
 #include "TTree.h"
 #include "TFile.h"
-#include "TRandom3.h"
 #include "TMath.h"
 #include "TDecompChol.h"
 #include "TStopwatch.h"
@@ -22,10 +21,56 @@ _MaCh3_Safe_Include_Start_ //{
 #include "TMatrixDEigen.h"
 #include "TDecompSVD.h"
 #include "TKey.h"
+#include "TCanvas.h"
+#include "TROOT.h"
+#include "TStyle.h"
+#include "TColor.h"
+#include "TLine.h"
+#include "TText.h"
+#include "TLegend.h"
 _MaCh3_Safe_Include_End_ //}
+
+
+/// @file ParameterHandlerUtils.h
+/// @author Clarence Wret
+/// @author Dan Barrow
+/// @author Kamil Skwarczynski
 
 namespace M3
 {
+/// @brief Matches a string against a simple wildcard Pattern using regex. Is not case sensitive
+/// @param Text    Input string to test.
+/// @param Pattern Wildcard pattern to match against.
+inline bool CaseInsentiveMatch(std::string Text, std::string Pattern) {
+  // Make a copy and to lower case to not be case sensitive
+  std::transform(Text.begin(), Text.end(), Text.begin(), ::tolower);
+
+  // Convert to low case to not be case sensitive
+  std::transform(Pattern.begin(), Pattern.end(), Pattern.begin(), ::tolower);
+  try {
+    // Replace '*' in the Pattern with '.*' for regex matching
+    std::string RegexPattern = "^" + std::regex_replace(Pattern, std::regex("\\*"), ".*") + "$";
+    std::regex Regex(RegexPattern);
+    return std::regex_match(Text, Regex);
+  }
+  catch (const std::regex_error& e) {
+    MACH3LOG_ERROR("Regex error: {}", e.what());
+    return false;
+  }
+}
+
+/// @brief Matches a string against a simple wildcard Pattern using regex. Is not case sensitive
+/// @param Text    Input string to test.
+/// @param Patterns Collection wildcard patterns to match against.
+inline bool CaseInsensitiveMatchAny(std::string Text, const std::vector<std::string>& Patterns) {
+  for (size_t i = 0; i < Patterns.size(); i++) {
+    if (M3::CaseInsentiveMatch(Text, Patterns[i])) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /// @brief CW: Multi-threaded matrix multiplication
 inline double* MatrixMult(double *A, double *B, int n) {
   //CW: First transpose to increse cache hits
@@ -221,7 +266,7 @@ inline void AddTuneValues(YAML::Node& root,
             MACH3LOG_ERROR("Missing 'ParameterValues' for matched FancyName '{}'", FancyNames[i]);
             throw MaCh3Exception(__FILE__, __LINE__);
           }
-          systematicNode["ParameterValues"][Tune] = MaCh3Utils::FormatDouble(Values[i], 4);
+          systematicNode["ParameterValues"][Tune] = M3::Utils::FormatDouble(Values[i], 4);
           matched = true;
           break;
         }
@@ -238,7 +283,7 @@ inline void AddTuneValues(YAML::Node& root,
         MACH3LOG_ERROR("Missing 'Systematic' or 'ParameterValues' entry at index {}", i);
         throw MaCh3Exception(__FILE__, __LINE__);
       }
-      systematicNode["ParameterValues"][Tune] = MaCh3Utils::FormatDouble(Values[i], 4);
+      systematicNode["ParameterValues"][Tune] = M3::Utils::FormatDouble(Values[i], 4);
     }
   }
 
@@ -316,8 +361,8 @@ inline void MakeCorrelationMatrix(YAML::Node& root,
       }
       YAML::Node& syst_i = it_i->second;
 
-      syst_i["ParameterValues"]["PreFitValue"] = MaCh3Utils::FormatDouble(Values[i], 4);
-      syst_i["Error"] = std::round(Errors[i] * 100.0) / 100.0;
+      syst_i["ParameterValues"]["PreFitValue"] = M3::Utils::FormatDouble(Values[i], 4);
+      syst_i["Error"] = M3::Utils::FormatDouble(Errors[i], 4);
 
       YAML::Node correlationsNode = YAML::Node(YAML::NodeType::Sequence);
       for (std::size_t j = 0; j < FancyNames.size(); ++j) {
@@ -325,7 +370,7 @@ inline void MakeCorrelationMatrix(YAML::Node& root,
         // KS: Skip if value close to 0
         if (std::abs(Correlation[i][j]) < 1e-8) continue;
         YAML::Node singleEntry;
-        singleEntry[FancyNames[j]] = MaCh3Utils::FormatDouble(Correlation[i][j], 4);
+        singleEntry[FancyNames[j]] = M3::Utils::FormatDouble(Correlation[i][j], 4);
         correlationsNode.push_back(singleEntry);
       }
       syst_i["Correlations"] = correlationsNode;
@@ -344,8 +389,8 @@ inline void MakeCorrelationMatrix(YAML::Node& root,
         throw MaCh3Exception(__FILE__, __LINE__);
       }
 
-      syst["ParameterValues"]["PreFitValue"] = MaCh3Utils::FormatDouble(Values[i], 4);
-      syst["Error"] = std::round(Errors[i] * 100.0) / 100.0;
+      syst["ParameterValues"]["PreFitValue"] = M3::Utils::FormatDouble(Values[i], 4);
+      syst["Error"] = M3::Utils::FormatDouble(Errors[i], 4);
 
       YAML::Node correlationsNode = YAML::Node(YAML::NodeType::Sequence);
       for (std::size_t j = 0; j < Correlation[i].size(); ++j) {
@@ -354,7 +399,7 @@ inline void MakeCorrelationMatrix(YAML::Node& root,
         if (std::abs(Correlation[i][j]) < 1e-8) continue;
         YAML::Node singleEntry;
         const std::string& otherName = systematics[j]["Systematic"]["Names"]["FancyName"].as<std::string>();
-        singleEntry[otherName] = MaCh3Utils::FormatDouble(Correlation[i][j], 4);
+        singleEntry[otherName] = M3::Utils::FormatDouble(Correlation[i][j], 4);
         correlationsNode.push_back(singleEntry);
       }
       syst["Correlations"] = correlationsNode;
@@ -503,7 +548,7 @@ inline bool CanDecomposeMatrix(const TMatrixDSym& matrix) {
 
 // *************************************
 /// @brief Makes sure that matrix is positive-definite by adding a small number to on-diagonal elements
-inline void MakeMatrixPosDef(TMatrixDSym *cov) {
+inline int MakeMatrixPosDef(TMatrixDSym *cov) {
 // *************************************
   //DB Save original warning state and then increase it in this function to suppress 'matrix not positive definite' messages
   //Means we no longer need to overload
@@ -515,16 +560,31 @@ inline void MakeMatrixPosDef(TMatrixDSym *cov) {
   const int matrixSize = cov->GetNrows();
   int iAttempt = 0;
   bool CanDecomp = false;
+  
+  // HW: We'll store the diagonal first to prevent inflating the matrix too much!
+  std::vector<double> original_diagonal(matrixSize, 0.0);
+  for (int iVar = 0 ; iVar < matrixSize; iVar++) {
+    original_diagonal[iVar] = (*cov)(iVar, iVar);
+  }
+
+  int attempts = 0;
 
   for (iAttempt = 0; iAttempt < MaxAttempts; iAttempt++) {
     if (CanDecomposeMatrix(*cov)) {
       CanDecomp = true;
+      attempts = iAttempt;
       break;
-    } else {
+    }
+    else {
       #ifdef MULTITHREAD
       #pragma omp parallel for
-      #endif
+      #endif 
       for (int iVar = 0 ; iVar < matrixSize; iVar++) {
+        if( (*cov)(iVar, iVar)/10 > original_diagonal[iVar]) {
+          MACH3LOG_DEBUG("Diagonal element {} has been shifted too much (> original value/10). Stopping further shifts.", iVar);
+          original_diagonal[iVar] = 0; // Prevent further shifts for this element
+          continue;
+        }
         (*cov)(iVar, iVar) += 1e-9;
       }
     }
@@ -538,6 +598,300 @@ inline void MakeMatrixPosDef(TMatrixDSym *cov) {
 
   //DB Resetting warning level
   gErrorIgnoreLevel = originalErrorWarning;
+  return attempts;
+}
+
+
+
+// ********************************************
+/// @brief Dump Matrix to ROOT file, useful when we need to pass matrix info to another fitting group
+/// @warning This is mostly used for backward compatibility
+inline void DumpParamHandlerToFile(const int _fNumPar,
+                                   const std::vector<double>& _fPreFitValue,
+                                   const std::vector<double>& _fError,
+                                   const std::vector<double>& _fLowBound,
+                                   const std::vector<double>& _fUpBound,
+                                   const std::vector<double>& _fIndivStepScale,
+                                   const std::vector<std::string>& _fFancyNames,
+                                   const std::vector<bool>& _fFlatPrior,
+                                   const std::vector<SplineParameter>& SplineParams,
+                                   TMatrixDSym* covMatrix,
+                                   TH2D* CorrMatrix,
+                                   const std::string& Name) {
+// ********************************************
+  TFile* outputFile = new TFile(Name.c_str(), "RECREATE");
+
+  TObjArray* param_names = new TObjArray();
+  TObjArray* spline_interpolation = new TObjArray();
+  TObjArray* spline_names = new TObjArray();
+
+  TVectorD* param_prior = new TVectorD(_fNumPar);
+  TVectorD* flat_prior = new TVectorD(_fNumPar);
+  TVectorD* stepscale = new TVectorD(_fNumPar);
+  TVectorD* param_lb = new TVectorD(_fNumPar);
+  TVectorD* param_ub = new TVectorD(_fNumPar);
+
+  TVectorD* param_knot_weight_lb = new TVectorD(_fNumPar);
+  TVectorD* param_knot_weight_ub = new TVectorD(_fNumPar);
+  TVectorD* error = new TVectorD(_fNumPar);
+
+  for(int i = 0; i < _fNumPar; ++i)
+  {
+    TObjString* nameObj = new TObjString(_fFancyNames[i].c_str());
+    param_names->AddLast(nameObj);
+
+    TObjString* splineType = new TObjString("TSpline3");
+    spline_interpolation->AddLast(splineType);
+
+    TObjString* splineName = new TObjString("");
+    spline_names->AddLast(splineName);
+
+    (*param_prior)[i] = _fPreFitValue[i];
+    (*flat_prior)[i] = _fFlatPrior[i];
+    (*stepscale)[i] = _fIndivStepScale[i];
+    (*error)[i] = _fError[i];
+
+    (*param_lb)[i] = _fLowBound[i];
+    (*param_ub)[i] = _fUpBound[i];
+
+    //Default values
+    (*param_knot_weight_lb)[i] = -9999;
+    (*param_knot_weight_ub)[i] = +9999;
+  }
+
+  for (size_t SplineIndex = 0; SplineIndex < SplineParams.size(); SplineIndex++ ) {
+    auto SystIndex = SplineParams[SplineIndex].index;
+
+    (*param_knot_weight_lb)[SystIndex] = SplineParams.at(SplineIndex)._SplineKnotLowBound;
+    (*param_knot_weight_ub)[SystIndex] = SplineParams.at(SplineIndex)._SplineKnotUpBound;
+
+    TObjString* splineType = new TObjString(SplineInterpolation_ToString(SplineParams.at(SplineIndex)._SplineInterpolationType).c_str());
+    spline_interpolation->AddAt(splineType, SystIndex);
+
+    TObjString* splineName = new TObjString(SplineParams[SplineIndex]._fSplineNames.c_str());
+    spline_names->AddAt(splineName, SystIndex);
+  }
+  param_names->Write("xsec_param_names", TObject::kSingleKey);
+  delete param_names;
+  spline_interpolation->Write("xsec_spline_interpolation", TObject::kSingleKey);
+  delete spline_interpolation;
+  spline_names->Write("xsec_spline_names", TObject::kSingleKey);
+  delete spline_names;
+
+  param_prior->Write("xsec_param_prior");
+  delete param_prior;
+  flat_prior->Write("xsec_flat_prior");
+  delete flat_prior;
+  stepscale->Write("xsec_stepscale");
+  delete stepscale;
+  param_lb->Write("xsec_param_lb");
+  delete param_lb;
+  param_ub->Write("xsec_param_ub");
+  delete param_ub;
+
+  param_knot_weight_lb->Write("xsec_param_knot_weight_lb");
+  delete param_knot_weight_lb;
+  param_knot_weight_ub->Write("xsec_param_knot_weight_ub");
+  delete param_knot_weight_ub;
+  error->Write("xsec_error");
+  delete error;
+
+  covMatrix->Write("xsec_cov");
+  CorrMatrix->Write("hcov");
+
+  outputFile->Close();
+  delete outputFile;
+}
+
+// ********************************************
+/// @brief KS: Let's dump all useful matrices to properly validate PCA
+//KS: Let's dump all useful matrices to properly validate PCA
+inline void DebugPCA(const double sum,
+                     const TMatrixD& temp,
+                     const TMatrixD& eigen_vectors,
+                     const TVectorD& eigen_values,
+                     const TMatrixD& TransferMat,
+                     const TMatrixD& TransferMatT,
+                     const int NumPar,
+                     const int FirstPCAdpar,
+                     const int LastPCAdpar,
+                     const int nKeptPCApars,
+                     const double eigen_threshold) {
+// ********************************************
+  #pragma GCC diagnostic push
+  #pragma GCC diagnostic ignored "-Wfloat-conversion"
+  int originalErrorWarning = gErrorIgnoreLevel;
+  gErrorIgnoreLevel = kFatal;
+
+  TDirectory *ogdir = gDirectory;
+
+  TFile *PCA_Debug = new TFile("Debug_PCA.root", "RECREATE");
+  PCA_Debug->cd();
+
+  bool PlotText = true;
+  //KS: If we have more than 200 plot becomes unreadable :(
+  if(NumPar > 200) PlotText = false;
+
+  auto heigen_values     = std::make_unique<TH1D>("eigen_values", "Eigen Values", eigen_values.GetNrows(), 0.0, eigen_values.GetNrows());
+  heigen_values->SetDirectory(nullptr);
+  auto heigen_cumulative = std::make_unique<TH1D>("heigen_cumulative", "heigen_cumulative", eigen_values.GetNrows(), 0.0, eigen_values.GetNrows());
+  heigen_cumulative->SetDirectory(nullptr);
+  auto heigen_frac       = std::make_unique<TH1D>("heigen_fractional", "heigen_fractional", eigen_values.GetNrows(), 0.0, eigen_values.GetNrows());
+  heigen_frac->SetDirectory(nullptr);
+  heigen_values->GetXaxis()->SetTitle("Eigen Vector");
+  heigen_values->GetYaxis()->SetTitle("Eigen Value");
+
+  double Cumulative = 0;
+  for(int i = 0; i < eigen_values.GetNrows(); i++)
+  {
+    heigen_values->SetBinContent(i+1, (eigen_values)(i));
+    heigen_cumulative->SetBinContent(i+1, (eigen_values)(i)/sum + Cumulative);
+    heigen_frac->SetBinContent(i+1, (eigen_values)(i)/sum);
+    Cumulative += (eigen_values)(i)/sum;
+  }
+  heigen_values->Write("heigen_values");
+  eigen_values.Write("eigen_values");
+  heigen_cumulative->Write("heigen_values_cumulative");
+  heigen_frac->Write("heigen_values_frac");
+
+  TH2D* heigen_vectors = new TH2D(eigen_vectors);
+  heigen_vectors->GetXaxis()->SetTitle("Parameter in Normal Base");
+  heigen_vectors->GetYaxis()->SetTitle("Parameter in Decomposed Base");
+  heigen_vectors->Write("heigen_vectors");
+  eigen_vectors.Write("eigen_vectors");
+
+  TH2D* SubsetPCA = new TH2D(temp);
+  SubsetPCA->GetXaxis()->SetTitle("Parameter in Normal Base");
+  SubsetPCA->GetYaxis()->SetTitle("Parameter in Decomposed Base");
+
+  SubsetPCA->Write("hSubsetPCA");
+  temp.Write("SubsetPCA");
+  TH2D* hTransferMat = new TH2D(TransferMat);
+  hTransferMat->GetXaxis()->SetTitle("Parameter in Normal Base");
+  hTransferMat->GetYaxis()->SetTitle("Parameter in Decomposed Base");
+  TH2D* hTransferMatT = new TH2D(TransferMatT);
+
+  hTransferMatT->GetXaxis()->SetTitle("Parameter in Decomposed Base");
+  hTransferMatT->GetYaxis()->SetTitle("Parameter in Normal Base");
+
+  hTransferMat->Write("hTransferMat");
+  TransferMat.Write("TransferMat");
+  hTransferMatT->Write("hTransferMatT");
+  TransferMatT.Write("TransferMatT");
+
+  auto c1 = std::make_unique<TCanvas>("c1", " ", 0, 0, 1024, 1024);
+  c1->SetBottomMargin(0.1);
+  c1->SetTopMargin(0.05);
+  c1->SetRightMargin(0.05);
+  c1->SetLeftMargin(0.12);
+  c1->SetGrid();
+
+  gStyle->SetPaintTextFormat("4.1f");
+  gStyle->SetOptFit(0);
+  gStyle->SetOptStat(0);
+  // Make pretty correlation colors (red to blue)
+  constexpr int NRGBs = 5;
+  TColor::InitializeColors();
+  Double_t stops[NRGBs] = { 0.00, 0.25, 0.50, 0.75, 1.00 };
+  Double_t red[NRGBs]   = { 0.00, 0.25, 1.00, 1.00, 0.50 };
+  Double_t green[NRGBs] = { 0.00, 0.25, 1.00, 0.25, 0.00 };
+  Double_t blue[NRGBs]  = { 0.50, 1.00, 1.00, 0.25, 0.00 };
+  TColor::CreateGradientColorTable(5, stops, red, green, blue, 255);
+  gStyle->SetNumberContours(255);
+
+  double maxz = 0;
+  double minz = 0;
+
+  c1->Print("Debug_PCA.pdf[");
+  auto EigenLine = std::make_unique<TLine>(nKeptPCApars, 0, nKeptPCApars, heigen_cumulative->GetMaximum());
+  EigenLine->SetLineColor(kPink);
+  EigenLine->SetLineWidth(2);
+  EigenLine->SetLineStyle(kSolid);
+
+  auto text = std::make_unique<TText>(0.5, 0.5, Form("Threshold = %g", eigen_threshold));
+  text->SetTextFont (43);
+  text->SetTextSize (40);
+
+  heigen_values->SetLineColor(kRed);
+  heigen_values->SetLineWidth(2);
+  heigen_cumulative->SetLineColor(kGreen);
+  heigen_cumulative->SetLineWidth(2);
+  heigen_frac->SetLineColor(kBlue);
+  heigen_frac->SetLineWidth(2);
+
+  c1->SetLogy();
+  heigen_values->SetMaximum(heigen_cumulative->GetMaximum()+heigen_cumulative->GetMaximum()*0.4);
+  heigen_values->Draw();
+  heigen_frac->Draw("SAME");
+  heigen_cumulative->Draw("SAME");
+  EigenLine->Draw("Same");
+  text->DrawTextNDC(0.42, 0.84,Form("Threshold = %g", eigen_threshold));
+
+  auto leg = std::make_unique<TLegend>(0.2, 0.2, 0.6, 0.5);
+  leg->SetTextSize(0.04);
+  leg->AddEntry(heigen_values.get(), "Absolute", "l");
+  leg->AddEntry(heigen_frac.get(), "Fractional", "l");
+  leg->AddEntry(heigen_cumulative.get(), "Cumulative", "l");
+
+  leg->SetLineColor(0);
+  leg->SetLineStyle(0);
+  leg->SetFillColor(0);
+  leg->SetFillStyle(0);
+  leg->Draw("Same");
+
+  c1->Print("Debug_PCA.pdf");
+  c1->SetRightMargin(0.15);
+  c1->SetLogy(0);
+
+  heigen_vectors->SetMarkerSize(0.2);
+  minz = heigen_vectors->GetMinimum();
+  if (fabs(0-maxz)>fabs(0-minz)) heigen_vectors->GetZaxis()->SetRangeUser(0-fabs(0-maxz),0+fabs(0-maxz));
+  else heigen_vectors->GetZaxis()->SetRangeUser(0-fabs(0-minz),0+fabs(0-minz));
+  if(PlotText) heigen_vectors->Draw("COLZ TEXT");
+  else heigen_vectors->Draw("COLZ");
+
+  auto Eigen_Line = std::make_unique<TLine>(0, nKeptPCApars, LastPCAdpar - FirstPCAdpar, nKeptPCApars);
+  Eigen_Line->SetLineColor(kGreen);
+  Eigen_Line->SetLineWidth(2);
+  Eigen_Line->SetLineStyle(kDotted);
+  Eigen_Line->Draw("SAME");
+  c1->Print("Debug_PCA.pdf");
+
+  SubsetPCA->SetMarkerSize(0.2);
+  minz = SubsetPCA->GetMinimum();
+  if (fabs(0-maxz)>fabs(0-minz)) SubsetPCA->GetZaxis()->SetRangeUser(0-fabs(0-maxz),0+fabs(0-maxz));
+  else SubsetPCA->GetZaxis()->SetRangeUser(0-fabs(0-minz),0+fabs(0-minz));
+  if(PlotText) SubsetPCA->Draw("COLZ TEXT");
+  else SubsetPCA->Draw("COLZ");
+  c1->Print("Debug_PCA.pdf");
+  delete SubsetPCA;
+
+  hTransferMat->SetMarkerSize(0.15);
+  minz = hTransferMat->GetMinimum();
+  if (fabs(0-maxz)>fabs(0-minz)) hTransferMat->GetZaxis()->SetRangeUser(0-fabs(0-maxz),0+fabs(0-maxz));
+  else hTransferMat->GetZaxis()->SetRangeUser(0-fabs(0-minz),0+fabs(0-minz));
+  if(PlotText) hTransferMat->Draw("COLZ TEXT");
+  else hTransferMat->Draw("COLZ");
+  c1->Print("Debug_PCA.pdf");
+  delete hTransferMat;
+
+  hTransferMatT->SetMarkerSize(0.15);
+  minz = hTransferMatT->GetMinimum();
+  if (fabs(0-maxz)>fabs(0-minz)) hTransferMatT->GetZaxis()->SetRangeUser(0-fabs(0-maxz),0+fabs(0-maxz));
+  else hTransferMatT->GetZaxis()->SetRangeUser(0-fabs(0-minz),0+fabs(0-minz));
+  if(PlotText) hTransferMatT->Draw("COLZ TEXT");
+  else hTransferMatT->Draw("COLZ");
+  c1->Print( "Debug_PCA.pdf");
+  delete hTransferMatT;
+
+  delete heigen_vectors;
+
+  c1->Print("Debug_PCA.pdf]");
+  PCA_Debug->Close();
+  delete PCA_Debug;
+  gErrorIgnoreLevel = originalErrorWarning;
+  ogdir->cd();  // go back to original directory
+  #pragma GCC diagnostic pop
 }
 
 } // end M3 namespace

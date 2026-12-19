@@ -6,15 +6,6 @@ _MaCh3_Safe_Include_Start_ //{
 _MaCh3_Safe_Include_End_ //}
 
 // *************************
-Manager::Manager(std::string const &filename)
-: config(M3OpenConfig(filename)) {
-// *************************
-  FileName = filename;
-
-  Initialise();
-}
-
-// *************************
 Manager::Manager(const YAML::Node ConfigNode) {
 // *************************
   config = ConfigNode;
@@ -26,13 +17,17 @@ Manager::Manager(const YAML::Node ConfigNode) {
 // *************************
 void Manager::Initialise() {
 // *************************
+  if (config["LoggerSing"]) {
+    auto sink_file = Get<std::string>(config["LoggerSing"], __FILE__ , __LINE__);
+    M3::SetLoggerSink(sink_file, true);
+  }
   SetMaCh3LoggerFormat();
-  MaCh3Utils::MaCh3Welcome();
+  M3::Utils::MaCh3Welcome();
 
   MACH3LOG_INFO("Setting config to be: {}", FileName);
 
   MACH3LOG_INFO("Config is now: ");
-  MaCh3Utils::PrintConfig(config);
+  M3::Utils::PrintConfig(config);
 }
 
 
@@ -90,7 +85,7 @@ void Manager::SaveSettings(TFile* const OutputFile) const {
 void Manager::Print() const {
 // *************************
   MACH3LOG_INFO("---------------------------------");
-  MaCh3Utils::PrintConfig(config);
+  M3::Utils::PrintConfig(config);
   MACH3LOG_INFO("---------------------------------");
 }
 
@@ -101,23 +96,7 @@ int Manager::GetMCStatLLH() const {
   if (config["LikelihoodOptions"])
   {
     auto likelihood = GetFromManager<std::string>(config["LikelihoodOptions"]["TestStatistic"], "Barlow-Beeston", __FILE__ , __LINE__);
-
-    for(int i = 0; i < kNTestStatistics; i++) {
-      if(likelihood == TestStatistic_ToString(TestStatistic(i))) {
-        mc_stat_llh = TestStatistic(i);
-        break;
-      }
-    }
-    if(mc_stat_llh == kNTestStatistics)
-    {
-      MACH3LOG_ERROR("Wrong form of test-statistic specified!");
-      MACH3LOG_ERROR("You gave {} and I only support:", likelihood);
-      for(int i = 0; i < kNTestStatistics; i++)
-      {
-        MACH3LOG_ERROR("{}", TestStatistic_ToString(TestStatistic(i)));
-      }
-      throw MaCh3Exception(__FILE__ , __LINE__ );
-    }
+    mc_stat_llh = TestStatFromString(likelihood);
   } else {
     MACH3LOG_WARN("Didn't find a TestStatistic specified");
     MACH3LOG_WARN("Defaulting to using a {} likelihood", TestStatistic_ToString(kPoisson));
@@ -125,5 +104,3 @@ int Manager::GetMCStatLLH() const {
   }
   return mc_stat_llh;
 }
-
-

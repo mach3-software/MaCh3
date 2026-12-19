@@ -859,15 +859,22 @@ INPUT                  = . \
                          Doc/MaCh3Web/mainpage.md \
                          Doc/MaCh3Web/Definitions.dox \
                          Doc/mach3logo.png \
-                         Doc/Plots \
+                         Doc/User-Guide/ \
                          Manager \
                          Splines \
                          Samples \
-                         Fitters \
-                         Diagnostics \
-                         Plotting \
-                         Plotting/plottingUtils \
                          Parameters \
+                         NuDock \
+                         Fitters \
+                         Fitters/Processing \
+                         Fitters/Algorithms \
+                         Utils/Plotting \
+                         CLI \
+                         CLI/API \
+                         CLI/Modules \
+                         CLI/Plotting \
+                         CLI/Diagnostics \
+                         CLI/Diagnostics/UmbrellaSampling \
                          python
 
 # This tag can be used to specify the character encoding of the source files
@@ -907,6 +914,7 @@ FILE_PATTERNS          = *.c \
                          *.h \
                          *.hh \
                          *.hxx \
+                         *.txx \
                          *.hpp \
                          *.h++ \
                          *.md \
@@ -1185,7 +1193,7 @@ HTML_FILE_EXTENSION    = .html
 # of the possible markers and block names see the documentation.
 # This tag requires that the tag GENERATE_HTML is set to YES.
 
-HTML_HEADER            =
+HTML_HEADER            = Doc/MaCh3Web/headers.html
 
 # The HTML_FOOTER tag can be used to specify a user-defined HTML footer for each
 # generated HTML page. If the tag is left blank doxygen will generate a standard
@@ -1231,9 +1239,10 @@ HTML_EXTRA_STYLESHEET  = Doc/MaCh3Web/MaCh3.css
 # This tag requires that the tag GENERATE_HTML is set to YES.
 
 HTML_EXTRA_FILES       = Doc/MaCh3Web/OscPattern.png \
+                         Doc/MaCh3Web/MCMC_Example.mp4 \
+                         Doc/MaCh3Web/posterior_predictive_Example.mp4 \
+                         Doc/MaCh3Web/umbrella_sampling_delta_cp.mp4 \
                          Doc/mach3logo.png           \
-                         Doc/Plots/delta.png         \
-                         Doc/Plots/Jarlskog.png      \
 
 # The HTML_COLORSTYLE_HUE tag controls the color of the HTML output. Doxygen
 # will adjust the colors in the style sheet and background images according to
@@ -2194,7 +2203,7 @@ INCLUDE_FILE_PATTERNS  =
 # recursively expanded use the := operator instead of the = operator.
 # This tag requires that the tag ENABLE_PREPROCESSING is set to YES.
 
-PREDEFINED             =
+PREDEFINED             = @DOXYGEN_PREDEFINED@
 
 # If the MACRO_EXPANSION and EXPAND_ONLY_PREDEF tags are set to YES then this
 # tag can be used to specify a list of macro names that should be expanded. The

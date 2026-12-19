@@ -37,130 +37,81 @@ std::vector<T> MakeVector( const T (&data)[N] ) {
   return std::vector<T>(data, data+N);
 }
 
-// *******************
-/// @brief Generic cleanup function
+/// @brief Base case: do nothing for non-vector types.
 template <typename T>
-void CleanVector(std::vector<T>& vec) {
+void CleanVector(T&) {}
+
 // *******************
-  vec.clear();
-  vec.shrink_to_fit();
+/// @brief Recursively releases memory held by a std::vector (including nested).
+///
+/// Recursively clears a vector and requests release of its unused capacity.
+/// `clear()` or `vec = {}` only destroy elements but keep the allocated buffer.
+/// For deeply nested vectors we must clean children first, then call
+/// `shrink_to_fit()` to ask the implementation to return the capacity.
+template <typename T>
+void CleanVector(std::vector<T>& v) {
+// *******************
+  for (auto& x : v)
+    CleanVector(x);
+
+  v.clear();
+  v.shrink_to_fit();
 }
 
 // *******************
-/// @brief Generic cleanup function
+/// @brief Base case: do nothing for non-pointer types.
 template <typename T>
-void CleanVector(std::vector<std::vector<T>>& vec) {
+void CleanContainer(T&) {}
 // *******************
-  for (auto& innerVec : vec) {
-    innerVec.clear();
-    innerVec.shrink_to_fit();
-  }
-  vec.clear();
-  vec.shrink_to_fit();
+
+// *******************
+/// @brief Deletes an owned raw pointer and nulls it.
+///
+/// Only use when ownership is explicit (allocated with `new`).
+template <typename T>
+void CleanContainer(T*& ptr) {
+  // *******************
+  delete ptr;
+  ptr = nullptr;
 }
 
 // *******************
-/// @brief Generic cleanup function
+/// @brief Recursively deletes elements stored as pointers inside containers
+/// and releases the container capacity.
+///
+/// This is required for structures like `std::vector<T*>` or deeply nested
+/// pointer containers. Without deleting first, memory is leaked; without
+/// `shrink_to_fit()`, capacity is retained.
 template <typename T>
-void CleanVector(std::vector<std::vector<std::vector<T>>>& vec) {
-// *******************
-  for (auto& inner2DVec : vec) {
-    for (auto& innerVec : inner2DVec) {
-      innerVec.clear();
-      innerVec.shrink_to_fit();
-    }
-    inner2DVec.clear();
-    inner2DVec.shrink_to_fit();
-  }
-  vec.clear();
-  vec.shrink_to_fit();
-}
+void CleanContainer(std::vector<T>& container) {
+  // *******************
+  for (auto& element : container)
+    CleanContainer(element);
 
-// *******************
-/// @brief Generic cleanup function
-/// @todo Use recursive to make it more scalable in future
-template <typename T>
-void CleanVector(std::vector<std::vector<std::vector<std::vector<std::vector<std::vector<std::vector<T>>>>>>> &vec) {
-// *******************
-  for (auto& v6 : vec) {
-    for (auto& v5 : v6) {
-      for (auto& v4 : v5) {
-        for (auto& v3 : v4) {
-          for (auto& v2 : v3) {
-            for (auto& v1 : v2) {
-              v1.clear();
-              v1.shrink_to_fit();
-            }
-            v2.clear();
-            v2.shrink_to_fit();
-          }
-          v3.clear();
-          v3.shrink_to_fit();
-        }
-        v4.clear();
-        v4.shrink_to_fit();
-      }
-      v5.clear();
-      v5.shrink_to_fit();
-    }
-    v6.clear();
-    v6.shrink_to_fit();
-  }
-  vec.clear();
-  vec.shrink_to_fit();
-}
-
-// *******************
-/// @brief Generic cleanup function
-template <typename T>
-void CleanContainer(std::vector<T*>& container) {
-// *******************
-  for (T* ptr : container) {
-    if(ptr) delete ptr;
-    ptr = nullptr;
-  }
-  container.clear();
-  container.shrink_to_fit();
-}
-
-// *******************
-/// @brief Generic cleanup function
-template <typename T>
-void CleanContainer(std::vector<std::vector<T*>>& container) {
-// *******************
-  for (auto& inner : container) {
-    CleanContainer(inner);
-  }
-  container.clear();
-  container.shrink_to_fit();
-}
-
-// *******************
-/// @brief Generic cleanup function
-template <typename T>
-void CleanContainer(std::vector< std::vector< std::vector<T*> > >& container) {
-// *******************
-  for (auto& container2D : container) {
-    for (auto& container1D : container2D) {
-      for (T* ptr : container1D) {
-        if(ptr) delete ptr;
-      }
-      container1D.clear();
-      container1D.shrink_to_fit();
-    }
-    container2D.clear();
-    container2D.shrink_to_fit();
-  }
   container.clear();
   container.shrink_to_fit();
 }
 
 // *******************
 /// @brief Base class storing info for parameters types, helping unify codebase
+/// @ingroup SamplesAndParameters
+/// @author Ed Atkin
+/// @author Kamil Skwarczynski
 struct TypeParameterBase {
 // *******************
   /// Name of parameters
   std::string name;
+
+  /// Does this parameter have kinematic bounds
+  bool hasKinBounds = false;
+  /// Generic vector contain enum relating to a kinematic variable
+  /// and lower and upper bounds. This can then be passed to IsEventSelected
+  std::vector< std::vector< std::vector<double> > > Selection;
+  /// Generic vector containing the string of kinematic type
+  /// This then needs to be converted to a kinematic type enum
+  /// within a SampleHandler daughter class
+  /// The bounds for each kinematic variable are given in Selection
+  std::vector< std::string > KinematicVarStr;
 
   /// Parameter number of this normalisation in current systematic model
   int index = M3::_BAD_INT_;
@@ -169,6 +120,7 @@ struct TypeParameterBase {
 // *******************
 /// @brief ETA - Normalisations for cross-section parameters
 /// Carrier for whether you want to apply a systematic to an event or not
+/// @author Ed Atkin
 struct NormParameter : public TypeParameterBase {
   /// Mode which parameter applies to
   std::vector<int> modes;
@@ -178,51 +130,16 @@ struct NormParameter : public TypeParameterBase {
   std::vector<int> preoscpdgs;
   /// Targets which parameter applies to
   std::vector<int> targets;
-  /// Does this parameter have kinematic bounds
-  bool hasKinBounds;
-  /// Generic vector contain enum relating to a kinematic variable
-  /// and lower and upper bounds. This can then be passed to IsEventSelected
-  std::vector< std::vector< std::vector<double> > > Selection;
-
-  /// Generic vector containing the string of kinematic type
-  /// This then needs to be converted to a kinematic type enum
-  /// within a SampleHandler daughter class
-  /// The bounds for each kinematic variable are given in Selection
-  std::vector< std::string > KinematicVarStr;
 };
 
-/// HH - a shorthand type for funcpar functions
-using FuncParFuncType = std::function<void (const double*, std::size_t)>;
 // *******************
 /// @brief HH - Functional parameters
 /// Carrier for whether you want to apply a systematic to an event or not
+/// @author Hank Hua
 struct FunctionalParameter : public TypeParameterBase {
 // *******************
   /// Mode which parameter applies to
   std::vector<int> modes;
-  /// PDG which parameter applies to
-  std::vector<int> pdgs;
-  /// Preosc PDG which parameter applies to
-  std::vector<int> preoscpdgs;
-  /// Targets which parameter applies to
-  std::vector<int> targets;
-  /// Does this parameter have kinematic bounds
-  bool hasKinBounds;
-  /// Generic vector contain enum relating to a kinematic variable
-  /// and lower and upper bounds. This can then be passed to IsEventSelected
-  std::vector< std::vector< std::vector<double> > > Selection;
-
-  /// Generic vector containing the string of kinematic type
-  /// This then needs to be converted to a kinematic type enum
-  /// within a SampleHandler daughter class
-  /// The bounds for each kinematic variable are given in Selection
-  std::vector< std::string > KinematicVarStr;
-
-  /// Parameter value pointer
-  const double* valuePtr;
-
-  /// Function pointer
-  FuncParFuncType* funcPtr;
 };
 
 /// Make an enum of the spline interpolation type
@@ -234,13 +151,20 @@ enum RespFuncType {
 
 /// Make an enum of the spline interpolation type
 enum SplineInterpolation {
-  kTSpline3,             //!< Default TSpline3 interpolation
-  kLinear,               //!< Linear interpolation between knots
-  kMonotonic,            //!< EM: DOES NOT make the entire spline monotonic, only the segments
-  kAkima,                //!< EM: Akima spline iis allowed to be discontinuous in 2nd derivative and coefficients in any segment
-  kKochanekBartels,      //!< KS: Kochanek-Bartels spline: allows local control of tension, continuity, and bias
-  kLinearFunc,           //!< Liner interpolation using TF1 not spline
-  kSplineInterpolations  //!< This only enumerates
+  /// Default TSpline3 interpolation @cite ROOT_NIMA_1997
+  kTSpline3,
+  /// Linear interpolation between knots
+  kLinear,
+  /// EM: DOES NOT make the entire spline monotonic, only the segments
+  kMonotonic,
+  /// EM: Akima spline are allowed to be discontinuous in 2nd derivative and coefficients in any segment @cite Akima1970
+  kAkima,
+  /// KS: Kochanek-Bartels spline: allows local control of tension, continuity, and bias @cite Kochanek1984
+  kKochanekBartels,
+  /// Liner interpolation using TF1 not spline
+  kLinearFunc,
+  /// This only enumerates
+  kSplineInterpolations
 };
 
 // **************************************************
@@ -354,6 +278,9 @@ struct SplineParameter : public TypeParameterBase {
   /// Modes to which spline applies (valid only for binned splines)
   std::vector<int> _fSplineModes;
 
+  /// Name of spline in TTree (TBranch),
+  std::string _fSplineNames;
+
   /// EM: Cap spline knot lower value
   double _SplineKnotLowBound;
   /// EM: Cap spline knot higher value
@@ -394,4 +321,6 @@ inline std::string SystType_ToString(const SystType i) {
 /// @note right now it is empty
 struct OscillationParameter : public TypeParameterBase {
 // *******************
+  /// Parameter name in NuOscillator
+  std::string NuOscName;
 };

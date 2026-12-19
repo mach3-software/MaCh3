@@ -13,6 +13,7 @@
 _MaCh3_Safe_Include_Start_ //{
 // spdlog Includes
 #include "spdlog/spdlog.h"
+#include "spdlog/sinks/basic_file_sink.h"
 _MaCh3_Safe_Include_End_ //}
 
 /// @file MaCh3Logger.h
@@ -39,8 +40,7 @@ _MaCh3_Safe_Include_End_ //}
 #define MACH3LOG_OFF SPDLOG_OFF
 
 /// @brief KS: Map string macro to spdlog::level enum
-/// @todo make constexpr with c++17
-inline spdlog::level::level_enum get_default_log_level() {
+inline constexpr spdlog::level::level_enum get_default_log_level() {
   #ifdef SPDLOG_ACTIVE_LEVEL
   switch (SPDLOG_ACTIVE_LEVEL) {
     case SPDLOG_LEVEL_TRACE:    return spdlog::level::trace;
@@ -62,7 +62,7 @@ inline void SetMaCh3LoggerFormat()
 {
   //KS: %H for hour, %M for minute, %S for second, [%s:%#] for class and line
   //For documentation see https://github.com/gabime/spdlog/wiki/3.-Custom-formatting
-  #ifdef DEBUG
+  #ifdef MACH3_DEBUG
   //spdlog::set_pattern("[%H:%M:%S][%s:%#][%^%l%$] %v");
   spdlog::set_pattern("[%s:%#][%^%l%$] %v");
   #else
@@ -148,4 +148,17 @@ void LoggerPrint(const std::string& LibName, LogFunc logFunction, Func&& func, A
     std::cout << sss_cerr.rdbuf()->str() << std::endl;
     throw;
   }
+}
+namespace M3 {
+/// @brief Attach a file sink to the default spdlog logger so all log output is also written to a text file.
+/// @note for more see: [wiki](https://github.com/gabime/spdlog/wiki/Sinks)
+inline void SetLoggerSink(const std::string& name, bool overwrite) {
+  [[maybe_unused]] static const bool fileSinkAdded = [&] {
+    auto fileSink = std::make_shared<spdlog::sinks::basic_file_sink_mt>(name, overwrite);
+    fileSink->set_level(get_default_log_level());
+    spdlog::default_logger()->sinks().push_back(fileSink);
+    spdlog::flush_on(get_default_log_level());
+    return true;
+  }();
+}
 }

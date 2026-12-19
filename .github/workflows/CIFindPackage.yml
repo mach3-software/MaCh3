@@ -19,42 +19,48 @@ jobs:
       matrix:
         include:
           - name: Find Package Alma9
-            container: ghcr.io/mach3-software/mach3:alma9v2.2.1
-            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DNuFastLinear_ENABLED=ON -DCUDAProb3Linear_ENABLED=ON -DCUDAProb3_ENABLED=ON -DProb3ppLinear_ENABLED=ON
+            container: ghcr.io/mach3-software/mach3:alma9v2.6.1
+            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_NUDOCK_ENABLED=ON -DNuFastLinear_ENABLED=ON -DNuFastEarth_ENABLED=ON -DCUDAProb3Linear_ENABLED=ON -DCUDAProb3_ENABLED=ON -DProb3pp_ENABLED=ON -DUseCHIC=1 -DUseOscLibLinearLinear=1
 
-          #- name: Find Package Rocky9 CUDA
-          #  container: ghcr.io/mach3-software/mach3:rocky9cudav2.2.0
-          #  cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DNuFastLinear_ENABLED=ON -DCUDAProb3Linear_ENABLED=ON -DCUDAProb3_ENABLED=ON -DProb3ppLinear_ENABLED=ON -DProbGPU_ENABLED=ON
+          - name: Find Package Rocky9 CUDA
+            container: ghcr.io/mach3-software/mach3:rocky9cudav2.6.1
+            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_NUDOCK_ENABLED=ON -DNuFastLinear_ENABLED=ON -DNuFastEarth_ENABLED=ON -DCUDAProb3Linear_ENABLED=ON -DCUDAProb3_ENABLED=ON -DProb3pp_ENABLED=ON -DProbGPULinear_ENABLED=ON -DUseCHIC=1 -DUseOscLibLinearLinear=1
 
     name: ${{ matrix.name }}
 
-    container:
-      image: ${{ matrix.container }}
-
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-    - name: Get MaCh3
+    # KS: Free some space, as some MaCh3 containers can be heavy...
+    - uses: ./.github/actions/free-disk-space
+
+    - name: Pull container
+      run: docker pull ${{ matrix.container }}
+
+    - name: Run FindPackage build
       env:
-        HEAD_REF: ${{ github.head_ref || github.ref_name }}
+        REF_NAME: ${{ github.head_ref || github.ref_name }}
       run: |
-        cd /opt/
-        git clone https://github.com/mach3-software/MaCh3.git MaCh3Core
-        cd MaCh3Core
-        git checkout "$HEAD_REF"
-        mkdir build
-        cd build
-        cmake ../ ${{ matrix.cmakeoptions }}
-        make -j4 install
+        docker run --rm \
+          -e REF_NAME="$REF_NAME" \
+          -v ${{ github.workspace }}:/workspace \
+          -w /workspace \
+          ${{ matrix.container }} \
+          bash -c '
+            set -e
+            cd /opt
+            git clone https://github.com/mach3-software/MaCh3.git MaCh3Core
+            cd MaCh3Core
+            git checkout "$REF_NAME"
+            mkdir build && cd build
+            cmake .. '"${{ matrix.cmakeoptions }}"'
+            make -j4 install
 
-    - name: Get MaCh3 Tutorial
-      run: |
-        cd /opt/
-        git clone https://github.com/mach3-software/MaCh3Tutorial.git MaCh3Tutorial
-        cd MaCh3Tutorial
-        mkdir build
-        source /opt/MaCh3Core/build/bin/setup.MaCh3.sh
-        cd build
-        cmake ../ -DUse_External_MaCh3=TRUE
-        make -j4 install
-        source /opt/MaCh3Tutorial/build/bin/setup.MaCh3Tutorial.sh
+            cd /opt
+            git clone https://github.com/mach3-software/MaCh3Tutorial.git
+            cd MaCh3Tutorial
+            mkdir build && cd build
+            source /opt/MaCh3Core/build/bin/setup.MaCh3.sh
+            cmake .. -DUse_External_MaCh3=TRUE
+            make -j4 install
+          '

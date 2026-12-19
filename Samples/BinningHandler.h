@@ -2,8 +2,10 @@
 #include <vector>
 #include <string>
 
+#include "Samples/SampleBinningInfo.h"
 #include "Samples/SampleStructs.h"
-#include "Samples/FarDetectorCoreInfoStruct.h"
+#include "Samples/SampleInfo.h"
+#include "Utils/BinningUtils.h"
 #include "Manager/Manager.h"
 
 // ***************************
@@ -44,9 +46,16 @@
 /// ## Uniform and Non-Uniform Binning Scheme
 /// MaCh3 supports Uniform and Non-Uniform binning scheme
 ///
-/// In the non-uniform scheme, bin sizes may vary along each dimension,
-/// but all bins are required to be axis-aligned hyper-rectangles.
-/// Arbitrary or irregular bin shapes are not supported like banana-shape.
+/// Uniform binning uses a regular Cartesian grid.
+/// Bins are constructed as the Cartesian product of 1D bin edges,
+/// forming axis-aligned rectangles (or hyper-rectangles in higher dimensions).
+/// Bin widths may be equal or variable, but the grid structure is regular.
+///
+/// In the non-uniform scheme, bin sizes may vary and bins may span
+/// different ranges along each dimension. However, all bins must remain
+/// axis-aligned hyper-rectangles.
+/// Arbitrary or irregular bin shapes (e.g. curved or "banana-shaped" bins)
+/// are not supported.
 ///
 /// Example of Uniform
 /// @code
@@ -118,6 +127,7 @@
 ///
 /// @author Kamil Skwarczynski
 /// @author Dan Barrow
+/// @author Luke Pickering
 class BinningHandler {
 // ***************************
  public:
@@ -153,6 +163,8 @@ class BinningHandler {
   int GetNBins() const {return TotalNumberOfBins;};
   /// @brief Get total number of bins over for a given sample
   int GetNBins(const int iSample) const {return static_cast<int>(SampleBinning[iSample].nBins);};
+  /// @brief Get total number of dimensions for sample iSample
+  int GetNDim(const int iSample) const { return int(SampleBinning[iSample].BinEdges.size()); }
   /// @brief Get fancy name for a given bin, to help match it with global properties
   /// @param GlobalBin Global Bin integrated over all samples
   std::string GetBinName(const int GlobalBin) const;
@@ -164,7 +176,9 @@ class BinningHandler {
   /// @param iSample index of a given sample
   /// @param Bins Vector of bin indices along each dimension
   std::string GetBinName(const int iSample, const std::vector<int>& Bins) const;
-
+  /// @brief Returns sample index based on global bin
+  /// @param GlobalBin bin for which we will return sample index
+  int GetSampleIndex(const int GlobalBin) const;
   /// @brief Get N-dim bin edges for a given sample
   /// @param iSample index of a given sample
   /// @param iDim dimension for which we extract bin edges

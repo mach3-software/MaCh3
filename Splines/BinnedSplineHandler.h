@@ -5,23 +5,18 @@
 #include "Manager/MaCh3Modes.h"
 
 /// @brief Bin-by-bin class calculating response for spline parameters.
-/// @see For more details, visit the [Wiki](https://github.com/mach3-software/MaCh3/wiki/05.-Splines).
 /// @author Dan Barrow
 /// @author Ed Atkin
 /// @author Henry Wallace
 class BinnedSplineHandler : public SplineBase {
-  /// @todo ETA - do all of these functions and members actually need to be public?
   public:
     /// @brief Constructor
-    BinnedSplineHandler(ParameterHandlerGeneric *xsec_, MaCh3Modes *Modes_);
+    BinnedSplineHandler(ParameterHandlerGeneric *ParamHandler, MaCh3Modes *Modes_, const bool Use_GPU = true);
     /// @brief Destructor
-    /// @todo it need some love
     virtual ~BinnedSplineHandler();
 
-    /// @brief CW: This Eval should be used when using two separate x,{y,a,b,c,d} arrays
-    /// to store the weights; probably the best one here! Same thing but pass parameter
-    /// spline segments instead of variations
-    void Evaluate() override;
+    /// @copydoc SplineBase::Evaluate
+    void Evaluate() final;
 
     /// @brief add oscillation channel to spline monolith
     void AddSample(const std::string& SampleName,
@@ -31,55 +26,53 @@ class BinnedSplineHandler : public SplineBase {
     /// @brief flatten multidimensional spline array into proper monolith
     void TransferToMonolith();
     /// @brief Remove setup variables not needed for spline evaluations
-    void cleanUpMemory();
+    void CleanUpMemory();
 
     /// @brief Loads and processes splines from ROOT files for a given sample.
     /// @note DB Add virtual so it can be overridden in experiment specific (if needed)
-    virtual void FillSampleArray(std::string SampleTitle, std::vector<std::string> OscChanFileNames);
-    /// @brief Check if there are any repeated modes. This is used to reduce the number
-    /// of modes in case many interaction modes get averaged into one spline
-    std::vector< std::vector<int> > StripDuplicatedModes(const std::vector< std::vector<int> >& InputVector);
+    virtual void FillSampleArray(const std::string& SampleTitle, const std::vector<std::string>& OscChanFileNames);
     /// @brief Return the splines which affect a given event
-    std::vector< std::vector<int> > GetEventSplines(const std::string& SampleTitle, int iOscChan, int EventMode, double Var1Val, double Var2Val, double Var3Val);
+    std::vector<SplineIndex> GetEventSplines(const std::string& SampleTitle, int iOscChan, int EventMode, const std::vector<double>& VarVals) const;
+    /// @brief Count how many splines we have
+    int CountNumberOfLoadedSplines(bool NonFlat=false, int Verbosity=0) const;
 
+    /// @brief get pointer to spline weight based on bin variables
+    const M3::float_t* RetPointer(const SplineIndex& Variables) const;
+    /// @copydoc SplineBase::PrepareSplineFile
+    void PrepareSplineFile(std::string FileName) final;
+    /// @copydoc SplineBase::LoadSplineFile
+    void LoadSplineFile(std::string FileName) final;
+
+  protected:
+    /// @copydoc SplineBase::CalcSplineWeights
+    void CalcSplineWeights() final;
+    /// @brief Initialise flat structure
+    void PrepForReweight();
+    /// Only need 1 indexing array everything else interfaces with this to get binning properties
+    void BuildSampleIndexingArray(const std::string& SampleTitle);
     /// @brief Grab histograms with spline binning
-    std::vector<TAxis*> FindSplineBinning(const std::string& FileName, const std::string& SampleTitle);
+    std::vector<TAxis*> FindSplineBinning(const std::string& FileName, const std::string& SampleTitle) const;
 
-    int CountNumberOfLoadedSplines(bool NonFlat=false, int Verbosity=0);
-    std::string getDimLabel(const int BinningOpt, const unsigned int Axis) const;
+    /// @brief Print spline binning
+    void PrintBinning(TAxis* Axis) const;
+    /// @brief Print info like Sample ID of spline params etc.
+    void PrintSampleDetails(const std::string& SampleTitle) const;
+    /// @brief Print info like Sample ID of spline params etc.
+    void PrintArrayDetails(const std::string& SampleTitle) const;
     /// @brief Get index of sample based on name
     /// @param SampleTitle The title of the sample to search for.
     int GetSampleIndex(const std::string& SampleTitle) const;
     /// @brief Ensure we have spline for a given bin
-    bool isValidSplineIndex(const std::string& SampleTitle, int iSyst, int iOscChan, int iMode, int iVar1, int iVar2, int iVar3);
+    bool isValidSplineIndex(int SampleId, int iSyst, int iOscChan, int iMode, const std::vector<int>& iVar) const;
+    /// @brief Creates an array to be filled with monolith indexes for each sample (allows for indexing between 7D binning and 1D Vector).
+    /// @brief Check if there are any repeated modes. This is used to reduce the number
+    /// of modes in case many interaction modes get averaged into one spline
+    std::vector< std::vector<int> > StripDuplicatedModes(const std::vector< std::vector<int> >& InputVector) const;
+    /// @brief Rather work with spline coefficients in the splines, let's copy ND and use coefficient arrays
+    void GetSplineCoeff_SepMany(int splineindex, M3::float_t *& xArray, M3::float_t *&manyArray);
 
-    void BuildSampleIndexingArray(const std::string& SampleTitle);
-    void PrepForReweight();
-    void getSplineCoeff_SepMany(int splineindex, M3::float_t *& xArray, M3::float_t *&manyArray);
-    void PrintBinning(TAxis* Axis) const;
-    /// @brief Print info like Sample ID of spline params etc.
-    void PrintSampleDetails(const std::string& SampleTitle) const;
-    void PrintArrayDetails(const std::string& SampleTitle) const;
-
-    /// @brief get pointer to spline weight based on bin variables
-    const M3::float_t* retPointer(const int sample, const int oscchan, const int syst, const int mode,
-                                  const int var1bin, const int var2bin, const int var3bin) const{
-      int index = indexvec[sample][oscchan][syst][mode][var1bin][var2bin][var3bin];
-      return &weightvec_Monolith[index];
-    }
-    /// @brief KS: Prepare spline file that can be used for fast loading
-    void PrepareSplineFile(std::string FileName) override;
-    /// @brief KS: Load preprocessed spline file
-    /// @param FileName Path to ROOT file with predefined reduced Spline Monolith
-    void LoadSplineFile(std::string FileName) override;
-
-  protected:
-    /// @brief CPU based code which eval weight for each spline
-    void CalcSplineWeights() override;
-    /// @brief Calc total event weight, not used by Bin-by-bin splines
-    void ModifyWeights() override {return;};
     /// Pointer to covariance from which we get information about spline params
-    ParameterHandlerGeneric* xsec;
+    ParameterHandlerGeneric* ParHandler;
 
     //And now the actual member variables
     std::vector<std::string> SampleNames;
@@ -88,8 +81,9 @@ class BinnedSplineHandler : public SplineBase {
     std::vector<std::vector<std::string>> DimensionLabels;
     std::vector<int> nSplineParams;
     std::vector<int> nOscChans;
-
+    /// Holds TAxis for [sample][channel][dimension]
     std::vector< std::vector< std::vector<TAxis*> > > SplineBinning;
+    /// [Sample][Syst]
     std::vector< std::vector<std::string> > SplineFileParPrefixNames;
     /// A vector of vectors of the spline modes that a systematic applies to
     /// This gets compared against the event mode to figure out if a syst should
@@ -109,39 +103,42 @@ class BinnedSplineHandler : public SplineBase {
     std::vector<int> UniqueSystIndices;
 
     /// @brief Variables related to determined which modes have splines and which piggy-back of other modes
-    std::vector< std::vector< std::vector< std::vector< std::vector< std::vector< std::vector< int > > > > > > > indexvec;
-    std::vector<int > coeffindexvec;
-    /// Unique coefficient indices
-    std::vector<int> uniquecoeffindices;
+    std::vector<SplineIndex> IndexVect;
+    /// @brief Map between spline origin/properties (iSample, iOscChan, iSyst, iMode, iVar1, iVar2, iVar3) and the index of the spline in IndexVect
+    std::map<std::tuple<int, int, int, int, std::vector<int>>, int> IndexVectMap;
+    /// KS: CPU Number of knots per spline
+    std::vector<unsigned int> nKnots_arr;
 
     /// holds each spline object before stripping into coefficient monolith
     std::vector< TSpline3_red* > splinevec_Monolith;
 
-    int MonolithSize;
-    int MonolithIndex;
+    unsigned int MonolithIndex;
     int CoeffIndex;
 
-    /// Need to keep track of which splines are flat and which aren't
-    bool *isflatarray;
+    /// keep track which splines are flat (-1) otherwise map with flattened splines
+    std::vector<int> monolith_index;
     /// x coefficients for each spline
     M3::float_t *xcoeff_arr;
     /// ybcd coefficients for each spline
     M3::float_t *manycoeff_arr;
 
     /// Stores weight from spline evaluation for each single spline
-    std::vector<M3::float_t> weightvec_Monolith;
-    /// Maps single spline object with single parameter
-    std::vector<int> uniquesplinevec_Monolith;
+    std::vector<M3::float_t> cpu_spline_weights;
+    /// CW: CPU array with the number of points per spline (not per spline point!)
+    std::vector<short int> paramNo_arr;
 
     /// pointer to MaCh3 Mode from which we get spline suffix
     MaCh3Modes* Modes;
-    enum TokenOrdering{kSystToken,kModeToken,kVar1BinToken,kVar2BinToken,kVar3BinToken,kNTokens};
-    virtual std::vector<std::string> GetTokensFromSplineName(std::string FullSplineName) = 0;
+    enum TokenOrdering{kSystToken,kModeToken,kVarBinToken};
+    /// @brief Extract metadata tokens encoded in a spline name.
+    /// allows experiment to have different formats of splines
+    virtual std::vector<std::string> GetTokensFromSplineName(const std::string& FullSplineName) = 0;
 
   private:
+    /// @brief CW: The shared initialiser from constructors of TResponseFunction_red
+    void MoveToGPU();
     /// @brief This function will find missing splines in file
     void InvestigateMissingSplines() const;
-
     /// @brief KS: Load preprocessed Settings
     /// @param SplineFile File from which we load new tree
     void LoadSettingsDir(std::unique_ptr<TFile>& SplineFile);

@@ -19,6 +19,7 @@ _MaCh3_Safe_Include_Start_ //{
 #include "TMacro.h"
 #include "TChain.h"
 #include "TStopwatch.h"
+#include "TFile.h"
 _MaCh3_Safe_Include_End_ //}
 
 
@@ -26,7 +27,8 @@ _MaCh3_Safe_Include_End_ //}
 /// @brief System and monitoring utilities for printing system information and status updates.
 /// @author Kamil Skwarczynski
 
-namespace MaCh3Utils {
+namespace M3 {
+namespace Utils {
   /// @brief KS: Prints welcome message with MaCh3 logo
   void MaCh3Welcome();
   /// @brief KS: Find out more about operational system
@@ -54,6 +56,10 @@ namespace MaCh3Utils {
   /// @return The current MaCh3 version as a string.
   /// @details This function fetches and returns the version of the MaCh3 software being used.
   std::string GetMaCh3Version();
+  /// @brief KS: Extract version of MaCh3 from a version.h
+  std::string ExtractMaCh3Version(std::istream& versionFile);
+  /// @brief KS: Get version of MaCh3 from MaCh3 Chain
+  std::string GetMaCh3VersionFromChain(TFile* Chain);
   /// @brief CW: Get info like RAM
   /// @param Type The type of system information to retrieve (e.g., RAM, CPU usage).
   /// @return The requested system information as an integer.
@@ -74,20 +80,11 @@ namespace MaCh3Utils {
   /// @param argv The array of command-line arguments.
   /// @details This function prints a simple usage guide for MaCh3 executables, typically called when incorrect arguments are passed.
   void MaCh3Usage(int argc, char **argv);
-}
+} // end Utils namespace
 
-namespace M3 {
   /// @brief number of threads which we need for example for TRandom3
   int GetNThreads();
   /// @brief Prepends the MACH3 environment path to FilePath if it is not already present.
   /// @param FilePath Reference to the file path string to be modified.
   void AddPath(std::string& FilePath);
-  /// @brief thread index inside parallel loop
-  inline int GetThreadIndex() {
-    #ifdef MULTITHREAD
-    return omp_get_thread_num();
-    #else
-    return 0;
-    #endif
-  }
-}
+} // end M3 namespace

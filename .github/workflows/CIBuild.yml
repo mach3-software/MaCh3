@@ -21,56 +21,56 @@ jobs:
           - os: Alma9
             file: Doc/MaCh3DockerFiles/Alma9/Dockerfile
             tag: alma9latest
-            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON
+            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_NUDOCK_ENABLED=ON
           - os: Ubuntu22.04 Debug
             file: Doc/MaCh3DockerFiles/Ubuntu22.04/Dockerfile
             tag: ubuntu22.04latest
-            cmakeoptions: -DMaCh3_DEBUG_ENABLED=ON -DMaCh3_PYTHON_ENABLED=ON -DNuFastLinear_ENABLED=ON
-          - os: Fedora32 Low Memory
-            file: Doc/MaCh3DockerFiles/Fedora32/Dockerfile
-            tag: fedora32latest
-            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_LOW_MEMORY_STRUCTS_ENABLED=ON
+            cmakeoptions: -DMaCh3_DEBUG_ENABLED=ON -DLOG_LEVEL=TRACE -DMaCh3_NUDOCK_ENABLED=ON -DMaCh3_PYTHON_ENABLED=ON -DNuFastLinear_ENABLED=ON
+          - os: Fedora34 Low Memory
+            file: Doc/MaCh3DockerFiles/Fedora34/Dockerfile
+            tag: fedora34latest
+            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_NUDOCK_ENABLED=ON -DMaCh3_LOW_MEMORY_STRUCTS_ENABLED=ON
           - os: Rocky9 CUDA
             file: Doc/MaCh3DockerFiles/Rocky9/Dockerfile
             tag: rocky9latest
-            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON
+            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_NUDOCK_ENABLED=ON
           - os: Rocky9 CUDA DEBUG
             file: Doc/MaCh3DockerFiles/Rocky9/Dockerfile
             tag: rocky9latest
-            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_DEBUG_ENABLED=ON -DNuFastLinear_ENABLED=ON
+            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_DEBUG_ENABLED=ON -DMaCh3_NUDOCK_ENABLED=ON -DNuFastLinear_ENABLED=ON
           - os: Rocky9 CUDA Low Memory
             file: Doc/MaCh3DockerFiles/Rocky9/Dockerfile
             tag: rocky9latest
-            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_LOW_MEMORY_STRUCTS_ENABLED=ON -DNuFastLinear_ENABLED=ON
+            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_NUDOCK_ENABLED=ON -DMaCh3_LOW_MEMORY_STRUCTS_ENABLED=ON -DNuFastLinear_ENABLED=ON
           - os: Ubi9 CUDA NoMultithreading
             file: Doc/MaCh3DockerFiles/Ubi9/Dockerfile
             tag: rocky9latest
-            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_MULTITHREAD_ENABLED=OFF -DNuFastLinear_ENABLED=ON
+            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_NUDOCK_ENABLED=ON -DMaCh3_MULTITHREAD_ENABLED=OFF -DNuFastLinear_ENABLED=ON
           - os: Alma9 NoMultithreading
             file: Doc/MaCh3DockerFiles/Alma9/Dockerfile
             tag: alma9latest
-            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_MULTITHREAD_ENABLED=OFF -DNuFastLinear_ENABLED=ON
+            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_NUDOCK_ENABLED=ON -DMaCh3_MULTITHREAD_ENABLED=OFF -DNuFastLinear_ENABLED=ON
           - os: Alma9 Native
             file: Doc/MaCh3DockerFiles/Alma9/Dockerfile
             tag: alma9latest
-            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_NATIVE_ENABLED=ON
+            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_NUDOCK_ENABLED=ON -DMaCh3_NATIVE_ENABLED=ON
           - os: Ubuntu25.04 Clang NoMultithreading
             file: Doc/MaCh3DockerFiles/Ubuntu25.04/Dockerfile
             tag: ubuntu25.04latest
-            cmakeoptions: -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DMaCh3_MULTITHREAD_ENABLED=OFF -DMaCh3_PYTHON_ENABLED=ON -DNuFastLinear_ENABLED=ON
+            cmakeoptions: -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DMaCh3_MULTITHREAD_ENABLED=OFF -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_NUDOCK_ENABLED=ON -DNuFastLinear_ENABLED=ON
           - os: Alma9 ICPX NoMultithreading
             file: Doc/MaCh3DockerFiles/Alma9_icpx/Dockerfile
             tag: Alma9icpxlatest
-            cmakeoptions: -DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx -DMaCh3_MULTITHREAD_ENABLED=OFF  -DMaCh3_PYTHON_ENABLED=ON -DNuFastLinear_ENABLED=ON -DMaCh3_WERROR_ENABLED=FALSE
+            cmakeoptions: -DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx -DMaCh3_MULTITHREAD_ENABLED=OFF  -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_NUDOCK_ENABLED=ON -DNuFastLinear_ENABLED=ON -DMaCh3_WERROR_ENABLED=FALSE
           - os: Ubuntu25.10
             file: Doc/MaCh3DockerFiles/Ubuntu25.10/Dockerfile
             tag: ubuntu25.10latest
-            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON
+            cmakeoptions: -DMaCh3_PYTHON_ENABLED=ON -DMaCh3_NUDOCK_ENABLED=ON
 
     name: Build CI ${{ matrix.os }}
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
     - name: Log in to GitHub Container Registry
       run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
@@ -80,14 +80,8 @@ jobs:
       env:
         GITHUB_HEAD_REF: ${{ github.head_ref }}
 
-    - name: Free disk space for ICPX
-      run: |
-        echo "Performing full cleanup for ICPX build..."
-        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
-        docker system prune -af || true
-        sudo apt-get clean
-        sudo rm -rf /var/lib/apt/lists/*
-        df -h
+    # KS: Free some space, as some MaCh3 containers can be heavy...
+    - uses: ./.github/actions/free-disk-space
 
     - name: Build the Docker image
       run: |

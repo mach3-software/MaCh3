@@ -4,22 +4,265 @@
 // ETA - YAML constructor
 // this will replace the root file constructor but let's keep it in
 // to do some validations
-ParameterHandlerGeneric::ParameterHandlerGeneric(const std::vector<std::string>& YAMLFile, std::string name, double threshold, int FirstPCA, int LastPCA)
-               : ParameterHandlerBase(YAMLFile, name, threshold, FirstPCA, LastPCA){
+ParameterHandlerGeneric::ParameterHandlerGeneric(const std::vector<std::string>& YAMLFile, std::string name,
+                                                 double threshold, int FirstPCA, int LastPCA) {
 // ********************************************
+  MACH3LOG_INFO("Constructing instance of ParameterHandler using");
+  inputFile = YAMLFile[0];
+  matrixName = name;
+  pca = true;
+
+  doSpecialStepProposal = false;
+  // Not using adaptive by default
+  use_adaptive = false;
+  for(unsigned int i = 0; i < YAMLFile.size(); i++)
+  {
+    MACH3LOG_INFO("{}", YAMLFile[i]);
+  }
+  MACH3LOG_INFO("as an input");
+
+  if (threshold < 0 || threshold >= 1) {
+    MACH3LOG_INFO("Principal component analysis but given the threshold for the principal components to be less than 0, or greater than (or equal to) 1. This will not work");
+    MACH3LOG_INFO("Please specify a number between 0 and 1");
+    MACH3LOG_INFO("You specified: ");
+    MACH3LOG_INFO("Am instead calling the usual non-PCA constructor...");
+    pca = false;
+  }
+
+  InitialiseFromConfig(YAMLFile);
+  // Call the innocent helper function
+  if (pca) ConstructPCA(threshold, FirstPCA, LastPCA);
+
   InitParametersTypeFromConfig();
 
-  //ETA - again this really doesn't need to be hear...
-  for (int i = 0; i < _fNumPar; i++)
-  {
-    // Sort out the print length
-    if(int(_fNames[i].length()) > PrintLength) PrintLength = int(_fNames[i].length());
-  } // end the for loop
-
   MACH3LOG_DEBUG("Constructing instance of ParameterHandler");
-  InitParams();
+  InitParameters();
   // Print
   Print();
+}
+
+// ********************************************
+void ParameterHandlerGeneric::LoadAndMergeYAML(const std::vector<std::string>& YAMLFile,
+                                               std::map<std::pair<int,int>, std::unique_ptr<TMatrixDSym>>& ThrowSubMatrixOverrides) {
+// ********************************************
+  int running_num_file_pars = 0;
+
+  _fYAMLDoc["Systematics"] = YAML::Node(YAML::NodeType::Sequence);
+  for(unsigned int i = 0; i < YAMLFile.size(); i++)
+  {
+    YAML::Node YAMLDocTemp = M3OpenConfig(YAMLFile[i]);
+
+    if (YAMLDocTemp["ThrowMatrixOverride"]) { // LP: this allows us to put in
+      // proposal matrix overrides per
+      // parameter-containing file, add
+      // the block diagonal proposal
+      // matrix to a list and overwrite
+      // the throw matrix after set up.
+      auto filename =
+      YAMLDocTemp["ThrowMatrixOverride"]["file"].as<std::string>();
+      TFile *submatrix_file = TFile::Open(filename.c_str());
+
+      auto matrixname =
+      YAMLDocTemp["ThrowMatrixOverride"]["matrix"].as<std::string>();
+      std::unique_ptr<TMatrixDSym> submatrix{
+        submatrix_file->Get<TMatrixDSym>(matrixname.c_str())};
+        if (!submatrix) {
+          MACH3LOG_CRITICAL("Covariance matrix {} doesn't exist in file: {}",
+                            matrixname, filename);
+          throw MaCh3Exception(__FILE__, __LINE__);
+        }
+        auto numrows = submatrix->GetNrows();
+        // LP: the -1 here is because we specify the last index for consistency
+        // with PCAHandler, not the first index after the end as is more common
+        // throughout computer science...
+        ThrowSubMatrixOverrides[{running_num_file_pars,
+          running_num_file_pars + (numrows - 1)}] = std::move(submatrix);
+
+          // LP: check names by default, but have option to disable check if you
+          // know what you're doing
+          if (!bool(YAMLDocTemp["ThrowMatrixOverride"]["check_names"]) ||
+            YAMLDocTemp["ThrowMatrixOverride"]["check_names"].as<bool>()) {
+            auto nametree = submatrix_file->Get<TTree>("param_names");
+          if (!nametree) {
+            MACH3LOG_CRITICAL("TTree param_names doesn't exist in file: {}. Set "
+            "ThrowMatrixOverride: {{ check_names: False }} to "
+            "disable this check.",
+            filename);
+            throw MaCh3Exception(__FILE__, __LINE__);
+          }
+          std::string *param_name = nullptr;
+          nametree->SetBranchAddress("name", &param_name);
+
+          if (nametree->GetEntries() != int(YAMLDocTemp["Systematics"].size())) {
+            MACH3LOG_CRITICAL("TTree param_names in file: {} has {} entries, but "
+            "the corresponding yaml file only declares {} "
+            "parameters. Set ThrowMatrixOverride: {{ "
+              "check_names: False }} to disable this check.",
+              filename, nametree->GetEntries(),
+                              YAMLDocTemp["Systematics"].size());
+            throw MaCh3Exception(__FILE__, __LINE__);
+          }
+
+          int pit = 0;
+          for (const auto &param : YAMLDocTemp["Systematics"]) {
+            nametree->GetEntry(pit++);
+            auto yaml_pname = Get<std::string>(
+              param["Systematic"]["Names"]["FancyName"], __FILE__, __LINE__);
+            if ((*param_name) != yaml_pname) {
+              MACH3LOG_CRITICAL(
+                "TTree param_names in file: {} at entry {} has parameter {}, "
+                "but "
+                "the corresponding yaml parameter is named {}. Set "
+                "ThrowMatrixOverride: {{ "
+                  "check_names: False }} to disable this check.",
+                  filename, pit, (*param_name), yaml_pname);
+              throw MaCh3Exception(__FILE__, __LINE__);
+            }
+          }
+            }
+            submatrix_file->Close();
+    }
+
+    for (const auto& item : YAMLDocTemp["Systematics"]) {
+      _fYAMLDoc["Systematics"].push_back(item);
+      running_num_file_pars++;
+    }
+  }
+}
+
+// ********************************************
+void ParameterHandlerGeneric::LoadCorrelationFromConfig(std::vector<std::map<std::string,double>>& Correlations,
+                                                        std::map<std::string, int>& CorrNamesMap) {
+// ********************************************
+  // ETA Now that we've been through all systematic let's fill the covmatrix
+  //This makes the root TCov from YAML
+  TMatrixDSym* _fCovMatrix = new TMatrixDSym(_fNumPar);
+  for(int j = 0; j < _fNumPar; j++) {
+    (*_fCovMatrix)(j, j) = _fError[j]*_fError[j];
+    //Get the map of parameter name to correlation from the Correlations object
+    for (auto const& pair : Correlations[j]) {
+      auto const& key = pair.first;
+      auto const& val = pair.second;
+      int index = -1;
+      //If you found the parameter name then get the index
+      if (CorrNamesMap.find(key) != CorrNamesMap.end()) {
+        index = CorrNamesMap[key];
+      } else {
+        MACH3LOG_ERROR("Parameter {} not in list! Check your spelling?", key);
+        throw MaCh3Exception(__FILE__ , __LINE__ );
+      }
+      double Corr1 = val;
+      double Corr2 = 0;
+      if(Correlations[index].find(_fFancyNames[j]) != Correlations[index].end()) {
+        Corr2 = Correlations[index][_fFancyNames[j]];
+        //Do they agree to better than float precision?
+        constexpr double tolerance = 1e-6;
+        if(std::abs(Corr2 - Corr1) > tolerance) {
+          MACH3LOG_ERROR("Correlations are not equal between {} and {}", _fFancyNames[j], key);
+          MACH3LOG_ERROR("Got : {} and {}", Corr2, Corr1);
+          throw MaCh3Exception(__FILE__ , __LINE__ );
+        }
+      } else {
+        MACH3LOG_ERROR("Correlation does not appear reciprocally between {} and {}", _fFancyNames[j], key);
+        throw MaCh3Exception(__FILE__ , __LINE__ );
+      }
+      (*_fCovMatrix)(j, index)= (*_fCovMatrix)(index, j) = Corr1*_fError[j]*_fError[index];
+    }
+  }
+
+  //Now make positive definite
+  MakePosDef(_fCovMatrix);
+  SetCovMatrix(_fCovMatrix);
+}
+
+// ********************************************
+// ETA An init function for the YAML constructor
+// All you really need from the YAML file is the number of Systematics
+void ParameterHandlerGeneric::InitialiseFromConfig(const std::vector<std::string>& YAMLFile) {
+// ********************************************
+  std::map<std::pair<int, int>, std::unique_ptr<TMatrixDSym>> ThrowSubMatrixOverrides;
+  LoadAndMergeYAML(YAMLFile, ThrowSubMatrixOverrides);
+
+  // Set the covariance matrix
+  _fNumPar = int(_fYAMLDoc["Systematics"].size());
+
+  ReserveMemory(_fNumPar);
+
+  int i = 0;
+  std::vector<std::map<std::string,double>> Correlations(_fNumPar);
+  std::map<std::string, int> CorrNamesMap;
+
+  std::vector<PendingFunctionalFlipProposal> PendingFunctionalFlipParameters;
+  //ETA - read in the systematics. Would be good to add in some checks to make sure
+  //that there are the correct number of entries i.e. are the _fNumPar for Names,
+  //PreFitValues etc etc.
+  for (auto const &param : _fYAMLDoc["Systematics"])
+  {
+    _fFancyNames[i] = Get<std::string>(param["Systematic"]["Names"]["FancyName"], __FILE__ , __LINE__);
+    _fPreFitValue[i] = Get<double>(param["Systematic"]["ParameterValues"]["PreFitValue"], __FILE__ , __LINE__);
+    _fIndivStepScale[i] = Get<double>(param["Systematic"]["StepScale"], __FILE__ , __LINE__);
+    _fError[i] = Get<double>(param["Systematic"]["Error"], __FILE__ , __LINE__);
+    if(_fError[i] <= 0) {
+      MACH3LOG_ERROR("Error for param {}({}) is negative and equal to {}", _fFancyNames[i], i, _fError[i]);
+      throw MaCh3Exception(__FILE__ , __LINE__ );
+    }
+    //ETA - a bit of a fudge but works
+    auto TempBoundsVec = GetBounds(param["Systematic"]["ParameterBounds"]);
+    _fLowBound[i] = TempBoundsVec[0];
+    _fUpBound[i] = TempBoundsVec[1];
+
+    //ETA - now for parameters which are optional and have default values
+    _fFlatPrior[i] = GetFromManager<bool>(param["Systematic"]["FlatPrior"], false, __FILE__ , __LINE__);
+
+    // Allow to fix param, this setting should be used only for params which are permanently fixed like baseline, please use global config for fixing param more flexibly
+    if(GetFromManager<bool>(param["Systematic"]["FixParam"], false, __FILE__ , __LINE__)) {
+      SetFixParameter(_fFancyNames[i]);
+    }
+
+    if(param["Systematic"]["SpecialProposal"]) {
+      EnableSpecialProposal(param["Systematic"]["SpecialProposal"], i, PendingFunctionalFlipParameters);
+    }
+
+    //Fill the map to get the correlations later as well
+    CorrNamesMap[param["Systematic"]["Names"]["FancyName"].as<std::string>()]=i;
+
+    //Also loop through the correlations
+    if(param["Systematic"]["Correlations"]) {
+      for(unsigned int Corr_i = 0; Corr_i < param["Systematic"]["Correlations"].size(); ++Corr_i){
+        for (YAML::const_iterator it = param["Systematic"]["Correlations"][Corr_i].begin(); it!=param["Systematic"]["Correlations"][Corr_i].end();++it) {
+          Correlations[i][it->first.as<std::string>()] = it->second.as<double>();
+        }
+      }
+    }
+    i++;
+  } // end loop over para
+  if(i != _fNumPar) {
+    MACH3LOG_CRITICAL("Inconsistent number of params in Yaml  {} vs {}, this indicate wrong syntax", i, i, _fNumPar);
+    throw MaCh3Exception(__FILE__ , __LINE__ );
+  }
+
+  ResolveFunctionalFlips(PendingFunctionalFlipParameters);
+
+  // load correlation
+  LoadCorrelationFromConfig(Correlations, CorrNamesMap);
+  if (_fNumPar <= 0) {
+    MACH3LOG_ERROR("ParameterHandler object has {} systematics!", _fNumPar);
+    throw MaCh3Exception(__FILE__ , __LINE__ );
+  }
+
+  for(auto const & matovr : ThrowSubMatrixOverrides){
+    SetSubThrowMatrix(matovr.first.first, matovr.first.second, *matovr.second);
+  }
+
+  Tunes = std::make_unique<ParameterTunes>(_fYAMLDoc["Systematics"]);
+
+  MACH3LOG_INFO("Created covariance matrix from files: ");
+  for(const auto &file : YAMLFile){
+    MACH3LOG_INFO("{} ", file);
+  }
+  MACH3LOG_INFO("----------------");
+  MACH3LOG_INFO("Found {} systematics parameters in total", _fNumPar);
+  MACH3LOG_INFO("----------------");
 }
 
 // ********************************************
@@ -29,6 +272,7 @@ void ParameterHandlerGeneric::InitParametersTypeFromConfig() {
 
   _fParamType = std::vector<SystType>(_fNumPar);
   _ParameterGroup = std::vector<std::string>(_fNumPar);
+  _fSampleNames = std::vector<std::vector<std::string>>(_fNumPar);
 
   //KS: We know at most how params we expect so reserve memory for max possible params. Later we will shrink to size to not waste memory. Reserving means slightly faster loading and possible less memory fragmentation.
   NormParams.reserve(_fNumPar);
@@ -44,42 +288,39 @@ void ParameterHandlerGeneric::InitParametersTypeFromConfig() {
   for (auto const &param : _fYAMLDoc["Systematics"])
   {
     _ParameterGroup[i] = Get<std::string>(param["Systematic"]["ParameterGroup"], __FILE__ , __LINE__);
+    _fSampleNames[i] = GetFromManager<std::vector<std::string>>(param["Systematic"]["SampleNames"], {}, __FILE__, __LINE__);
 
     //Fill the map to get the correlations later as well
     auto ParamType = Get<std::string>(param["Systematic"]["Type"], __FILE__ , __LINE__);
     //Now load in variables for spline systematics only
-    if (ParamType.find(SystType_ToString(SystType::kSpline)) != std::string::npos)
+    if (ParamType == SystType_ToString(SystType::kSpline))
     {
       //Set param type
       _fParamType[i] = SystType::kSpline;
       // Fill Spline info
       SplineParams.push_back(GetSplineParameter(param["Systematic"], i));
 
-      if (param["Systematic"]["SplineInformation"]["SplineName"]) {
-        _fSplineNames.push_back(param["Systematic"]["SplineInformation"]["SplineName"].as<std::string>());
-      }
-
       //Insert the mapping from the spline index i.e. the length of _fSplineNames etc
       //to the Systematic index i.e. the counter for things like _fSampleID
       _fSystToGlobalSystIndexMap[SystType::kSpline].insert(std::make_pair(ParamCounter[SystType::kSpline], i));
       ParamCounter[SystType::kSpline]++;
-    } else if(param["Systematic"]["Type"].as<std::string>() == SystType_ToString(SystType::kNorm)) {
+    } else if(ParamType == SystType_ToString(SystType::kNorm)) {
       _fParamType[i] = SystType::kNorm;
       NormParams.push_back(GetNormParameter(param["Systematic"], i));
       _fSystToGlobalSystIndexMap[SystType::kNorm].insert(std::make_pair(ParamCounter[SystType::kNorm], i));
       ParamCounter[SystType::kNorm]++;
-    } else if(param["Systematic"]["Type"].as<std::string>() == SystType_ToString(SystType::kFunc)){
+    } else if(ParamType == SystType_ToString(SystType::kFunc)){
       _fParamType[i] = SystType::kFunc;
       FuncParams.push_back(GetFunctionalParameters(param["Systematic"], i));
       _fSystToGlobalSystIndexMap[SystType::kFunc].insert(std::make_pair(ParamCounter[SystType::kFunc], i));
       ParamCounter[SystType::kFunc]++;
-    } else if(param["Systematic"]["Type"].as<std::string>() == SystType_ToString(SystType::kOsc)){
+    } else if(ParamType == SystType_ToString(SystType::kOsc)){
       _fParamType[i] = SystType::kOsc;
       OscParams.push_back(GetOscillationParameters(param["Systematic"], i));
       _fSystToGlobalSystIndexMap[SystType::kOsc].insert(std::make_pair(ParamCounter[SystType::kOsc], i));
       ParamCounter[SystType::kOsc]++;
     } else{
-      MACH3LOG_ERROR("Given unrecognised systematic type: {}", param["Systematic"]["Type"].as<std::string>());
+      MACH3LOG_ERROR("Given unrecognised systematic type: {}", ParamType);
       std::string expectedTypes = "Expecting ";
       for (int s = 0; s < SystType::kSystTypes; ++s) {
         if (s > 0) expectedTypes += ", ";
@@ -92,11 +333,6 @@ void ParameterHandlerGeneric::InitParametersTypeFromConfig() {
     i++;
   } //end loop over params
 
-  //Add a sanity check,
-  if(_fSplineNames.size() != ParamCounter[SystType::kSpline]){
-    MACH3LOG_ERROR("_fSplineNames is of size {} but found {} spline parameters", _fSplineNames.size(), ParamCounter[SystType::kSpline]);
-    throw MaCh3Exception(__FILE__, __LINE__);
-  }
   //KS We resized them above to all params to fight memory fragmentation, now let's resize to fit only allocated memory to save RAM
   NormParams.shrink_to_fit();
   SplineParams.shrink_to_fit();
@@ -112,21 +348,21 @@ ParameterHandlerGeneric::~ParameterHandlerGeneric() {
 
 // ********************************************
 // DB Grab the Spline Names for the relevant SampleName
-const std::vector<std::string> ParameterHandlerGeneric::GetSplineParsNamesFromSampleName(const std::string& SampleName) {
+const std::vector<std::string> ParameterHandlerGeneric::GetSplineParsNamesFromSampleName(const std::string& SampleName) const {
 // ********************************************
   std::vector<std::string> returnVec;
   for (auto &pair : _fSystToGlobalSystIndexMap[SystType::kSpline]) {
     auto &SplineIndex = pair.first;
     auto &SystIndex = pair.second;
     if (AppliesToSample(SystIndex, SampleName)) { //If parameter applies to required Sample
-      returnVec.push_back(_fSplineNames.at(SplineIndex));
+      returnVec.push_back(SplineParams[SplineIndex]._fSplineNames);
     }
   }
   return returnVec;
 }
 
 // ********************************************
-const std::vector<SplineInterpolation> ParameterHandlerGeneric::GetSplineInterpolationFromSampleName(const std::string& SampleName) {
+const std::vector<SplineInterpolation> ParameterHandlerGeneric::GetSplineInterpolationFromSampleName(const std::string& SampleName) const {
 // ********************************************
   std::vector<SplineInterpolation> returnVec;
   for (auto &pair : _fSystToGlobalSystIndexMap[SystType::kSpline]) {
@@ -142,7 +378,7 @@ const std::vector<SplineInterpolation> ParameterHandlerGeneric::GetSplineInterpo
 
 // ********************************************
 // DB Grab the Spline Modes for the relevant SampleName
-const std::vector< std::vector<int> > ParameterHandlerGeneric::GetSplineModeVecFromSampleName(const std::string& SampleName) {
+const std::vector< std::vector<int> > ParameterHandlerGeneric::GetSplineModeVecFromSampleName(const std::string& SampleName) const {
 // ********************************************
   std::vector< std::vector<int> > returnVec;
   //Need a counter or something to correctly get the index in _fSplineModes since it's not of length nPars
@@ -159,14 +395,14 @@ const std::vector< std::vector<int> > ParameterHandlerGeneric::GetSplineModeVecF
 
 // ********************************************
 // Get Norm params
-NormParameter ParameterHandlerGeneric::GetNormParameter(const YAML::Node& param, const int Index) {
+NormParameter ParameterHandlerGeneric::GetNormParameter(const YAML::Node& param, const int Index) const {
 // ********************************************
   NormParameter norm;
 
   GetBaseParameter(param, Index, norm);
 
-  /// ETA size 0 to mean apply to all
-  /// Ultimately all this information ends up in the @NormParams vector
+  // ETA size 0 to mean apply to all
+  // Ultimately all this information ends up in the NormParams vector
   norm.modes = GetFromManager<std::vector<int>>(param["Mode"], {}, __FILE__ , __LINE__);
   norm.pdgs = GetFromManager<std::vector<int>>(param["NeutrinoFlavour"], {}, __FILE__ , __LINE__);
   norm.preoscpdgs = GetFromManager<std::vector<int>>(param["NeutrinoFlavourUnosc"], {}, __FILE__ , __LINE__);
@@ -178,6 +414,19 @@ NormParameter ParameterHandlerGeneric::GetNormParameter(const YAML::Node& param,
     MACH3LOG_ERROR("Normalisation parameters can't go bellow 0 as this is unphysical");
     throw MaCh3Exception(__FILE__, __LINE__);
   }
+
+  return norm;
+}
+
+// ********************************************
+// Get Base Param
+void ParameterHandlerGeneric::GetBaseParameter(const YAML::Node& param, const int Index, TypeParameterBase& Parameter) const {
+// ********************************************
+  Parameter.name = GetParFancyName(Index);
+
+  // Set the global parameter index of the normalisation parameter
+  Parameter.index = Index;
+
   int NumKinematicCuts = 0;
   if(param["KinematicCuts"]) {
     NumKinematicCuts = int(param["KinematicCuts"].size());
@@ -193,44 +442,28 @@ NormParameter ParameterHandlerGeneric::GetNormParameter(const YAML::Node& param,
       }
       if(TempKinematicStrings.size() == 0) {
         MACH3LOG_ERROR("Received a KinematicCuts node but couldn't read the contents (it's a list of single-element dictionaries (python) = map of pairs (C++))");
-        MACH3LOG_ERROR("For Param {}", norm.name);
+        MACH3LOG_ERROR("For Param {}", Parameter.name);
         throw MaCh3Exception(__FILE__, __LINE__);
       }
     }//KinVar_i
-    norm.KinematicVarStr = TempKinematicStrings;
-    norm.Selection = TempKinematicBounds;
+    Parameter.KinematicVarStr = TempKinematicStrings;
+    Parameter.Selection = TempKinematicBounds;
   }
 
   //Next ones are kinematic bounds on where normalisation parameter should apply
   //We set a bool to see if any bounds exist so we can short-circuit checking all of them every step
   bool HasKinBounds = false;
 
-  if(norm.KinematicVarStr.size() > 0) HasKinBounds = true;
+  if(Parameter.KinematicVarStr.size() > 0) HasKinBounds = true;
 
-  norm.hasKinBounds = HasKinBounds;
+  Parameter.hasKinBounds = HasKinBounds;
   //End of kinematic bound checking
-
-  return norm;
 }
-
-// ********************************************
-// Get Base Param
-void ParameterHandlerGeneric::GetBaseParameter(const YAML::Node& param, const int Index, TypeParameterBase& Parameter) {
-// ********************************************
-  // KS: For now we don't use so avoid compilation error
-  (void) param;
-
-  Parameter.name = GetParFancyName(Index);
-
-  // Set the global parameter index of the normalisation parameter
-  Parameter.index = Index;
-}
-
 
 // ********************************************
 // Grab the global syst index for the relevant SampleName
 // i.e. get a vector of size nSplines where each entry is filled with the global syst number
-const std::vector<int> ParameterHandlerGeneric::GetGlobalSystIndexFromSampleName(const std::string& SampleName, const SystType Type) {
+const std::vector<int> ParameterHandlerGeneric::GetGlobalSystIndexFromSampleName(const std::string& SampleName, const SystType Type) const {
 // ********************************************
   std::vector<int> returnVec;
   for (auto &pair : _fSystToGlobalSystIndexMap[Type]) {
@@ -259,80 +492,70 @@ const std::vector<int> ParameterHandlerGeneric::GetSystIndexFromSampleName(const
 }
 
 // ********************************************
-// Get Norm params
-SplineParameter ParameterHandlerGeneric::GetSplineParameter(const YAML::Node& param, const int Index) {
+// Get Spline params
+SplineParameter ParameterHandlerGeneric::GetSplineParameter(const YAML::Node& param, const int Index) const {
 // ********************************************
   SplineParameter Spline;
 
   GetBaseParameter(param, Index, Spline);
+  auto& SplinePar = param["SplineInformation"];
   //Now get the Spline interpolation type
-  if (param["SplineInformation"]["InterpolationType"]){
+  if (SplinePar["InterpolationType"]) {
     for(int InterpType = 0; InterpType < kSplineInterpolations ; ++InterpType){
-      if(param["SplineInformation"]["InterpolationType"].as<std::string>() == SplineInterpolation_ToString(SplineInterpolation(InterpType)))
+      if(SplinePar["InterpolationType"].as<std::string>() == SplineInterpolation_ToString(SplineInterpolation(InterpType)))
         Spline._SplineInterpolationType = SplineInterpolation(InterpType);
     }
   } else { //KS: By default use TSpline3
     Spline._SplineInterpolationType = kTSpline3;
   }
-  Spline._SplineKnotUpBound = GetFromManager<double>(param["SplineInformation"]["SplineKnotUpBound"], M3::DefSplineKnotUpBound, __FILE__ , __LINE__);
-  Spline._SplineKnotLowBound = GetFromManager<double>(param["SplineInformation"]["SplineKnotLowBound"], M3::DefSplineKnotLowBound, __FILE__ , __LINE__);
+
+  Spline._fSplineNames = Get<std::string>(SplinePar["SplineName"], __FILE__ , __LINE__);
+  Spline._SplineKnotUpBound = GetFromManager<double>(SplinePar["SplineKnotUpBound"], M3::DefSplineKnotUpBound, __FILE__ , __LINE__);
+  Spline._SplineKnotLowBound = GetFromManager<double>(SplinePar["SplineKnotLowBound"], M3::DefSplineKnotLowBound, __FILE__ , __LINE__);
 
   if(Spline._SplineKnotUpBound != M3::DefSplineKnotUpBound ||  Spline._SplineKnotLowBound != M3::DefSplineKnotLowBound) {
     MACH3LOG_WARN("Spline knot capping enabled with bounds [{}, {}]. For reliable fits, consider modifying the input generation instead.",
                   Spline._SplineKnotLowBound, Spline._SplineKnotUpBound);
   }
   //If there is no mode information given then this will be an empty vector
-  Spline._fSplineModes = GetFromManager(param["SplineInformation"]["Mode"], std::vector<int>(), __FILE__ , __LINE__);
+  Spline._fSplineModes = GetFromManager(SplinePar["Mode"], std::vector<int>(), __FILE__ , __LINE__);
 
   return Spline;
 }
 
 // ********************************************
+bool ParameterHandlerGeneric::AppliesToSample(const int SystIndex, const std::string& SampleName) const {
+// ********************************************
+  // Empty means apply to all
+  if (_fSampleNames[SystIndex].size() == 0) return true;
+
+  // Check for unsupported wildcards in SampleName
+  if (SampleName.find('*') != std::string::npos) {
+    MACH3LOG_ERROR("Wildcards ('*') are not supported in sample name: '{}'", SampleName);
+    throw MaCh3Exception(__FILE__ , __LINE__ );
+  }
+  return M3::CaseInsensitiveMatchAny(SampleName, _fSampleNames[SystIndex]);
+}
+
+// ********************************************
 // Get Func params
-FunctionalParameter ParameterHandlerGeneric::GetFunctionalParameters(const YAML::Node& param, const int Index) {
+FunctionalParameter ParameterHandlerGeneric::GetFunctionalParameters(const YAML::Node& param, const int Index) const {
 // ********************************************
   FunctionalParameter func;
   GetBaseParameter(param, Index, func);
 
-  func.pdgs = GetFromManager<std::vector<int>>(param["NeutrinoFlavour"], std::vector<int>(), __FILE__ , __LINE__);
-  func.targets = GetFromManager<std::vector<int>>(param["TargetNuclei"], std::vector<int>(), __FILE__ , __LINE__);
   func.modes = GetFromManager<std::vector<int>>(param["Mode"], std::vector<int>(), __FILE__ , __LINE__);
-  func.preoscpdgs = GetFromManager<std::vector<int>>(param["NeutrinoFlavourUnosc"], std::vector<int>(), __FILE__ , __LINE__);
 
-  // HH - Copied from GetXsecNorm
-  int NumKinematicCuts = 0;
-  if(param["KinematicCuts"]){
-
-    NumKinematicCuts = int(param["KinematicCuts"].size());
-
-    std::vector<std::string> TempKinematicStrings;
-    std::vector<std::vector<std::vector<double>>> TempKinematicBounds;
-    //First element of TempKinematicBounds is always -999, and size is then 3
-    for(int KinVar_i = 0 ; KinVar_i < NumKinematicCuts ; ++KinVar_i){
-      //ETA: This is a bit messy, Kinematic cuts is a list of maps
-      for (YAML::const_iterator it = param["KinematicCuts"][KinVar_i].begin();it!=param["KinematicCuts"][KinVar_i].end();++it) {
-        TempKinematicStrings.push_back(it->first.as<std::string>());
-        TempKinematicBounds.push_back(Get2DBounds(it->second));
-      }
-      if(TempKinematicStrings.size() == 0) {
-        MACH3LOG_ERROR("Received a KinematicCuts node but couldn't read the contents (it's a list of single-element dictionaries (python) = map of pairs (C++))");
-        MACH3LOG_ERROR("For Param {}", func.name);
-        throw MaCh3Exception(__FILE__, __LINE__);
-      }
-    }//KinVar_i
-    func.KinematicVarStr = TempKinematicStrings;
-    func.Selection = TempKinematicBounds;
-  }
-  func.valuePtr = RetPointer(Index);
   return func;
 }
 
 // ********************************************
 // Get Osc params
-OscillationParameter ParameterHandlerGeneric::GetOscillationParameters(const YAML::Node& param, const int Index) {
+OscillationParameter ParameterHandlerGeneric::GetOscillationParameters(const YAML::Node& param, const int Index) const {
 // ********************************************
   OscillationParameter OscParamInfo;
   GetBaseParameter(param, Index, OscParamInfo);
+  OscParamInfo.NuOscName = Get<std::string>(param["NuOscName"], __FILE__ , __LINE__);
 
   return OscParamInfo;
 }
@@ -352,6 +575,13 @@ const std::vector<NormParameter> ParameterHandlerGeneric::GetNormParsFromSampleN
 }
 
 // ********************************************
+// KS Grab the Osc parameters for the relevant SampleName
+const std::vector<OscillationParameter> ParameterHandlerGeneric::GetOscParsFromSampleName(const std::string& SampleName) const {
+// ********************************************
+  return GetTypeParamsFromSampleName(_fSystToGlobalSystIndexMap[SystType::kOsc], OscParams, SampleName);
+}
+
+// ********************************************
 // KS Grab the Spline parameters for the relevant SampleName
 const std::vector<SplineParameter> ParameterHandlerGeneric::GetSplineParsFromSampleName(const std::string& SampleName) const {
 // ********************************************
@@ -360,7 +590,8 @@ const std::vector<SplineParameter> ParameterHandlerGeneric::GetSplineParsFromSam
 
 // ********************************************
 template<typename ParamT>
-std::vector<ParamT> ParameterHandlerGeneric::GetTypeParamsFromSampleName(const std::map<int, int>& indexMap, const std::vector<ParamT>& params, const std::string& SampleName) const {
+std::vector<ParamT> ParameterHandlerGeneric::GetTypeParamsFromSampleName(const std::map<int, int>& indexMap,
+                                                                         const std::vector<ParamT>& params, const std::string& SampleName) const {
 // ********************************************
   std::vector<ParamT> returnVec;
   for (const auto& pair : indexMap) {
@@ -375,7 +606,7 @@ std::vector<ParamT> ParameterHandlerGeneric::GetTypeParamsFromSampleName(const s
 
 // ********************************************
 // DB Grab the number of parameters for the relevant SampleName
-int ParameterHandlerGeneric::GetNumParamsFromSampleName(const std::string& SampleName, const SystType Type) {
+int ParameterHandlerGeneric::GetNumParamsFromSampleName(const std::string& SampleName, const SystType Type) const {
 // ********************************************
   int returnVal = 0;
   IterateOverParams(SampleName,
@@ -387,7 +618,7 @@ int ParameterHandlerGeneric::GetNumParamsFromSampleName(const std::string& Sampl
 
 // ********************************************
 // DB Grab the parameter names for the relevant SampleName
-const std::vector<std::string> ParameterHandlerGeneric::GetParsNamesFromSampleName(const std::string& SampleName, const SystType Type) {
+const std::vector<std::string> ParameterHandlerGeneric::GetParsNamesFromSampleName(const std::string& SampleName, const SystType Type) const {
 // ********************************************
   std::vector<std::string> returnVec;
   IterateOverParams(SampleName,
@@ -399,7 +630,7 @@ const std::vector<std::string> ParameterHandlerGeneric::GetParsNamesFromSampleNa
 
 // ********************************************
 // DB DB Grab the parameter indices for the relevant SampleName
-const std::vector<int> ParameterHandlerGeneric::GetParsIndexFromSampleName(const std::string& SampleName, const SystType Type) {
+const std::vector<int> ParameterHandlerGeneric::GetParsIndexFromSampleName(const std::string& SampleName, const SystType Type) const {
 // ********************************************
   std::vector<int> returnVec;
   IterateOverParams(SampleName,
@@ -411,7 +642,7 @@ const std::vector<int> ParameterHandlerGeneric::GetParsIndexFromSampleName(const
 
 // ********************************************
 template <typename FilterFunc, typename ActionFunc>
-void ParameterHandlerGeneric::IterateOverParams(const std::string& SampleName, FilterFunc filter, ActionFunc action) {
+void ParameterHandlerGeneric::IterateOverParams(const std::string& SampleName, FilterFunc filter, ActionFunc action) const {
 // ********************************************
   for (int i = 0; i < _fNumPar; ++i) {
     if ((AppliesToSample(i, SampleName)) && filter(i)) { // Common filter logic
@@ -421,14 +652,14 @@ void ParameterHandlerGeneric::IterateOverParams(const std::string& SampleName, F
 }
 
 // ********************************************
-void ParameterHandlerGeneric::InitParams() {
+void ParameterHandlerGeneric::InitParameters() {
 // ********************************************
   for (int i = 0; i < _fNumPar; ++i) {
     //ETA - set the name to be param_% as this is what ProcessorMCMC expects
     _fNames[i] = "param_"+std::to_string(i);
 
-    // KS: Plenty
-    if(_fParamType[i] == kOsc){
+    // KS: Plenty of MaCh3 processing script rely on osc params having "fancy name" this is to maintain backward compatibility with them
+    if(_fParamType[i] == kOsc) {
       _fNames[i] = _fFancyNames[i];
 
       if(_ParameterGroup[i] != "Osc"){
@@ -437,9 +668,12 @@ void ParameterHandlerGeneric::InitParams() {
         throw MaCh3Exception(__FILE__ , __LINE__ );
       }
     }
+    #pragma GCC diagnostic push
+    #pragma GCC diagnostic ignored "-Wuseless-cast"
     // Set ParameterHandler parameters (Curr = current, Prop = proposed, Sigma = step)
     _fCurrVal[i] = _fPreFitValue[i];
-    _fPropVal[i] = _fCurrVal[i];
+    _fPropVal[i] = static_cast<M3::float_t>(_fCurrVal[i]);
+    #pragma GCC diagnostic pop
   }
   Randomize();
   //KS: Transfer the starting parameters to the PCA basis, you don't want to start with zero..
@@ -450,7 +684,7 @@ void ParameterHandlerGeneric::InitParams() {
 
 // ********************************************
 // Print everything we know about the inputs we're Getting
-void ParameterHandlerGeneric::Print() {
+void ParameterHandlerGeneric::Print() const {
 // ********************************************
   MACH3LOG_INFO("#################################################");
   MACH3LOG_INFO("Printing ParameterHandlerGeneric:");
@@ -474,154 +708,199 @@ void ParameterHandlerGeneric::Print() {
 } // End
 
 // ********************************************
-void ParameterHandlerGeneric::PrintGlobablInfo() {
+void ParameterHandlerGeneric::PrintGlobablInfo() const {
 // ********************************************
-  MACH3LOG_INFO("============================================================================================================================================================");
-  MACH3LOG_INFO("{:<5} {:2} {:<40} {:2} {:<10} {:2} {:<10} {:2} {:<10} {:2} {:<10} {:2} {:<10} {:2} {:<20} {:2} {:<10}", "#", "|", "Name", "|", "Prior", "|", "Error", "|", "Lower", "|", "Upper", "|", "StepScale", "|", "SampleNames", "|", "Type");
-  MACH3LOG_INFO("------------------------------------------------------------------------------------------------------------------------------------------------------------");
-  for (int i = 0; i < GetNumParams(); i++) {
-    std::string ErrString = fmt::format("{:.2f}", _fError[i]);
-    std::string SampleNameString = "";
-    for (const auto& SampleName : _fSampleNames[i]) {
-      if (!SampleNameString.empty()) {
-        SampleNameString += ", ";
-      }
-      SampleNameString += SampleName;
-    }
-    MACH3LOG_INFO("{:<5} {:2} {:<40} {:2} {:<10} {:2} {:<10} {:2} {:<10} {:2} {:<10} {:2} {:<10} {:2} {:<20} {:2} {:<10}", i, "|", GetParFancyName(i), "|", _fPreFitValue[i], "|", "+/- " + ErrString, "|", _fLowBound[i], "|", _fUpBound[i], "|", _fIndivStepScale[i], "|", SampleNameString, "|", SystType_ToString(_fParamType[i]));
+  M3::Utils::TablePrinter table({{"#",           5,  5,   M3::Utils::Alignment::Right},
+                                 {"Name",        10, 40,  M3::Utils::Alignment::Left},
+                                 {"Prior",       10, 15,  M3::Utils::Alignment::Right},
+                                 {"Error",       10, 15,  M3::Utils::Alignment::Right},
+                                 {"Lower",       10, 15,  M3::Utils::Alignment::Right},
+                                 {"Upper",       10, 15,  M3::Utils::Alignment::Right},
+                                 {"StepScale",   10, 15,  M3::Utils::Alignment::Right},
+                                 {"SampleNames", 10, 20,  M3::Utils::Alignment::Left},
+                                 {"Type",        10, 20,  M3::Utils::Alignment::Left},});
+
+  for (int i = 0; i < GetNumParams(); ++i) {
+    const std::string errorString = fmt::format("{:.2f}", _fError[i]);
+    const std::string sampleNameString = M3::Utils::join(_fSampleNames[i], ", ");
+
+    table.AddRow(i,
+                 GetParFancyName(i),
+                 M3::Utils::Cell(_fPreFitValue[i], "{:.2f}"),
+                 "+/- " + errorString,
+                 M3::Utils::Cell(_fLowBound[i], "{:.2f}"),
+                 M3::Utils::Cell(_fUpBound[i], "{:.2f}"),
+                 M3::Utils::Cell(_fIndivStepScale[i], "{:.2f}"),
+                 sampleNameString,
+                 SystType_ToString(_fParamType[i]));
   }
-  MACH3LOG_INFO("============================================================================================================================================================");
+
+  for (const auto& line : table.Render()) {
+    MACH3LOG_INFO("{}", line);
+  }
 }
 
 // ********************************************
-void ParameterHandlerGeneric::PrintNormParams() {
+void ParameterHandlerGeneric::PrintNormParams() const {
 // ********************************************
   // Output the normalisation parameters as a sanity check!
   MACH3LOG_INFO("Normalisation parameters:  {}", NormParams.size());
   if(_fSystToGlobalSystIndexMap[SystType::kNorm].size() == 0) return;
 
+  M3::Utils::TablePrinter table({{"#",        4,  4,   M3::Utils::Alignment::Right},
+                                {"Global #",  10, 10,  M3::Utils::Alignment::Right},
+                                {"Name",      10, 40,  M3::Utils::Alignment::Left},
+                                {"Int. mode", 10, 20,  M3::Utils::Alignment::Left},
+                                {"Target",    10, 20,  M3::Utils::Alignment::Left},
+                                {"pdg",       10, 20,  M3::Utils::Alignment::Left},});
+
   bool have_parameter_with_kin_bounds = false;
 
-  //KS: Consider making some class producing table..
-  MACH3LOG_INFO("┌────┬──────────┬────────────────────────────────────────┬────────────────────┬────────────────────┬────────────────────┐");
-  MACH3LOG_INFO("│{0:4}│{1:10}│{2:40}│{3:20}│{4:20}│{5:20}│", "#", "Global #", "Name", "Int. mode", "Target", "pdg");
-  MACH3LOG_INFO("├────┼──────────┼────────────────────────────────────────┼────────────────────┼────────────────────┼────────────────────┤");
-
-  for (unsigned int i = 0; i < NormParams.size(); ++i)
-  {
-    std::string intModeString;
-    for (unsigned int j = 0; j < NormParams[i].modes.size(); j++) {
-      intModeString += std::to_string(NormParams[i].modes[j]);
-      intModeString += " ";
-    }
-    if (NormParams[i].modes.empty()) intModeString += "all";
-
-    std::string targetString;
-    for (unsigned int j = 0; j < NormParams[i].targets.size(); j++) {
-      targetString += std::to_string(NormParams[i].targets[j]);
-      targetString += " ";
-    }
-    if (NormParams[i].targets.empty()) targetString += "all";
-
-    std::string pdgString;
-    for (unsigned int j = 0; j < NormParams[i].pdgs.size(); j++) {
-      pdgString += std::to_string(NormParams[i].pdgs[j]);
-      pdgString += " ";
-    }
-    if (NormParams[i].pdgs.empty()) pdgString += "all";
-
-    MACH3LOG_INFO("│{: <4}│{: <10}│{: <40}│{: <20}│{: <20}│{: <20}│", i, NormParams[i].index, NormParams[i].name, intModeString, targetString, pdgString);
+  for (std::size_t i = 0; i < NormParams.size(); ++i) {
+    table.AddRow(i,
+                 NormParams[i].index,
+                 NormParams[i].name,
+                 NormParams[i].modes.empty()   ? "all" : M3::Utils::join(NormParams[i].modes),
+                 NormParams[i].targets.empty() ? "all" : M3::Utils::join(NormParams[i].targets),
+                 NormParams[i].pdgs.empty()    ? "all" : M3::Utils::join(NormParams[i].pdgs));
 
     if(NormParams[i].hasKinBounds) have_parameter_with_kin_bounds = true;
   }
-  MACH3LOG_INFO("└────┴──────────┴────────────────────────────────────────┴────────────────────┴────────────────────┴────────────────────┘");
 
+  for (const auto& line : table.Render()) {
+    MACH3LOG_INFO("{}", line);
+  }
   if(have_parameter_with_kin_bounds) {
     MACH3LOG_INFO("Normalisation parameters KinematicCuts information");
-    MACH3LOG_INFO("┌────┬──────────┬────────────────────────────────────────┬────────────────────┬────────────────────────────────────────┐");
-    MACH3LOG_INFO("│{0:4}│{1:10}│{2:40}│{3:20}│{4:40}│", "#", "Global #", "Name", "KinematicCut", "Value");
-    MACH3LOG_INFO("├────┼──────────┼────────────────────────────────────────┼────────────────────┼────────────────────────────────────────┤");
-    for (unsigned int i = 0; i < NormParams.size(); ++i)
-    {
+
+    M3::Utils::TablePrinter kinTable({{"#",            4,  4,  M3::Utils::Alignment::Right},
+                                      {"Global #",     10, 10, M3::Utils::Alignment::Right},
+                                      {"Name",         10, 40, M3::Utils::Alignment::Left},
+                                      {"KinematicCut", 10, 20, M3::Utils::Alignment::Left},
+                                      {"Value",        10, 40, M3::Utils::Alignment::Left},});
+
+    for (std::size_t i = 0; i < NormParams.size(); ++i) {
       //skip parameters with no KinematicCuts
       if(!NormParams[i].hasKinBounds) continue;
 
-      const long unsigned int ncuts = NormParams[i].KinematicVarStr.size();
-      for(long unsigned int icut = 0; icut < ncuts; icut++) {
+      const std::size_t ncuts = NormParams[i].KinematicVarStr.size();
+
+      for(std::size_t icut = 0; icut < ncuts; ++icut) {
         std::string kinematicCutValueString;
-        for(const auto & value : NormParams[i].Selection[icut]) {
+
+        for(const auto& value : NormParams[i].Selection[icut]) {
           for (const auto& v : value) {
             kinematicCutValueString += fmt::format("{:.2f} ", v);
           }
         }
-        if(icut == 0)
-          MACH3LOG_INFO("│{: <4}│{: <10}│{: <40}│{: <20}│{: <40}│", i, NormParams[i].index, NormParams[i].name, NormParams[i].KinematicVarStr[icut], kinematicCutValueString);
-        else
-          MACH3LOG_INFO("│{: <4}│{: <10}│{: <40}│{: <20}│{: <40}│", "", "", "", NormParams[i].KinematicVarStr[icut], kinematicCutValueString);
-      }//icut
-    }//i
-    MACH3LOG_INFO("└────┴──────────┴────────────────────────────────────────┴────────────────────┴────────────────────────────────────────┘");
+
+        if(icut == 0) {
+          kinTable.AddRow(i,
+                          NormParams[i].index,
+                          NormParams[i].name,
+                          NormParams[i].KinematicVarStr[icut],
+                          kinematicCutValueString);
+        }
+        else {
+          kinTable.AddRow("",
+                          "",
+                          "",
+                          NormParams[i].KinematicVarStr[icut],
+                          kinematicCutValueString);
+        }
+      }
+    }
+
+    for (const auto& line : kinTable.Render()) {
+      MACH3LOG_INFO("{}", line);
+    }
   }
   else
     MACH3LOG_INFO("No normalisation parameters have KinematicCuts defined");
 }
 
 // ********************************************
-void ParameterHandlerGeneric::PrintSplineParams() {
+void ParameterHandlerGeneric::PrintSplineParams() const {
 // ********************************************
   MACH3LOG_INFO("Spline parameters: {}", _fSystToGlobalSystIndexMap[SystType::kSpline].size());
   if(_fSystToGlobalSystIndexMap[SystType::kSpline].size() == 0) return;
-  MACH3LOG_INFO("=====================================================================================================================================================================");
-  MACH3LOG_INFO("{:<4} {:<2} {:<40} {:<2} {:<40} {:<2} {:<20} {:<2} {:<20} {:<2} {:<20} {:<2}", "#", "|", "Name", "|", "Spline Name", "|", "Spline Interpolation", "|", "Low Knot Bound", "|", "Up Knot Bound", "|");
-  MACH3LOG_INFO("---------------------------------------------------------------------------------------------------------------------------------------------------------------------");
-  for (auto &pair : _fSystToGlobalSystIndexMap[SystType::kSpline]) {
-    auto &SplineIndex = pair.first;
-    auto &GlobalIndex = pair.second;
 
-    MACH3LOG_INFO("{:<4} {:<2} {:<40} {:<2} {:<40} {:<2} {:<20} {:<2} {:<20} {:<2} {:<20} {:<2}",
-                  SplineIndex, "|", GetParFancyName(GlobalIndex), "|",
-                  _fSplineNames[SplineIndex], "|",
-                  SplineInterpolation_ToString(GetParSplineInterpolation(SplineIndex)), "|",
-                  GetParSplineKnotLowerBound(SplineIndex), "|",
-                  GetParSplineKnotUpperBound(SplineIndex), "|");
+  M3::Utils::TablePrinter table({{"#",                    4,  4,   M3::Utils::Alignment::Right},
+                                 {"Name",                 10, 40,  M3::Utils::Alignment::Left},
+                                 {"Spline Name",          10, 40,  M3::Utils::Alignment::Left},
+                                 {"Spline Interpolation", 10, 20,  M3::Utils::Alignment::Left},
+                                 {"Low Knot Bound",       10, 20,  M3::Utils::Alignment::Right},
+                                 {"Up Knot Bound",        10, 20,  M3::Utils::Alignment::Right},});
+
+  for (const auto& pair : _fSystToGlobalSystIndexMap[SystType::kSpline]) {
+    const auto& SplineIndex = pair.first;
+    const auto& GlobalIndex = pair.second;
+
+    table.AddRow(SplineIndex,
+                 GetParFancyName(GlobalIndex),
+                 SplineParams[SplineIndex]._fSplineNames,
+                 SplineInterpolation_ToString(GetParSplineInterpolation(SplineIndex)),
+                 GetParSplineKnotLowerBound(SplineIndex),
+                 GetParSplineKnotUpperBound(SplineIndex));
   }
-  MACH3LOG_INFO("=====================================================================================================================================================================");
+
+  for (const auto& line : table.Render()) {
+    MACH3LOG_INFO("{}", line);
+  }
 }
 
 // ********************************************
-void ParameterHandlerGeneric::PrintFunctionalParams() {
+void ParameterHandlerGeneric::PrintFunctionalParams() const {
 // ********************************************
   MACH3LOG_INFO("Functional parameters: {}", _fSystToGlobalSystIndexMap[SystType::kFunc].size());
   if(_fSystToGlobalSystIndexMap[SystType::kFunc].size() == 0) return;
-  MACH3LOG_INFO("┌────┬──────────┬────────────────────────────────────────┐");
-  MACH3LOG_INFO("│{0:4}│{1:10}│{2:40}│", "#", "Global #", "Name");
-  MACH3LOG_INFO("├────┼──────────┼────────────────────────────────────────┤");
-  for (auto &pair : _fSystToGlobalSystIndexMap[SystType::kFunc]) {
-    auto &FuncIndex = pair.first;
-    auto &GlobalIndex = pair.second;
-    MACH3LOG_INFO("│{0:4}│{1:<10}│{2:40}│", std::to_string(FuncIndex), GlobalIndex, GetParFancyName(GlobalIndex));
+
+  M3::Utils::TablePrinter table({{"#",        4,  4,  M3::Utils::Alignment::Right},
+                                 {"Global #", 10, 10, M3::Utils::Alignment::Right},
+                                 {"Name",     10, 40, M3::Utils::Alignment::Left},});
+
+  for (const auto& pair : _fSystToGlobalSystIndexMap[SystType::kFunc]) {
+    const auto& FuncIndex = pair.first;
+    const auto& GlobalIndex = pair.second;
+
+    table.AddRow(FuncIndex,
+                 GlobalIndex,
+                 GetParFancyName(GlobalIndex));
   }
-  MACH3LOG_INFO("└────┴──────────┴────────────────────────────────────────┘");
+
+  for (const auto& line : table.Render()) {
+    MACH3LOG_INFO("{}", line);
+  }
 }
 
 // ********************************************
-void ParameterHandlerGeneric::PrintOscillationParams() {
+void ParameterHandlerGeneric::PrintOscillationParams() const {
 // ********************************************
   MACH3LOG_INFO("Oscillation parameters: {}", _fSystToGlobalSystIndexMap[SystType::kOsc].size());
   if(_fSystToGlobalSystIndexMap[SystType::kOsc].size() == 0) return;
-  MACH3LOG_INFO("┌────┬──────────┬────────────────────────────────────────┐");
-  MACH3LOG_INFO("│{0:4}│{1:10}│{2:40}│", "#", "Global #", "Name");
-  MACH3LOG_INFO("├────┼──────────┼────────────────────────────────────────┤");
-  for (auto &pair : _fSystToGlobalSystIndexMap[SystType::kOsc]) {
-    auto &OscIndex = pair.first;
-    auto &GlobalIndex = pair.second;
-    MACH3LOG_INFO("│{0:4}│{1:<10}│{2:40}│", std::to_string(OscIndex), GlobalIndex, GetParFancyName(GlobalIndex));
+
+  M3::Utils::TablePrinter table({{"#",         4,  4,  M3::Utils::Alignment::Right},
+                                 {"Global #",  10, 10, M3::Utils::Alignment::Right},
+                                 {"Name",      10, 40, M3::Utils::Alignment::Left},
+                                 {"NuOscName", 10, 40, M3::Utils::Alignment::Left},});
+
+  for (const auto& pair : _fSystToGlobalSystIndexMap[SystType::kOsc]) {
+    const auto& OscIndex = pair.first;
+    const auto& GlobalIndex = pair.second;
+
+    table.AddRow(OscIndex,
+                 GlobalIndex,
+                 GetParFancyName(GlobalIndex),
+                 OscParams[OscIndex].NuOscName);
   }
-  MACH3LOG_INFO("└────┴──────────┴────────────────────────────────────────┘");
+
+  for (const auto& line : table.Render()){
+    MACH3LOG_INFO("{}", line);
+  }
 }
 
 // ********************************************
-void ParameterHandlerGeneric::PrintParameterGroups() {
+void ParameterHandlerGeneric::PrintParameterGroups() const {
 // ********************************************
   // KS: Create a map to store the counts of unique strings, in principle this could be in header file
   std::unordered_map<std::string, int> paramCounts;
@@ -639,7 +918,7 @@ void ParameterHandlerGeneric::PrintParameterGroups() {
 }
 
 // ********************************************
-std::vector<std::string> ParameterHandlerGeneric::GetUniqueParameterGroups() {
+std::vector<std::string> ParameterHandlerGeneric::GetUniqueParameterGroups() const {
 // ********************************************
   std::unordered_set<std::string> uniqueGroups;
 
@@ -655,25 +934,34 @@ std::vector<std::string> ParameterHandlerGeneric::GetUniqueParameterGroups() {
 
 // ********************************************
 // KS: Check if matrix is correctly initialised
-void ParameterHandlerGeneric::CheckCorrectInitialisation() {
+void ParameterHandlerGeneric::CheckCorrectInitialisation() const {
 // ********************************************
   // KS: Lambda Function which simply checks if there are no duplicates in std::vector
-  auto CheckForDuplicates = [](const std::vector<std::string>& names, const std::string& nameType) {
+  auto CheckForDuplicates = [](const std::vector<std::string>& names, const std::string& nameType, bool Warning) {
     std::unordered_map<std::string, size_t> seenStrings;
     for (size_t i = 0; i < names.size(); ++i) {
       const auto& name = names[i];
       if (seenStrings.find(name) != seenStrings.end()) {
         size_t firstIndex = seenStrings[name];
-        MACH3LOG_CRITICAL("There are two systematics with the same {} '{}', first at index {}, and again at index {}", nameType, name, firstIndex, i);
-        throw MaCh3Exception(__FILE__, __LINE__);
+        if(Warning){
+          MACH3LOG_WARN("There are two systematics with the same {} '{}', first at index {}, and again at index {}", nameType, name, firstIndex, i);
+          MACH3LOG_WARN("Is this desired?");
+          return;
+        } else {
+          MACH3LOG_CRITICAL("There are two systematics with the same {} '{}', first at index {}, and again at index {}", nameType, name, firstIndex, i);
+          throw MaCh3Exception(__FILE__, __LINE__);
+        }
       }
       seenStrings[name] = i;
     }
   };
-
+  std::vector<std::string> SplineNameTemp(SplineParams.size());
+  for(size_t it = 0; it < SplineParams.size(); it++){
+    SplineNameTemp[it] = SplineParams[it]._fSplineNames;
+  }
   // KS: Checks if there are no duplicates in fancy names etc, this can happen if we merge configs etc
-  CheckForDuplicates(_fFancyNames, "_fFancyNames");
-  CheckForDuplicates(_fSplineNames, "_fSplineNames");
+  CheckForDuplicates(_fFancyNames, "_fFancyNames", false);
+  CheckForDuplicates(SplineNameTemp, "_fSplineNames", true);
 }
 
 // ********************************************
@@ -689,10 +977,12 @@ void ParameterHandlerGeneric::SetGroupOnlyParameters(const std::vector< std::str
 // Function to set to prior parameters of a given group
 void ParameterHandlerGeneric::SetGroupOnlyParameters(const std::string& Group, const std::vector<double>& Pars) {
 // ********************************************
+  #pragma GCC diagnostic push
+  #pragma GCC diagnostic ignored "-Wuseless-cast"
   // If empty, set the proposed to prior
   if (Pars.empty()) {
     for (int i = 0; i < _fNumPar; i++) {
-      if(IsParFromGroup(i, Group)) _fPropVal[i] = _fPreFitValue[i];
+      if(IsParFromGroup(i, Group)) _fPropVal[i] = static_cast<M3::float_t>(_fPreFitValue[i]);
     }
   } else{
     const size_t ExpectedSize = static_cast<size_t>(GetNumParFromGroup(Group));
@@ -704,7 +994,7 @@ void ParameterHandlerGeneric::SetGroupOnlyParameters(const std::string& Group, c
     for (int i = 0; i < _fNumPar; i++) {
       // If belongs to group set value from parsed vector, otherwise use propose value
       if(IsParFromGroup(i, Group)){
-        _fPropVal[i] = Pars[Counter];
+        _fPropVal[i] = static_cast<M3::float_t>(Pars[Counter]);
         Counter++;
       }
     }
@@ -714,29 +1004,14 @@ void ParameterHandlerGeneric::SetGroupOnlyParameters(const std::string& Group, c
     PCAObj->TransferToPCA();
     PCAObj->TransferToParam();
   }
-}
-
-// ********************************************
-// Toggle fix/free to parameters of a given group
-void ParameterHandlerGeneric::ToggleFixGroupOnlyParameters(const std::string& Group) {
-// ********************************************
-  for (int i = 0; i < _fNumPar; ++i) 
-    if(IsParFromGroup(i, Group)) ToggleFixParameter(i);
-}
-
-// ********************************************
-// Toggle fix/free to parameters of several groups
-void ParameterHandlerGeneric::ToggleFixGroupOnlyParameters(const std::vector< std::string>& Groups) {
-// ********************************************
-  for(size_t i = 0; i < Groups.size(); i++)
-    ToggleFixGroupOnlyParameters(Groups[i]); 
+  #pragma GCC diagnostic pop
 }
 
 // ********************************************
 // Set parameters to be fixed in a given group
 void ParameterHandlerGeneric::SetFixGroupOnlyParameters(const std::string& Group) {
 // ********************************************
-  for (int i = 0; i < _fNumPar; ++i) 
+  for (int i = 0; i < _fNumPar; ++i)
     if(IsParFromGroup(i, Group)) SetFixParameter(i);
 }
 
@@ -745,14 +1020,14 @@ void ParameterHandlerGeneric::SetFixGroupOnlyParameters(const std::string& Group
 void ParameterHandlerGeneric::SetFixGroupOnlyParameters(const std::vector< std::string>& Groups) {
 // ********************************************
   for(size_t i = 0; i < Groups.size(); i++)
-    SetFixGroupOnlyParameters(Groups[i]); 
+    SetFixGroupOnlyParameters(Groups[i]);
 }
 
 // ********************************************
 // Set parameters to be free in a given group
 void ParameterHandlerGeneric::SetFreeGroupOnlyParameters(const std::string& Group) {
 // ********************************************
-  for (int i = 0; i < _fNumPar; ++i) 
+  for (int i = 0; i < _fNumPar; ++i)
     if(IsParFromGroup(i, Group)) SetFreeParameter(i);
 }
 
@@ -761,7 +1036,7 @@ void ParameterHandlerGeneric::SetFreeGroupOnlyParameters(const std::string& Grou
 void ParameterHandlerGeneric::SetFreeGroupOnlyParameters(const std::vector< std::string>& Groups) {
 // ********************************************
   for(size_t i = 0; i < Groups.size(); i++)
-    SetFreeGroupOnlyParameters(Groups[i]); 
+    SetFreeGroupOnlyParameters(Groups[i]);
 }
 
 // ********************************************
@@ -789,108 +1064,23 @@ int ParameterHandlerGeneric::GetNumParFromGroup(const std::string& Group) const 
 }
 
 // ********************************************
-// DB Grab the Normalisation parameters for the relevant sample name
-std::vector<const double*> ParameterHandlerGeneric::GetOscParsFromSampleName(const std::string& SampleName) {
-// ********************************************
-  std::vector<const double*> returnVec;
-  for (const auto& pair : _fSystToGlobalSystIndexMap[SystType::kOsc]) {
-    const auto& globalIndex = pair.second;
-    if (AppliesToSample(globalIndex, SampleName)) {
-      returnVec.push_back(RetPointer(globalIndex));
-    }
-  }
-  return returnVec;
-}
-
-// ********************************************
 // Dump Matrix to ROOT file, useful when we need to pass matrix info to another fitting group
 void ParameterHandlerGeneric::DumpMatrixToFile(const std::string& Name) {
 // ********************************************
-  TFile* outputFile = new TFile(Name.c_str(), "RECREATE");
-
-  TObjArray* param_names = new TObjArray();
-  TObjArray* spline_interpolation = new TObjArray();
-  TObjArray* spline_names = new TObjArray();
-
-  TVectorD* param_prior = new TVectorD(_fNumPar);
-  TVectorD* flat_prior = new TVectorD(_fNumPar);
-  TVectorD* stepscale = new TVectorD(_fNumPar);
-  TVectorD* param_lb = new TVectorD(_fNumPar);
-  TVectorD* param_ub = new TVectorD(_fNumPar);
-
-  TVectorD* param_knot_weight_lb = new TVectorD(_fNumPar);
-  TVectorD* param_knot_weight_ub = new TVectorD(_fNumPar);
-  TVectorD* error = new TVectorD(_fNumPar);
-
-  for(int i = 0; i < _fNumPar; ++i)
-  {
-    TObjString* nameObj = new TObjString(_fFancyNames[i].c_str());
-    param_names->AddLast(nameObj);
-
-    TObjString* splineType = new TObjString("TSpline3");
-    spline_interpolation->AddLast(splineType);
-
-    TObjString* splineName = new TObjString("");
-    spline_names->AddLast(splineName);
-
-    (*param_prior)[i] = _fPreFitValue[i];
-    (*flat_prior)[i] = _fFlatPrior[i];
-    (*stepscale)[i] = _fIndivStepScale[i];
-    (*error)[i] = _fError[i];
-
-    (*param_lb)[i] = _fLowBound[i];
-    (*param_ub)[i] = _fUpBound[i];
-
-    //Default values
-    (*param_knot_weight_lb)[i] = -9999;
-    (*param_knot_weight_ub)[i] = +9999;
-  }
-
-  for (auto &pair : _fSystToGlobalSystIndexMap[SystType::kSpline]) {
-    auto &SplineIndex = pair.first;
-    auto &SystIndex = pair.second;
-
-    (*param_knot_weight_lb)[SystIndex] = SplineParams.at(SplineIndex)._SplineKnotLowBound;
-    (*param_knot_weight_ub)[SystIndex] = SplineParams.at(SplineIndex)._SplineKnotUpBound;
-
-    TObjString* splineType = new TObjString(SplineInterpolation_ToString(SplineParams.at(SplineIndex)._SplineInterpolationType).c_str());
-    spline_interpolation->AddAt(splineType, SystIndex);
-
-    TObjString* splineName = new TObjString(_fSplineNames[SplineIndex].c_str());
-    spline_names->AddAt(splineName, SystIndex);
-  }
-  param_names->Write("xsec_param_names", TObject::kSingleKey);
-  delete param_names;
-  spline_interpolation->Write("xsec_spline_interpolation", TObject::kSingleKey);
-  delete spline_interpolation;
-  spline_names->Write("xsec_spline_names", TObject::kSingleKey);
-  delete spline_names;
-
-  param_prior->Write("xsec_param_prior");
-  delete param_prior;
-  flat_prior->Write("xsec_flat_prior");
-  delete flat_prior;
-  stepscale->Write("xsec_stepscale");
-  delete stepscale;
-  param_lb->Write("xsec_param_lb");
-  delete param_lb;
-  param_ub->Write("xsec_param_ub");
-  delete param_ub;
-
-  param_knot_weight_lb->Write("xsec_param_knot_weight_lb");
-  delete param_knot_weight_lb;
-  param_knot_weight_ub->Write("xsec_param_knot_weight_ub");
-  delete param_knot_weight_ub;
-  error->Write("xsec_error");
-  delete error;
-
-  covMatrix->Write("xsec_cov");
+  // KS: Ideally we remove it eventually...
   TH2D* CorrMatrix = GetCorrelationMatrix();
-  CorrMatrix->Write("hcov");
+  M3::DumpParamHandlerToFile(_fNumPar,
+                             _fPreFitValue,
+                             _fError,
+                             _fLowBound,
+                             _fUpBound,
+                             _fIndivStepScale,
+                             _fFancyNames,
+                             _fFlatPrior,
+                             SplineParams,
+                             covMatrix,
+                             CorrMatrix,
+                             Name);
   delete CorrMatrix;
-
-  outputFile->Close();
-  delete outputFile;
-
   MACH3LOG_INFO("Finished dumping ParameterHandler object");
 }

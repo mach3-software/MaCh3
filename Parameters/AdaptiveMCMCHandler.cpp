@@ -1,6 +1,8 @@
 #include "Parameters/AdaptiveMCMCHandler.h"
 
-namespace adaptive_mcmc{
+_MaCh3_Safe_Include_Start_ //{
+#include "TParameter.h"
+_MaCh3_Safe_Include_End_ //}
 
 // ********************************************
 AdaptiveMCMCHandler::AdaptiveMCMCHandler() {
@@ -65,7 +67,7 @@ bool AdaptiveMCMCHandler::InitFromConfig(const YAML::Node& adapt_manager, const 
   }
 
   // We"re going to grab this info from the YAML manager
-  if(!GetFromManager<bool>(adapt_manager["AdaptionOptions"]["Covariance"][matrix_name_str]["DoAdaption"], false)) {
+  if(!GetFromManager<bool>(adapt_manager["AdaptionOptions"]["Covariance"][matrix_name_str]["DoAdaption"], false, __FILE__ , __LINE__)) {
     MACH3LOG_WARN("Not using adaption for {}", matrix_name_str);
     return false;
   }
@@ -75,24 +77,24 @@ bool AdaptiveMCMCHandler::InitFromConfig(const YAML::Node& adapt_manager, const 
     MACH3LOG_ERROR("This is required if you are using adaptive MCMC");
     throw MaCh3Exception(__FILE__, __LINE__);
   }
-
-  start_adaptive_throw  = GetFromManager<int>(adapt_manager["AdaptionOptions"]["Settings"]["StartThrow"], 10);
-  start_adaptive_update = GetFromManager<int>(adapt_manager["AdaptionOptions"]["Settings"]["StartUpdate"], 0);
-  end_adaptive_update   = GetFromManager<int>(adapt_manager["AdaptionOptions"]["Settings"]["EndUpdate"], 10000);
-  adaptive_update_step  = GetFromManager<int>(adapt_manager["AdaptionOptions"]["Settings"]["UpdateStep"], 100);
-  adaptive_save_n_iterations  = GetFromManager<int>(adapt_manager["AdaptionOptions"]["Settings"]["SaveNIterations"], -1);
-  output_file_name = GetFromManager<std::string>(adapt_manager["AdaptionOptions"]["Settings"]["OutputFileName"], "");
+  auto AdaptSettings = adapt_manager["AdaptionOptions"]["Settings"];
+  start_adaptive_throw  = GetFromManager<int>(AdaptSettings["StartThrow"], 10, __FILE__ , __LINE__);
+  start_adaptive_update = GetFromManager<int>(AdaptSettings["StartUpdate"], 0, __FILE__ , __LINE__);
+  end_adaptive_update   = GetFromManager<int>(AdaptSettings["EndUpdate"], 10000, __FILE__ , __LINE__);
+  adaptive_update_step  = GetFromManager<int>(AdaptSettings["UpdateStep"], 100, __FILE__ , __LINE__);
+  adaptive_save_n_iterations  = GetFromManager<int>(AdaptSettings["SaveNIterations"], -1, __FILE__ , __LINE__);
+  output_file_name = GetFromManager<std::string>(AdaptSettings["OutputFileName"], "", __FILE__ , __LINE__);
 
   // Check for Robbins-Monro adaption
-  use_robbins_monro = GetFromManager<bool>(adapt_manager["AdaptionOptions"]["Settings"]["UseRobbinsMonro"], false);
-  target_acceptance = GetFromManager<double>(adapt_manager["AdaptionOptions"]["Settings"]["TargetAcceptance"], 0.234);
+  use_robbins_monro = GetFromManager<bool>(AdaptSettings["UseRobbinsMonro"], false, __FILE__ , __LINE__);
+  target_acceptance = GetFromManager<double>(AdaptSettings["TargetAcceptance"], 0.234, __FILE__ , __LINE__);
   if (target_acceptance <= 0 || target_acceptance >= 1) {
     MACH3LOG_ERROR("Target acceptance must be in (0,1), got {}", target_acceptance);
     throw MaCh3Exception(__FILE__, __LINE__);
   }
 
-  acceptance_rate_batch_size = GetFromManager<int>(adapt_manager["AdaptionOptions"]["Settings"]["AcceptanceRateBatchSize"], 10000);
-  total_rm_restarts = GetFromManager<int>(adapt_manager["AdaptionOptions"]["Settings"]["TotalRobbinsMonroRestarts"], 0);
+  acceptance_rate_batch_size = GetFromManager<int>(AdaptSettings["AcceptanceRateBatchSize"], 10000, __FILE__ , __LINE__);
+  total_rm_restarts = GetFromManager<int>(AdaptSettings["TotalRobbinsMonroRestarts"], 0, __FILE__ , __LINE__);
   n_rm_restarts = 0;
 
   prev_step_accepted = false; 
@@ -104,7 +106,7 @@ bool AdaptiveMCMCHandler::InitFromConfig(const YAML::Node& adapt_manager, const 
 
   _ParamNames = parameter_names;
 
-  initial_throw_matrix = static_cast<TMatrixDSym*>(throwMatrix->Clone());
+  initial_throw_matrix.reset(static_cast<TMatrixDSym*>(throwMatrix->Clone()));
 
   initial_scale = initial_scale_;
 
@@ -118,19 +120,20 @@ bool AdaptiveMCMCHandler::InitFromConfig(const YAML::Node& adapt_manager, const 
   // We'll use the same start scale for Robbins-Monro as standard adaption
   adaption_scale = 2.38/std::sqrt(GetNumParams()); 
 
+  auto AdaptOptions = adapt_manager["AdaptionOptions"]["Covariance"][matrix_name_str];
   // HH: added ability to define blocks by parameter names
-  bool matrix_blocks_by_name = GetFromManager<bool>(adapt_manager["AdaptionOptions"]["Covariance"][matrix_name_str]["MatrixBlocksByName"], false);
+  bool matrix_blocks_by_name = GetFromManager<bool>(AdaptOptions["MatrixBlocksByName"], false, __FILE__ , __LINE__);
   std::vector<std::vector<int>> matrix_blocks;
   // HH: read blocks by names and convert to indices
   if (matrix_blocks_by_name) {
-    auto matrix_blocks_input = GetFromManager<std::vector<std::vector<std::string>>>(adapt_manager["AdaptionOptions"]["Covariance"][matrix_name_str]["MatrixBlocks"], {{}});
+    auto matrix_blocks_input = GetFromManager<std::vector<std::vector<std::string>>>(AdaptOptions["MatrixBlocks"], {{}}, __FILE__ , __LINE__);
     // Now we need to convert to indices
     for (const auto& block : matrix_blocks_input) {
       auto block_indices = GetParIndicesFromNames(block);
       matrix_blocks.push_back(block_indices);
     }
   } else {
-    matrix_blocks = GetFromManager<std::vector<std::vector<int>>>(adapt_manager["AdaptionOptions"]["Covariance"][matrix_name_str]["MatrixBlocks"], {{}});
+    matrix_blocks = GetFromManager<std::vector<std::vector<int>>>(AdaptOptions["MatrixBlocks"], {{}}, __FILE__ , __LINE__);
   }
   SetAdaptiveBlocks(matrix_blocks);
 
@@ -200,7 +203,6 @@ void AdaptiveMCMCHandler::SaveAdaptiveToFile(const std::string &outFileName,
   if (is_final ||
     (adaptive_save_n_iterations > 0 &&
     ((total_steps - start_adaptive_throw) / adaptive_update_step) % adaptive_save_n_iterations == 0)) {
-
     TFile *outFile = new TFile(outFileName.c_str(), "UPDATE");
     if (outFile->IsZombie()) {
       MACH3LOG_ERROR("Couldn't find {}", outFileName);
@@ -257,7 +259,12 @@ void AdaptiveMCMCHandler::SaveAdaptiveToFile(const std::string &outFileName,
 
     adaptive_to_save->Write(adaptive_cov_name.c_str());
     outMeanVec->Write(mean_vec_name.c_str());
-
+    const int steps_after_adaptation = is_final && total_steps > end_adaptive_update ? total_steps - end_adaptive_update - 1 : 0;
+    // Save the adaptive scale and other metadata so we can pick up where we left off if resuming the chain
+    TParameter<double>((adaptive_cov_name + "_adaptive_scale").c_str(), GetAdaptionScale()).Write();
+    TParameter<int>((adaptive_cov_name + "_covariance_sample_count").c_str(), covariance_samples).Write();
+    // Save the number of steps after adaptation to warn the user of maybe weird behaviour
+    TParameter<int>((adaptive_cov_name + "_steps_after_adaptation").c_str(), steps_after_adaptation).Write();
     // HH: Also save the initial throw matrix for reference
     if (!initial_throw_matrix_saved) {
       std::string initial_cov_name = "0_" + systematicName + std::string("_initial_throw_matrix");
@@ -281,7 +288,8 @@ void AdaptiveMCMCHandler::SaveAdaptiveToFile(const std::string &outFileName,
 void AdaptiveMCMCHandler::SetThrowMatrixFromFile(const std::string& matrix_file_name,
                                                  const std::string& matrix_name,
                                                  const std::string& means_name,
-                                                 bool& use_adaptive) {
+                                                 bool& use_adaptive,
+                                                 bool resume_covariance) {
 // ********************************************
   // Lets you set the throw matrix externally
   // Open file
@@ -325,6 +333,46 @@ void AdaptiveMCMCHandler::SetThrowMatrixFromFile(const std::string& matrix_file_
     use_adaptive = false;
   }
 
+  if (resume_covariance) {
+    // If we are resuming covariance, we need to load the saved adaptive scale, sample count, and steps after adaptation.
+    const auto* saved_adaptive_scale = matrix_file->Get<TParameter<double>>((matrix_name + "_adaptive_scale").c_str());
+    const auto* saved_sample_count = matrix_file->Get<TParameter<int>>((matrix_name + "_covariance_sample_count").c_str());
+    const auto* steps_after_adaptation = matrix_file->Get<TParameter<int>>((matrix_name + "_steps_after_adaptation").c_str());
+
+    if (!means_vector || !saved_adaptive_scale || !saved_sample_count || !steps_after_adaptation ||
+        !std::isfinite(saved_adaptive_scale->GetVal()) || saved_adaptive_scale->GetVal() <= 0. ||
+        saved_sample_count->GetVal() < 1 || adaptive_covariance->GetNrows() != GetNumParams()) {
+      MACH3LOG_ERROR("Cannot resume covariance from {}:{} without matching means and valid restart metadata",
+                     matrix_file_name, matrix_name);
+      throw MaCh3Exception(__FILE__, __LINE__);
+    }
+
+    if (steps_after_adaptation->GetVal() > 0) {
+      // warn user that the previous chain ended with steps after adaptation, so the covariance may differ from where the chain settled
+      MACH3LOG_WARN("Previous chain ended with {} steps after adaptation stopped; resuming covariance with only its {} contributing samples",
+                    steps_after_adaptation->GetVal(), saved_sample_count->GetVal());
+    }
+    adaption_scale = saved_adaptive_scale->GetVal();
+    covariance_samples = saved_sample_count->GetVal();
+    resuming_covariance = true;
+    // Keep the skipped param block in saved units and undo the scale on adapted rows and columns.
+    initial_scale = 1.;
+    for (int i = 0; i < GetNumParams(); ++i) {
+      for (int j = 0; j <= i; ++j) {
+        const bool skip_i = (*_param_skip_adapt_flags)[i];
+        const bool skip_j = (*_param_skip_adapt_flags)[j];
+        // If both parameters are skipped, we just copy the value from the adaptive covariance to the initial throw matrix.
+        if (skip_i && skip_j) {
+          (*initial_throw_matrix)(i, j) = (*adaptive_covariance)(i, j);
+          (*initial_throw_matrix)(j, i) = (*initial_throw_matrix)(i, j);
+        } else {
+          // If only one of the parameters is skipped, we need to take the adaptive scale into account for the non-skipped parameter.
+          (*adaptive_covariance)(i, j) /= (skip_i ? 1. : adaption_scale) * (skip_j ? 1. : adaption_scale);
+          (*adaptive_covariance)(j, i) = (*adaptive_covariance)(i, j);
+        }
+      }
+    }
+  }
   matrix_file->Close();
   MACH3LOG_INFO("Set up matrix from external file");
 }
@@ -333,7 +381,8 @@ void AdaptiveMCMCHandler::SetThrowMatrixFromFile(const std::string& matrix_file_
 void AdaptiveMCMCHandler::UpdateAdaptiveCovariance() {
 // ********************************************
   std::vector<double> par_means_prev = par_means;
-  int steps_post_burn = total_steps - start_adaptive_update;
+  const int steps_post_burn = resuming_covariance ? covariance_samples : total_steps - start_adaptive_update;
+  covariance_samples = steps_post_burn + 1;
 
   prev_step_accepted = false;
 
@@ -406,7 +455,7 @@ bool AdaptiveMCMCHandler::IndivStepScaleAdapt() const {
 }
 
 // ********************************************
-bool AdaptiveMCMCHandler::UpdateMatrixAdapt() {
+bool AdaptiveMCMCHandler::ShouldUpdateMatrixAdapt() {
 // ********************************************
   if(total_steps >= start_adaptive_throw &&
     // Check whether the number of steps is divisible by the adaptive update step
@@ -540,6 +589,20 @@ void AdaptiveMCMCHandler::CalculateRobbinsMonroStepLength() {
 }
 
 // ********************************************
+int AdaptiveMCMCHandler::GetNumberUpdatedParameters() const {
+// ********************************************
+  int n_updating = 0;
+  for (int i = 0; i < static_cast<int>(_fFixedPars->size()); i++)
+  {
+    if (!IsFixed(i) && !(*_param_skip_adapt_flags)[i])
+    {
+      n_updating++;
+    }
+  }
+  return n_updating;
+}
+
+// ********************************************
 void AdaptiveMCMCHandler::UpdateRobbinsMonroScale(){
 // ********************************************
   /* 
@@ -555,17 +618,20 @@ void AdaptiveMCMCHandler::UpdateRobbinsMonroScale(){
   int batch_step;
   if (n_rm_restarts > total_rm_restarts) {
     batch_step = total_steps;
-  }
-  else{
+  } else{
     batch_step = total_steps % acceptance_rate_batch_size;
   }
-
-  int non_fixed_pars = GetNumParams()-GetNFixed();
+  // We need number of params which are actually being updated.
+  // This means we skip non adapt and fixed params
+  int n_adapt_pars = GetNumberUpdatedParameters();
 
   // double root_scale = std::sqrt(adaption_scale);
 
-  /// Update the scale factor for Robbins-Monro adaption [200 is arbitrary for early stability but motivated by paper]
-  double scale_factor = adaption_scale * c_robbins_monro / std::max(200.0, static_cast<double>(batch_step) / non_fixed_pars);
+  /// [200 is arbitrary for early stability but motivated by paper]
+  constexpr double MinRMScale = 200.0;
+  
+  /// Update the scale factor for Robbins-Monro adaption
+  double scale_factor = adaption_scale * c_robbins_monro / std::max(MinRMScale, static_cast<double>(batch_step) / n_adapt_pars);
 
   /// Now we either increase or decrease the scale
   if(prev_step_accepted){
@@ -575,5 +641,3 @@ void AdaptiveMCMCHandler::UpdateRobbinsMonroScale(){
     adaption_scale -= target_acceptance * scale_factor;
   }
 }
-
-} //end adaptive_mcmc

@@ -5,12 +5,12 @@
 #include "Manager/YamlHelper.h"
 #include "Manager/Monitor.h"
 #include "Manager/MaCh3Exception.h"
+#include "Manager/Random.h"
 
 //KS: Joy of forward declaration https://gieseanw.wordpress.com/2018/02/25/the-joys-of-forward-declarations-results-from-the-real-world/
 class TFile;
 
 /// @brief The manager class is responsible for managing configurations and settings.
-/// @see For more details, visit the [Wiki](https://github.com/mach3-software/MaCh3/wiki/01.-Manager-and-config-handling).
 /// @author Ed Atkin
 /// @author Kamil Skwarczynski
 /// @ingroup CoreClasses
@@ -18,7 +18,13 @@ class Manager {
 public:
   /// @brief Constructs a manager object with the specified file name.
   /// @param filename The name of the configuration file.
-  explicit Manager(std::string const &filename);
+  explicit Manager(std::string const &filename)
+  : config(M3OpenConfig(filename)) {
+    FileName = filename;
+
+    Initialise();
+  };
+
   /// @brief Constructs a manager object with the specified YAML
   /// @note This is primarily used when initializing from a previous chain, allowing the creation of a manager instance based embedded YAML in that chain.
   /// @param ConfigNode Actual YAML config
