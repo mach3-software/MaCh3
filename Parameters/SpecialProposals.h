@@ -43,10 +43,18 @@ struct PendingFunctionalFlipProposal {
 /// @author Charlotte Knight
 /// @author Liban Warsame
 struct FlipGroup {
-   /// Indices of parameters with flip symmetry
-   std::vector<int> FlipParameterIndex;  
-   /// Central points around which parameters are flipped
-   std::vector<double> FlipParameterPoint; 
-   /// Formula-driven flips that should be applied when this group flips.
-   std::vector<FunctionalFlipProposal> FunctionalFlipParameters;
+  /// Indices of parameters with flip symmetry
+  std::vector<int> FlipParameterIndex;
+  /// Central points around which parameters are flipped
+  std::vector<double> FlipParameterPoint;
+  /// Formula-driven flips that should be applied when this group flips.
+  std::vector<FunctionalFlipProposal> FunctionalFlipParameters;
+};
+
+/// @brief Struct to hold information about circular parameter, often used for deltaCP
+struct CircularParameter {
+  /// Indices of parameters with circular bounds
+  int BoundsIndex = M3::_BAD_INT_;
+  /// Circular bounds for each parameter (lower, upper)
+  std::pair<double,double> BoundsValues;
 };

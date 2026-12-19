@@ -159,8 +159,11 @@ void ParameterHandlerBase::EnableSpecialProposal(const YAML::Node& param,
   }
 
   if (CircEnabled) {
-    CircularBoundsIndex.push_back(Index);
-    CircularBoundsValues.push_back(circular_bounds);
+    CircularParameter CircPar;
+    CircPar.BoundsIndex = Index;
+    CircPar.BoundsValues = circular_bounds;
+    CircularParams.push_back(std::move(CircPar));
+
     MACH3LOG_INFO("Enabling CircularBounds for parameter {} with range [{}, {}]",
                   GetParFancyName(Index),
                   circular_bounds.first,
@@ -516,10 +519,11 @@ void ParameterHandlerBase::SpecialStepProposal() {
   /// @warning KS: Following Asher comment we do "Step->Circular Bounds->Flip"
 
   // HW It should now automatically set dcp to be with [-pi, pi]
-  for (size_t i = 0; i < CircularBoundsIndex.size(); ++i) {
-    const int index = CircularBoundsIndex[i];
-    if(!IsParameterFixed(index))
-      CircularParBounds(index, CircularBoundsValues[i].first, CircularBoundsValues[i].second);
+  for (size_t i = 0; i < CircularParams.size(); ++i) {
+    const int index = CircularParams[i].BoundsIndex;
+    if(!IsParameterFixed(index)) {
+      CircularParBounds(index, CircularParams[i].BoundsValues.first, CircularParams[i].BoundsValues.second);
+    }
   }
 
   // // Okay now we've done the standard steps, we can add in our nice flips hierarchy flip first

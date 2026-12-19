@@ -474,10 +474,8 @@ class ParameterHandlerBase {
 
   /// @brief Map of flip groups, where the key is the group name and the value is a FlipGroup struct
   std::map<std::string, FlipGroup> FlipGroups;
-  /// Indices of parameters with circular bounds
-  std::vector<int>    CircularBoundsIndex;
-  /// Circular bounds for each parameter (lower, upper)
-  std::vector<std::pair<double,double>> CircularBoundsValues;
+  /// Vector of circular parameters
+  std::vector<CircularParameter> CircularParams;
 
  private:
   /// @brief Toggle fixing parameter at prior values

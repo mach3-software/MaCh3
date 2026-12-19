@@ -2,6 +2,7 @@
 #include <vector>
 #include <string>
 
+#include "Samples/SampleBinningInfo.h"
 #include "Samples/SampleStructs.h"
 #include "Samples/SampleInfo.h"
 #include "Utils/BinningUtils.h"
