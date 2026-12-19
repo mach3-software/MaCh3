@@ -6,16 +6,11 @@
 namespace M3{
     
 /// @brief Function to interpolate 2D graph for Normal Ordering
-double ReweightModule::Graph_interpolateNO(TGraph2D* graph, double theta13, double dm32){
+double ReweightModule::Graph_interpolateNO(TGraph2D* graph, double theta13, double dm32, double xmin, double xmax, double ymin, double ymax){
   if (!graph) {
     MACH3LOG_ERROR("Graph pointer is null");
     throw MaCh3Exception(__FILE__, __LINE__);
   }
-
-  double xmax = graph->GetXmax();
-  double xmin = graph->GetXmin();
-  double ymin = graph->GetYmin();
-  double ymax = graph->GetYmax();
 
   double chiSquared, prior;
 
@@ -30,21 +25,15 @@ double ReweightModule::Graph_interpolateNO(TGraph2D* graph, double theta13, doub
 }
     
 /// @brief Function to interpolate 2D graph for Inverted Ordering
-double ReweightModule::Graph_interpolateIO(TGraph2D* graph, double theta13, double dm32){
+double ReweightModule::Graph_interpolateIO(TGraph2D* graph, double theta13, double dm32, double xmin, double xmax, double ymin, double ymax){
   if (!graph) {
     MACH3LOG_ERROR("Graph pointer is null");
     throw MaCh3Exception(__FILE__, __LINE__);
   }
 
-  double xmax = graph->GetXmax();
-  double xmin = graph->GetXmin();
-  double ymax = graph->GetYmax();
-  double ymin = graph->GetYmin();
-
   // The dm32 value is positive for in the TGraph2D so we should compare the abs value of the -delM32 values to get the chisq
   double mod_dm32 = std::abs(dm32);
   double chiSquared, prior;
-
   if (theta13 < xmax && theta13 > xmin && mod_dm32 < ymax && mod_dm32 > ymin) {
     chiSquared = graph->Interpolate(theta13, mod_dm32);
     prior = std::exp(-0.5 * chiSquared);
@@ -56,20 +45,11 @@ double ReweightModule::Graph_interpolateIO(TGraph2D* graph, double theta13, doub
 }
     
 /// @brief Function to interpolate 1D graph
-double ReweightModule::Graph_interpolate1D(TGraph* graph, double theta13){
+double ReweightModule::Graph_interpolate1D(TGraph* graph, double theta13, double xmin, double xmax){
   /// @todo double check implementation of TGraph interpolation for 1D
   if (!graph) {
     MACH3LOG_ERROR("Graph pointer is null");
     throw MaCh3Exception(__FILE__, __LINE__);
-  }
-
-  double xmax = -999999999;
-  double xmin =  999999999;
-
-  for (int i = 0; i < graph->GetN(); i++) {
-    double x = graph->GetX()[i];
-    if (x > xmax) xmax = x;
-    if (x < xmin) xmin = x;
   }
 
   double chiSquared, prior;
@@ -78,7 +58,7 @@ double ReweightModule::Graph_interpolate1D(TGraph* graph, double theta13){
     chiSquared = graph->Eval(theta13);
     prior = std::exp(-0.5 * chiSquared);
   } else {
-      prior = 0.0;
+    prior = 0.0;
   }
 
   return prior;
@@ -103,6 +83,12 @@ bool ReweightModule::GetParameterInfo(MCMCProcessor* processor, const std::strin
     
 /// @brief Load reweighting setting like 1D or 2D from YAML config
 void ReweightModule::LoadReweightingSettings(std::vector<ReweightConfig>& reweightConfigs, const YAML::Node& reweight_settings) {
+  // Experimental mode: set true only if you intentionally want multi-reweight support.
+  constexpr bool kEnableExperimentalMultiReweight = false;
+  if (kEnableExperimentalMultiReweight) {
+    MACH3LOG_WARN("EXPERIMENTAL multi-reweight mode is enabled. This path is not validated and will break your other plotting scripts");
+  }
+
   // iterate through the keys in the reweighting yaml creating and storing the ReweightConfig as we go
   for (const auto& reweight : reweight_settings) {
     const std::string& reweightKey = reweight.first.as<std::string>();
@@ -119,8 +105,7 @@ void ReweightModule::LoadReweightingSettings(std::vector<ReweightConfig>& reweig
     reweightConfig.name = Get<std::string>(reweightConfigNode["ReweightName"], __FILE__ , __LINE__);
     auto ReweightType = Get<std::string>(reweightConfigNode["ReweightType"], __FILE__ , __LINE__);
     reweightConfig.dimension = Get<int>(reweightConfigNode["ReweightDim"], __FILE__ , __LINE__);
-
-    reweightConfig.weightBranchName = reweightKey;
+    reweightConfig.weightBranchName = kEnableExperimentalMultiReweight ? ("Weight_" + reweightKey) : "Weight";
     reweightConfig.enabled = true;
 
     auto paramNames = Get<std::vector<std::string>>(reweightConfigNode["ReweightVar"], __FILE__ , __LINE__);
@@ -164,43 +149,91 @@ void ReweightModule::LoadReweightingSettings(std::vector<ReweightConfig>& reweig
             continue;
           }
         }
-        else if (ReweightType == "TGraph") {
-          reweightConfig.type = M3::kTGraph;
+        else if (ReweightType == "TGraph" || ReweightType == "TGraph1D") {
+          if(ReweightType == "TGraph") reweightConfig.type = M3::kTGraph;
+          if(ReweightType == "TGraph1D") reweightConfig.type = M3::kTGraph1D;
           // For TGraph reweights, we need the parameter name and the TGraph file and name
-          auto fileName = Get<std::string>(reweightConfigNode["ReweightPrior"]["file"], __FILE__ , __LINE__);
-          auto graphName = Get<std::string>(reweightConfigNode["ReweightPrior"]["graph_name"], __FILE__ , __LINE__);
+          auto priorNode = reweightConfigNode["ReweightPrior"];
+          std::string fileName = GetFromManager<std::string>(priorNode["file"], "", __FILE__ , __LINE__);
+          std::string graphName = GetFromManager<std::string>(priorNode["graph_name"], "", __FILE__ , __LINE__);
+          std::string graphNameNO = GetFromManager<std::string>(priorNode["graph_name_no"], "", __FILE__ , __LINE__);
+          std::string graphNameIO = GetFromManager<std::string>(priorNode["graph_name_io"], "", __FILE__ , __LINE__);
           reweightConfig.fileName = fileName;
           reweightConfig.graphName = graphName;
 
-          if (paramNames.empty() || paramNames.size() != 1 || fileName.empty() || graphName.empty()) {
+          if (paramNames.empty() || paramNames.size() != 1 || fileName.empty()) {
             MACH3LOG_ERROR("Invalid TGraph reweight configuration for {}", reweightKey);
             continue;
           }
 
           // Load the 1D graph
-          MACH3LOG_INFO("Loading 1D constraint from file: {} (graph: {})", reweightConfig.fileName, reweightConfig.graphName);
+          MACH3LOG_INFO("Loading 1D constraint from file: {}", reweightConfig.fileName);
           auto constraintFile = std::unique_ptr<TFile>(TFile::Open(reweightConfig.fileName.c_str(), "READ"));
           if (!constraintFile || constraintFile->IsZombie()) {
             MACH3LOG_ERROR("Failed to open constraint file: {}", reweightConfig.fileName);
             continue;
           }
 
+          const bool useHierarchyGraphs = !graphNameNO.empty() && !graphNameIO.empty();
+          if (useHierarchyGraphs) {
+            std::unique_ptr<TGraph> graphNO(constraintFile->Get<TGraph>(graphNameNO.c_str()));
+            std::unique_ptr<TGraph> graphIO(constraintFile->Get<TGraph>(graphNameIO.c_str()));
+
+            if (!graphNO || !graphIO) {
+              MACH3LOG_ERROR("Failed to load 1D NO/IO graphs: NO='{}', IO='{}'", graphNameNO, graphNameIO);
+              continue;
+            }
+
+            auto clonedGraphNO = static_cast<TGraph*>(graphNO->Clone());
+            clonedGraphNO->SetBit(kCanDelete, true);
+            reweightConfig.graph_NO_1D = std::unique_ptr<TGraph>(clonedGraphNO);
+            reweightConfig.graphNO_1D_xmin = 999999999;
+            reweightConfig.graphNO_1D_xmax = -999999999;
+            for (int i = 0; i < reweightConfig.graph_NO_1D->GetN(); ++i) {
+              const double x = reweightConfig.graph_NO_1D->GetX()[i];
+              if (x < reweightConfig.graphNO_1D_xmin) reweightConfig.graphNO_1D_xmin = x;
+              if (x > reweightConfig.graphNO_1D_xmax) reweightConfig.graphNO_1D_xmax = x;
+            }
+
+            auto clonedGraphIO = static_cast<TGraph*>(graphIO->Clone());
+            clonedGraphIO->SetBit(kCanDelete, true);
+            reweightConfig.graph_IO_1D = std::unique_ptr<TGraph>(clonedGraphIO);
+            reweightConfig.graphIO_1D_xmin = 999999999;
+            reweightConfig.graphIO_1D_xmax = -999999999;
+            for (int i = 0; i < reweightConfig.graph_IO_1D->GetN(); ++i) {
+              const double x = reweightConfig.graph_IO_1D->GetX()[i];
+              if (x < reweightConfig.graphIO_1D_xmin) reweightConfig.graphIO_1D_xmin = x;
+              if (x > reweightConfig.graphIO_1D_xmax) reweightConfig.graphIO_1D_xmax = x;
+            }
+
+            MACH3LOG_INFO("Loaded 1D NO graph: {}", graphNameNO);
+            MACH3LOG_INFO("Loaded 1D IO graph: {}", graphNameIO);
+          } else {
+          if (graphName.empty()) {
+            MACH3LOG_ERROR("Invalid TGraph reweight configuration for {}: missing graph_name or graph_name_no/graph_name_io", reweightKey);
+            continue;
+          }
+
           std::unique_ptr<TGraph> graph(constraintFile->Get<TGraph>(reweightConfig.graphName.c_str()));
           if (graph) {
-            // Create a completely independent copy
-            auto cloned_graph = static_cast<TGraph*>(graph->Clone());
-            cloned_graph->SetBit(kCanDelete, true); // Allow ROOT to delete it when we're done
-            reweightConfig.graph_1D = std::unique_ptr<TGraph>(cloned_graph);
+            auto clonedGraph = static_cast<TGraph*>(graph->Clone());
+            clonedGraph->SetBit(kCanDelete, true);
+            reweightConfig.graph_1D = std::unique_ptr<TGraph>(clonedGraph);
+            reweightConfig.graph1D_xmin = 999999999;
+            reweightConfig.graph1D_xmax = -999999999;
+            for (int i = 0; i < reweightConfig.graph_1D->GetN(); ++i) {
+              const double x = reweightConfig.graph_1D->GetX()[i];
+              if (x < reweightConfig.graph1D_xmin) reweightConfig.graph1D_xmin = x;
+              if (x > reweightConfig.graph1D_xmax) reweightConfig.graph1D_xmax = x;
+            }
             MACH3LOG_INFO("Loaded 1D graph: {}", reweightConfig.graphName);
-          }
-          else {
+          } else {
             MACH3LOG_ERROR("Failed to load graph: {}", reweightConfig.graphName);
             continue;
           }
-      }
-      else {
+        }
+      } else {
         MACH3LOG_ERROR("Unknown 1D reweight type: {} for {}", ReweightType, reweightKey);
-        throw MaCh3Exception(__FILE__, __LINE__);
       }
     }
     else if (reweightConfig.dimension == 2) {
@@ -242,6 +275,10 @@ void ReweightModule::LoadReweightingSettings(std::vector<ReweightConfig>& reweig
             cloned_graph->SetDirectory(nullptr); // Detach from file
             cloned_graph->SetBit(kCanDelete, true); // Allow ROOT to delete it when we're done
             reweightConfig.graph_NO = std::unique_ptr<TGraph2D>(cloned_graph);
+            reweightConfig.graphNO_xmin = reweightConfig.graph_NO->GetXmin();
+            reweightConfig.graphNO_xmax = reweightConfig.graph_NO->GetXmax();
+            reweightConfig.graphNO_ymin = reweightConfig.graph_NO->GetYmin();
+            reweightConfig.graphNO_ymax = reweightConfig.graph_NO->GetYmax();
             MACH3LOG_INFO("Loaded NO graph: {}", graphName_NO);
           } else {
             MACH3LOG_ERROR("Failed to load NO graph: {}", graphName_NO);
@@ -258,6 +295,10 @@ void ReweightModule::LoadReweightingSettings(std::vector<ReweightConfig>& reweig
             cloned_graph->SetDirectory(nullptr); // Detach from file
             cloned_graph->SetBit(kCanDelete, true); // Allow ROOT to delete it when we're done
             reweightConfig.graph_IO = std::unique_ptr<TGraph2D>(cloned_graph);
+            reweightConfig.graphIO_xmin = reweightConfig.graph_IO->GetXmin();
+            reweightConfig.graphIO_xmax = reweightConfig.graph_IO->GetXmax();
+            reweightConfig.graphIO_ymin = reweightConfig.graph_IO->GetYmin();
+            reweightConfig.graphIO_ymax = reweightConfig.graph_IO->GetYmax();
             MACH3LOG_INFO("Loaded IO graph: {}", graphName_IO);
           }
           else {
@@ -284,6 +325,13 @@ void ReweightModule::LoadReweightingSettings(std::vector<ReweightConfig>& reweig
   if (reweightConfigs.empty()) {
     MACH3LOG_ERROR("No valid reweight configurations found in config file");
     throw MaCh3Exception(__FILE__, __LINE__);
+  } else if (!kEnableExperimentalMultiReweight && reweightConfigs.size() > 1) {
+    MACH3LOG_ERROR("Currently only one reweight configuration is supported at a time, found {}", reweightConfigs.size());
+    MACH3LOG_ERROR("To try multi-reweight anyway, set kEnableExperimentalMultiReweight=true in ReweightMCMC.cpp and recompile MaCh3.");
+    throw MaCh3Exception(__FILE__, __LINE__);
+  } else if (kEnableExperimentalMultiReweight && reweightConfigs.size() > 1) {
+    MACH3LOG_WARN("Proceeding with {} reweights in EXPERIMENTAL mode.", reweightConfigs.size());
+    MACH3LOG_WARN("Check your yaml to save as combined or separate weight branches");
   }
 }
     
@@ -319,9 +367,17 @@ double ReweightModule::Get1DWeight(const ReweightConfig& rwConfig, const std::ma
       }
       weight *= new_prior/old_prior;
     }
-  } else if (rwConfig.type == M3::kTGraph) {
+  } else if (rwConfig.type == M3::kTGraph || rwConfig.type == M3::kTGraph1D) {
     double paramValue = paramValues.at(rwConfig.paramNames.at(0));
-    weight = Graph_interpolate1D(rwConfig.graph_1D.get(), paramValue);
+    if (rwConfig.graph_NO_1D && rwConfig.graph_IO_1D) {
+      if (paramValue >= 0.0) {
+        weight = Graph_interpolate1D(rwConfig.graph_NO_1D.get(), paramValue, rwConfig.graphNO_1D_xmin, rwConfig.graphNO_1D_xmax);
+      } else {
+        weight = Graph_interpolate1D(rwConfig.graph_IO_1D.get(), paramValue, rwConfig.graphIO_1D_xmin, rwConfig.graphIO_1D_xmax);
+      }
+    } else {
+      weight = Graph_interpolate1D(rwConfig.graph_1D.get(), paramValue, rwConfig.graph1D_xmin, rwConfig.graph1D_xmax);
+    }
   }
   return weight;
 }
@@ -335,7 +391,7 @@ double ReweightModule::Get2DWeight(const ReweightConfig& rwConfig, const std::ma
     if (dm32 > 0) {
       // Normal Ordering
       if (rwConfig.graph_NO) {
-        weight = Graph_interpolateNO(rwConfig.graph_NO.get(), theta13, dm32);
+        weight = Graph_interpolateNO(rwConfig.graph_NO.get(), theta13, dm32, rwConfig.graphNO_xmin, rwConfig.graphNO_xmax, rwConfig.graphNO_ymin, rwConfig.graphNO_ymax);
       } else {
         MACH3LOG_ERROR("NO graph not available for {}", rwConfig.key);
         weight = 0.0;
@@ -343,7 +399,7 @@ double ReweightModule::Get2DWeight(const ReweightConfig& rwConfig, const std::ma
     } else {
       // Inverted Ordering
       if (rwConfig.graph_IO) {
-        weight = Graph_interpolateIO(rwConfig.graph_IO.get(), theta13, dm32);
+        weight = Graph_interpolateIO(rwConfig.graph_IO.get(), theta13, dm32, rwConfig.graphIO_xmin, rwConfig.graphIO_xmax, rwConfig.graphIO_ymin, rwConfig.graphIO_ymax);
       } else {
         MACH3LOG_ERROR("IO graph not available for {}", rwConfig.key);
         weight = 0.0;
@@ -362,12 +418,30 @@ double ReweightModule::Get2DWeight(const ReweightConfig& rwConfig, const std::ma
 void ReweightModule::ReweightMCMC(const std::string& configFile, const std::string& inputFile){
   MACH3LOG_INFO("File for reweighting: {} with config {}", inputFile, configFile);
   // Load configuration
-  YAML::Node reweight_yaml = M3OpenConfig(configFile);
-  YAML::Node reweight_settings = reweight_yaml["ReweightMCMC"];
+  const YAML::Node reweight_yaml = M3OpenConfig(configFile);
+  const YAML::Node reweight_config = reweight_yaml["ReweightMCMC"];
+  const YAML::Node weight_configs = reweight_config["WeightConfigs"];
+  const bool legacy_config = !weight_configs.IsDefined();
+  const YAML::Node reweight_settings = legacy_config ? reweight_config : weight_configs;
+  const YAML::Node configured_settings = reweight_config["Settings"];
+  const YAML::Node general_settings = configured_settings ? configured_settings : YAML::Node(YAML::NodeType::Map);
+  if (!reweight_settings.IsMap() || !general_settings.IsMap()) {
+    MACH3LOG_ERROR("ReweightMCMC configuration and settings must be maps");
+    throw MaCh3Exception(__FILE__, __LINE__);
+  }
+  if (legacy_config) {
+    MACH3LOG_INFO("Using legacy ReweightMCMC configuration layout");
+  }
+
+  const bool combineWeights = GetFromManager<bool>(general_settings["CombineReweights"], legacy_config, __FILE__ , __LINE__);
+  if (combineWeights) {
+    MACH3LOG_WARN("CombineWeights is enabled, final weight will be product of all individual weights. This is EXPERIMENTAL and may not be validated, use with caution.");
+  } else {
+    MACH3LOG_WARN("CombineWeights is disabled, all weights will appear in the output file and this may break your plotting/processing scripts!");
+  }
 
   // Parse all reweight configurations first
   std::vector<ReweightConfig> reweightConfigs;
-
   LoadReweightingSettings(reweightConfigs, reweight_settings);
 
   // Create MCMCProcessor to get parameter information
@@ -413,7 +487,7 @@ void ReweightModule::ReweightMCMC(const std::string& configFile, const std::stri
   bool asimovfit = GetFromManager<bool>(Settings["General"]["Asimov"], false, __FILE__ , __LINE__);
   if (asimovfit) {
     MACH3LOG_WARN("MCMC chain was produced from an Asimov fit");
-    MACH3LOG_WARN("ReweightMCMC does not currently handle Asimov shifting, results may be incorrect!");
+    MACH3LOG_WARN("ReweightMCMC does not currently handle Asimov shifting, results may be incorrect depending on what you want from me!");
   } else {
     MACH3LOG_INFO("Not an Asimov fit, proceeding with reweighting");
   }
@@ -479,6 +553,10 @@ void ReweightModule::ReweightMCMC(const std::string& configFile, const std::stri
         auto idx = processor->GetParamIndexFromName(paramName);
         auto BranchName = processor->GetBranchNames()[idx];
         inTree->SetBranchAddress(BranchName, &paramValues[paramName]);
+        if (inTree->SetBranchAddress(BranchName, &paramValues[paramName]) < 0) {
+          MACH3LOG_ERROR("Cannot read branch {} for parameter {}", BranchName, paramName);
+          throw MaCh3Exception(__FILE__, __LINE__);
+        }
       }
     }
   }
@@ -487,23 +565,36 @@ void ReweightModule::ReweightMCMC(const std::string& configFile, const std::stri
   std::map<std::string, double> weights;
   std::map<std::string, TBranch*> weightBranches;
 
-  for (const auto& rwConfig : reweightConfigs) {
-    weights[rwConfig.weightBranchName] = 1.0;
-    weightBranches[rwConfig.weightBranchName] = outTree->Branch(rwConfig.weightBranchName.c_str(), &weights[rwConfig.weightBranchName], (rwConfig.weightBranchName + "/D").c_str());
-    MACH3LOG_INFO("Added weight branch: {}", rwConfig.weightBranchName);
+  if (combineWeights){
+    weights["CombinedWeight"] = 1.0;
+    weightBranches["CombinedWeight"] = outTree->Branch("Weight", &weights["CombinedWeight"], "Weight/D");
+    MACH3LOG_INFO("Added combined weight branch: Weight");
+  } else {
+    for (const auto& rwConfig : reweightConfigs) {
+      weights[rwConfig.weightBranchName] = 1.0;
+      weightBranches[rwConfig.weightBranchName] = outTree->Branch(
+        rwConfig.weightBranchName.c_str(), &weights[rwConfig.weightBranchName],
+        (rwConfig.weightBranchName + "/D").c_str());
+      MACH3LOG_INFO("Added weight branch: {}", rwConfig.weightBranchName);
+    }
   }
-
   // For 2D reweight and non-gaussian (ie TGraph) 1D reweight we need to do it ourselves
   // Process all entries
   Long64_t nEntries = inTree->GetEntries();
+  const Long64_t progressStep = (nEntries >= 20) ? (nEntries / 20) : 1;
   MACH3LOG_INFO("Processing {} entries", nEntries);
 
   /// @todo add tracking for how many events are outside the graph ranges for diagnostics DWR
   for (Long64_t i = 0; i < nEntries; ++i) {
-    if(i % (nEntries/20) == 0) M3::Utils::PrintProgressBar(i, nEntries);
+    if (gVerboseLogging && nEntries > 100000 && (i % 100000 == 0)) {
+      MACH3LOG_INFO("Reweight progress (posteriors): entry {}/{}", i, nEntries);
+    }
+    if (i % progressStep == 0) M3::Utils::PrintProgressBar(i, nEntries);
 
     inTree->GetEntry(i);
 
+    // reset combined weight for this entry
+    double combinedWeight = 1.0;
     // Calculate weights for all configurations
     for (const auto& rwConfig : reweightConfigs) {
       double weight = 1.0;
@@ -512,7 +603,15 @@ void ReweightModule::ReweightMCMC(const std::string& configFile, const std::stri
       } else if (rwConfig.dimension == 2) {
         weight = Get2DWeight(rwConfig, paramValues);
       }
-      weights[rwConfig.weightBranchName] = weight;
+
+      if (combineWeights) {
+        combinedWeight *= weight;
+      } else {
+        weights[rwConfig.weightBranchName] = weight;
+      }
+    } // end loop over weights
+    if (combineWeights) {
+      weights["CombinedWeight"] = combinedWeight;
     }
     // Fill the output tree
     outTree->Fill();
@@ -544,10 +643,17 @@ MaCh3ArgumentParser* ReweightModule::get_parser(){
   .help("Config file.")
   .metavar("CONFIG")
   .required();
+
   m_parser->add_argument("mcmc-output")
   .help("MCMC chain root file.")
   .metavar("MCMC_CHAIN")
   .required();
+
+  m_parser->add_argument("-v", "--verbose")
+  .help("Enable verbose progress logging (prints every 100000 entries).")
+  .default_value(false)
+  .implicit_value(true);
+
   return m_parser.get();
 }
     
@@ -556,6 +662,11 @@ int ReweightModule::Run() {
 
   std::string filename = m_parser->get<std::string>("mcmc-output");
   std::string config = m_parser->get<std::string>("config");
+
+  if (m_parser->get<bool>("--verbose")) {
+    gVerboseLogging = true;
+    MACH3LOG_INFO("Verbose progress logging enabled (prints every 100000 entries)");
+  }
 
   ReweightMCMC(config, filename);
 
