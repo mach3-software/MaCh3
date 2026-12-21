@@ -1,0 +1,5 @@
+<map id="CLI/Modules/ConfigModule.hpp" name="CLI/Modules/ConfigModule.hpp">
+<area shape="rect" id="node1" title="MaCh3 installation and build configuration subcommand." alt="" coords="49,5,254,32"/>
+<area shape="rect" id="node2" href="$mach3_8cpp.html" title="Main entry point for the MaCh3 command&#45;line interface." alt="" coords="5,80,116,107"/>
+<area shape="rect" id="node3" href="$ConfigModule_8cpp.html" title="Reports MaCh3 installation and build configuration." alt="" coords="141,80,346,107"/>
+</map>
