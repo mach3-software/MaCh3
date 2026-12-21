@@ -155,6 +155,14 @@ Functions</h2></td></tr>
 <tr class="memitem:ad6688220105d96b4fdbcf3f9e839beb7"><td class="memItemLeft" align="right" valign="top">size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="gpuUtils_8cuh.html#ad6688220105d96b4fdbcf3f9e839beb7">GetSharedMemoryPerBlock</a> (const int device=0)</td></tr>
 <tr class="memdesc:ad6688220105d96b4fdbcf3f9e839beb7"><td class="mdescLeft">&#160;</td><td class="mdescRight">KS: Returns the maximum shared memory per block for a given GPU device.  <a href="gpuUtils_8cuh.html#ad6688220105d96b4fdbcf3f9e839beb7">More...</a><br /></td></tr>
 <tr class="separator:ad6688220105d96b4fdbcf3f9e839beb7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aed7553a46939438445936910963e37b8"><td class="memTemplParams" colspan="2">template&lt;typename T &gt; </td></tr>
+<tr class="memitem:aed7553a46939438445936910963e37b8"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespaceM3.html#aed7553a46939438445936910963e37b8">M3::CopyToGPUAsFloat</a> (float *device_dst, const T *host_src, const size_t n, const size_t chunk_elems=(1u&lt;&lt; 22))</td></tr>
+<tr class="memdesc:aed7553a46939438445936910963e37b8"><td class="mdescLeft">&#160;</td><td class="mdescRight">KS: We generally try to use floats on the GPU, however on the CPU we usually support both float and double. This converts (if needed) and copies in chunks, depending on whether T is double or float.  <a href="namespaceM3.html#aed7553a46939438445936910963e37b8">More...</a><br /></td></tr>
+<tr class="separator:aed7553a46939438445936910963e37b8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a16dc5a1579d559e7fb08ea32e52c4d5b"><td class="memTemplParams" colspan="2">template&lt;typename T &gt; </td></tr>
+<tr class="memitem:a16dc5a1579d559e7fb08ea32e52c4d5b"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespaceM3.html#a16dc5a1579d559e7fb08ea32e52c4d5b">M3::CopyFromGPUAsFloat</a> (T *host_dst, const float *device_src, float *host_tmp, const size_t n)</td></tr>
+<tr class="memdesc:a16dc5a1579d559e7fb08ea32e52c4d5b"><td class="mdescLeft">&#160;</td><td class="mdescRight">KS: GPU computes in float, while the CPU side may be float or double (<a class="el" href="namespaceM3.html#a56237bdae03e917fa4cd332944557bc5">M3::float_t</a>). Copies n floats device -&gt; host and converts to T if needed.  <a href="namespaceM3.html#a16dc5a1579d559e7fb08ea32e52c4d5b">More...</a><br /></td></tr>
+<tr class="separator:a16dc5a1579d559e7fb08ea32e52c4d5b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Common CUDA utilities and definitions for shared GPU functionality. </p>
@@ -651,6 +659,7 @@ Kamil Skwarczynski </dd></dl>
         <select id="versionSelector" onchange="window.location.href=this.value" style="padding: 5px; border-radius: 4px; border: 1px solid #ccc;">
             <option value="">-- Select --</option>
             <option value="https://mach3-software.github.io/MaCh3/">develop</option>
+            <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.8.0/index.html">v2.8.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.7.0/index.html">v2.7.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.6.0/index.html">v2.6.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.5.0/index.html">v2.5.0</option>

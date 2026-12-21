@@ -210,6 +210,17 @@ Functions</h2></td></tr>
 <tr class="memitem:ad501f876b26ca2cef7bb5f434deaffb8"><td class="memTemplItemLeft" align="right" valign="top">constexpr T&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespaceM3.html#ad501f876b26ca2cef7bb5f434deaffb8">fmaf_t</a> (T x, T y, T z)</td></tr>
 <tr class="memdesc:ad501f876b26ca2cef7bb5f434deaffb8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Function template for fused multiply-add.  <a href="namespaceM3.html#ad501f876b26ca2cef7bb5f434deaffb8">More...</a><br /></td></tr>
 <tr class="separator:ad501f876b26ca2cef7bb5f434deaffb8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aed7553a46939438445936910963e37b8"><td class="memTemplParams" colspan="2">template&lt;typename T &gt; </td></tr>
+<tr class="memitem:aed7553a46939438445936910963e37b8"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespaceM3.html#aed7553a46939438445936910963e37b8">CopyToGPUAsFloat</a> (float *device_dst, const T *host_src, const size_t n, const size_t chunk_elems=(1u&lt;&lt; 22))</td></tr>
+<tr class="memdesc:aed7553a46939438445936910963e37b8"><td class="mdescLeft">&#160;</td><td class="mdescRight">KS: We generally try to use floats on the GPU, however on the CPU we usually support both float and double. This converts (if needed) and copies in chunks, depending on whether T is double or float.  <a href="namespaceM3.html#aed7553a46939438445936910963e37b8">More...</a><br /></td></tr>
+<tr class="separator:aed7553a46939438445936910963e37b8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a16dc5a1579d559e7fb08ea32e52c4d5b"><td class="memTemplParams" colspan="2">template&lt;typename T &gt; </td></tr>
+<tr class="memitem:a16dc5a1579d559e7fb08ea32e52c4d5b"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespaceM3.html#a16dc5a1579d559e7fb08ea32e52c4d5b">CopyFromGPUAsFloat</a> (T *host_dst, const float *device_src, float *host_tmp, const size_t n)</td></tr>
+<tr class="memdesc:a16dc5a1579d559e7fb08ea32e52c4d5b"><td class="mdescLeft">&#160;</td><td class="mdescRight">KS: GPU computes in float, while the CPU side may be float or double (<a class="el" href="namespaceM3.html#a56237bdae03e917fa4cd332944557bc5">M3::float_t</a>). Copies n floats device -&gt; host and converts to T if needed.  <a href="namespaceM3.html#a16dc5a1579d559e7fb08ea32e52c4d5b">More...</a><br /></td></tr>
+<tr class="separator:a16dc5a1579d559e7fb08ea32e52c4d5b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:add0fcc542601672c7baee695524004fe"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceM3.html#add0fcc542601672c7baee695524004fe">SetLoggerSink</a> (const std::string &amp;name, bool overwrite)</td></tr>
+<tr class="memdesc:add0fcc542601672c7baee695524004fe"><td class="mdescLeft">&#160;</td><td class="mdescRight">Attach a file sink to the default spdlog logger so all log output is also written to a text file.  <a href="namespaceM3.html#add0fcc542601672c7baee695524004fe">More...</a><br /></td></tr>
+<tr class="separator:add0fcc542601672c7baee695524004fe"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ad1896bacf74c409a461dd1ea43f8bc99"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceM3.html#ad1896bacf74c409a461dd1ea43f8bc99">GetNThreads</a> ()</td></tr>
 <tr class="memdesc:ad1896bacf74c409a461dd1ea43f8bc99"><td class="mdescLeft">&#160;</td><td class="mdescRight">number of threads which we need for example for TRandom3  <a href="namespaceM3.html#ad1896bacf74c409a461dd1ea43f8bc99">More...</a><br /></td></tr>
 <tr class="separator:ad1896bacf74c409a461dd1ea43f8bc99"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -552,24 +563,24 @@ Variables</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="Monitor_8cpp_source.html#l00382">382</a> of file <a class="el" href="Monitor_8cpp_source.html">Monitor.cpp</a>.</p>
-<div class="fragment"><div class="line"><a name="l00382"></a><span class="lineno">  382</span>&#160;                                  {</div>
-<div class="line"><a name="l00383"></a><span class="lineno">  383</span>&#160;<span class="comment">// ***************************************************************************</span></div>
-<div class="line"><a name="l00384"></a><span class="lineno">  384</span>&#160;  <span class="comment">//KS:Most inputs are in ${MACH3}/inputs/blarb.root</span></div>
-<div class="line"><a name="l00385"></a><span class="lineno">  385</span>&#160;  <span class="keywordflow">if</span> (std::getenv(<span class="stringliteral">&quot;MACH3&quot;</span>) == <span class="keyword">nullptr</span>) {</div>
-<div class="line"><a name="l00386"></a><span class="lineno">  386</span>&#160;    <a class="code" href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a>(<span class="stringliteral">&quot;MACH3 is not defined&quot;</span>);</div>
-<div class="line"><a name="l00387"></a><span class="lineno">  387</span>&#160;    <a class="code" href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a>(<span class="stringliteral">&quot;Please source your setup script&quot;</span>);</div>
-<div class="line"><a name="l00388"></a><span class="lineno">  388</span>&#160;    <a class="code" href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a>(<span class="stringliteral">&quot;Read more: https://mach3-software.github.io/MaCh3/FAQ.html&quot;</span>);</div>
-<div class="line"><a name="l00389"></a><span class="lineno">  389</span>&#160;    <span class="keywordflow">throw</span> <a class="code" href="classMaCh3Exception.html">MaCh3Exception</a>(__FILE__, __LINE__);</div>
-<div class="line"><a name="l00390"></a><span class="lineno">  390</span>&#160;  }</div>
-<div class="line"><a name="l00391"></a><span class="lineno">  391</span>&#160; </div>
-<div class="line"><a name="l00392"></a><span class="lineno">  392</span>&#160;  std::string MaCh3Path = std::string(std::getenv(<span class="stringliteral">&quot;MACH3&quot;</span>)) + <span class="stringliteral">&quot;/&quot;</span>;</div>
-<div class="line"><a name="l00393"></a><span class="lineno">  393</span>&#160;   <span class="comment">// Check if FilePath does NOT start with MaCh3Path</span></div>
-<div class="line"><a name="l00394"></a><span class="lineno">  394</span>&#160;  <span class="keywordflow">if</span> (FilePath.find(MaCh3Path) != 0) {</div>
-<div class="line"><a name="l00395"></a><span class="lineno">  395</span>&#160;    FilePath.insert(0, MaCh3Path);</div>
-<div class="line"><a name="l00396"></a><span class="lineno">  396</span>&#160;  }</div>
-<div class="line"><a name="l00397"></a><span class="lineno">  397</span>&#160;}</div>
-<div class="ttc" id="aMaCh3Logger_8h_html_a61052119a625282d0ec6d4a97adf3ee2"><div class="ttname"><a href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a></div><div class="ttdeci">#define MACH3LOG_ERROR</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00037">MaCh3Logger.h:37</a></div></div>
+<p class="definition">Definition at line <a class="el" href="Monitor_8cpp_source.html#l00394">394</a> of file <a class="el" href="Monitor_8cpp_source.html">Monitor.cpp</a>.</p>
+<div class="fragment"><div class="line"><a name="l00394"></a><span class="lineno">  394</span>&#160;                                  {</div>
+<div class="line"><a name="l00395"></a><span class="lineno">  395</span>&#160;<span class="comment">// ***************************************************************************</span></div>
+<div class="line"><a name="l00396"></a><span class="lineno">  396</span>&#160;  <span class="comment">//KS:Most inputs are in ${MACH3}/inputs/blarb.root</span></div>
+<div class="line"><a name="l00397"></a><span class="lineno">  397</span>&#160;  <span class="keywordflow">if</span> (std::getenv(<span class="stringliteral">&quot;MACH3&quot;</span>) == <span class="keyword">nullptr</span>) {</div>
+<div class="line"><a name="l00398"></a><span class="lineno">  398</span>&#160;    <a class="code" href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a>(<span class="stringliteral">&quot;MACH3 is not defined&quot;</span>);</div>
+<div class="line"><a name="l00399"></a><span class="lineno">  399</span>&#160;    <a class="code" href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a>(<span class="stringliteral">&quot;Please source your setup script&quot;</span>);</div>
+<div class="line"><a name="l00400"></a><span class="lineno">  400</span>&#160;    <a class="code" href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a>(<span class="stringliteral">&quot;Read more: https://mach3-software.github.io/MaCh3/FAQ.html&quot;</span>);</div>
+<div class="line"><a name="l00401"></a><span class="lineno">  401</span>&#160;    <span class="keywordflow">throw</span> <a class="code" href="classMaCh3Exception.html">MaCh3Exception</a>(__FILE__, __LINE__);</div>
+<div class="line"><a name="l00402"></a><span class="lineno">  402</span>&#160;  }</div>
+<div class="line"><a name="l00403"></a><span class="lineno">  403</span>&#160; </div>
+<div class="line"><a name="l00404"></a><span class="lineno">  404</span>&#160;  std::string MaCh3Path = std::string(std::getenv(<span class="stringliteral">&quot;MACH3&quot;</span>)) + <span class="stringliteral">&quot;/&quot;</span>;</div>
+<div class="line"><a name="l00405"></a><span class="lineno">  405</span>&#160;   <span class="comment">// Check if FilePath does NOT start with MaCh3Path</span></div>
+<div class="line"><a name="l00406"></a><span class="lineno">  406</span>&#160;  <span class="keywordflow">if</span> (FilePath.find(MaCh3Path) != 0) {</div>
+<div class="line"><a name="l00407"></a><span class="lineno">  407</span>&#160;    FilePath.insert(0, MaCh3Path);</div>
+<div class="line"><a name="l00408"></a><span class="lineno">  408</span>&#160;  }</div>
+<div class="line"><a name="l00409"></a><span class="lineno">  409</span>&#160;}</div>
+<div class="ttc" id="aMaCh3Logger_8h_html_a61052119a625282d0ec6d4a97adf3ee2"><div class="ttname"><a href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a></div><div class="ttdeci">#define MACH3LOG_ERROR</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00038">MaCh3Logger.h:38</a></div></div>
 <div class="ttc" id="aclassMaCh3Exception_html"><div class="ttname"><a href="classMaCh3Exception.html">MaCh3Exception</a></div><div class="ttdoc">Custom exception class used throughout MaCh3.</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Exception_8h_source.html#l00023">MaCh3Exception.h:23</a></div></div>
 </div><!-- fragment -->
 </div>
@@ -702,7 +713,7 @@ Variables</h2></td></tr>
 <div class="line"><a name="l00302"></a><span class="lineno">  302</span>&#160;  outFile.close();</div>
 <div class="line"><a name="l00303"></a><span class="lineno">  303</span>&#160;}</div>
 <div class="ttc" id="aYamlHelper_8h_html_aae72fb06a391f1073add5eed6c6485dd"><div class="ttname"><a href="YamlHelper_8h.html#aae72fb06a391f1073add5eed6c6485dd">YAMLtoSTRING</a></div><div class="ttdeci">std::string YAMLtoSTRING(const YAML::Node &amp;node)</div><div class="ttdoc">KS: Convert a YAML node to a string representation.</div><div class="ttdef"><b>Definition:</b> <a href="YamlHelper_8h_source.html#l00111">YamlHelper.h:111</a></div></div>
-<div class="ttc" id="anamespaceM3_1_1Utils_html_a9c1c1d6d38585550e356e7d36bfdb704"><div class="ttname"><a href="namespaceM3_1_1Utils.html#a9c1c1d6d38585550e356e7d36bfdb704">M3::Utils::FormatDouble</a></div><div class="ttdeci">std::string FormatDouble(const double value, const int precision)</div><div class="ttdoc">Convert double into string for precision, useful for playing with yaml if you don't want to have in c...</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00773">SampleStructs.h:773</a></div></div>
+<div class="ttc" id="anamespaceM3_1_1Utils_html_a9c1c1d6d38585550e356e7d36bfdb704"><div class="ttname"><a href="namespaceM3_1_1Utils.html#a9c1c1d6d38585550e356e7d36bfdb704">M3::Utils::FormatDouble</a></div><div class="ttdeci">std::string FormatDouble(const double value, const int precision)</div><div class="ttdoc">Convert double into string for precision, useful for playing with yaml if you don't want to have in c...</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00225">SampleStructs.h:225</a></div></div>
 <div class="ttc" id="anamespaceM3_html_a68ab9b6b3d413a94604c740208c7895d"><div class="ttname"><a href="namespaceM3.html#a68ab9b6b3d413a94604c740208c7895d">M3::FixSampleNamesQuotes</a></div><div class="ttdeci">void FixSampleNamesQuotes(std::string &amp;yamlStr)</div><div class="ttdoc">KS: Yaml emitter has problem and drops &quot;&quot;, if you have special signs in you like * then there is prob...</div><div class="ttdef"><b>Definition:</b> <a href="ParameterHandlerUtils_8h_source.html#l00197">ParameterHandlerUtils.h:197</a></div></div>
 </div><!-- fragment -->
 </div>
@@ -905,6 +916,146 @@ Variables</h2></td></tr>
 <div class="line"><a name="l00058"></a><span class="lineno">   58</span>&#160;    <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
 <div class="line"><a name="l00059"></a><span class="lineno">   59</span>&#160;  }</div>
 <div class="line"><a name="l00060"></a><span class="lineno">   60</span>&#160;}</div>
+</div><!-- fragment -->
+</div>
+</div>
+<a id="a16dc5a1579d559e7fb08ea32e52c4d5b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a16dc5a1579d559e7fb08ea32e52c4d5b">&#9670;&nbsp;</a></span>CopyFromGPUAsFloat()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void M3::CopyFromGPUAsFloat </td>
+          <td>(</td>
+          <td class="paramtype">T *&#160;</td>
+          <td class="paramname"><em>host_dst</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const float *&#160;</td>
+          <td class="paramname"><em>device_src</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float *&#160;</td>
+          <td class="paramname"><em>host_tmp</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const size_t&#160;</td>
+          <td class="paramname"><em>n</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>KS: GPU computes in float, while the CPU side may be float or double (<a class="el" href="namespaceM3.html#a56237bdae03e917fa4cd332944557bc5">M3::float_t</a>). Copies n floats device -&gt; host and converts to T if needed. </p>
+
+<p class="definition">Definition at line <a class="el" href="gpuUtils_8cuh_source.html#l00124">124</a> of file <a class="el" href="gpuUtils_8cuh_source.html">gpuUtils.cuh</a>.</p>
+<div class="fragment"><div class="line"><a name="l00124"></a><span class="lineno">  124</span>&#160;                                                                                                      {</div>
+<div class="line"><a name="l00125"></a><span class="lineno">  125</span>&#160;  <span class="keywordflow">if</span> constexpr (std::is_same_v&lt;T, float&gt;) {</div>
+<div class="line"><a name="l00126"></a><span class="lineno">  126</span>&#160;    <span class="comment">// No conversion, copy straight into the destination</span></div>
+<div class="line"><a name="l00127"></a><span class="lineno">  127</span>&#160;    cudaMemcpy(host_dst, device_src, n * <span class="keyword">sizeof</span>(<span class="keywordtype">float</span>), cudaMemcpyDeviceToHost);</div>
+<div class="line"><a name="l00128"></a><span class="lineno">  128</span>&#160;    <a class="code" href="gpuUtils_8cuh.html#a0345e89c96b417069f1e64674cc77318">CudaCheckError</a>();</div>
+<div class="line"><a name="l00129"></a><span class="lineno">  129</span>&#160;  } <span class="keywordflow">else</span> {</div>
+<div class="line"><a name="l00130"></a><span class="lineno">  130</span>&#160;    cudaMemcpy(host_tmp, device_src, n * <span class="keyword">sizeof</span>(<span class="keywordtype">float</span>), cudaMemcpyDeviceToHost);</div>
+<div class="line"><a name="l00131"></a><span class="lineno">  131</span>&#160;    <a class="code" href="gpuUtils_8cuh.html#a0345e89c96b417069f1e64674cc77318">CudaCheckError</a>();</div>
+<div class="line"><a name="l00132"></a><span class="lineno">  132</span>&#160;    <span class="keywordflow">for</span> (<span class="keywordtype">long</span> <span class="keywordtype">long</span> i = 0; i &lt; static_cast&lt;long long&gt;(n); ++i) {</div>
+<div class="line"><a name="l00133"></a><span class="lineno">  133</span>&#160;      host_dst[i] = <span class="keyword">static_cast&lt;</span>T<span class="keyword">&gt;</span>(host_tmp[i]);</div>
+<div class="line"><a name="l00134"></a><span class="lineno">  134</span>&#160;    }</div>
+<div class="line"><a name="l00135"></a><span class="lineno">  135</span>&#160;  }</div>
+<div class="line"><a name="l00136"></a><span class="lineno">  136</span>&#160;}</div>
+<div class="ttc" id="agpuUtils_8cuh_html_a0345e89c96b417069f1e64674cc77318"><div class="ttname"><a href="gpuUtils_8cuh.html#a0345e89c96b417069f1e64674cc77318">CudaCheckError</a></div><div class="ttdeci">#define CudaCheckError()</div><div class="ttdef"><b>Definition:</b> <a href="gpuUtils_8cuh_source.html#l00022">gpuUtils.cuh:22</a></div></div>
+</div><!-- fragment -->
+</div>
+</div>
+<a id="aed7553a46939438445936910963e37b8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aed7553a46939438445936910963e37b8">&#9670;&nbsp;</a></span>CopyToGPUAsFloat()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T &gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname">void M3::CopyToGPUAsFloat </td>
+          <td>(</td>
+          <td class="paramtype">float *&#160;</td>
+          <td class="paramname"><em>device_dst</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const T *&#160;</td>
+          <td class="paramname"><em>host_src</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const size_t&#160;</td>
+          <td class="paramname"><em>n</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const size_t&#160;</td>
+          <td class="paramname"><em>chunk_elems</em> = <code>(1u&#160;&lt;&lt;&#160;22)</code>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>KS: We generally try to use floats on the GPU, however on the CPU we usually support both float and double. This converts (if needed) and copies in chunks, depending on whether T is double or float. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">device_dst</td><td>Variable to which we copy to, lives on GPU </td></tr>
+    <tr><td class="paramname">host_src</td><td>Variable from which we copy, lives on CPU </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="gpuUtils_8cuh_source.html#l00100">100</a> of file <a class="el" href="gpuUtils_8cuh_source.html">gpuUtils.cuh</a>.</p>
+<div class="fragment"><div class="line"><a name="l00101"></a><span class="lineno">  101</span>&#160;                                                                             {</div>
+<div class="line"><a name="l00102"></a><span class="lineno">  102</span>&#160;  <span class="keywordflow">if</span> constexpr (std::is_same_v&lt;T, float&gt;) {</div>
+<div class="line"><a name="l00103"></a><span class="lineno">  103</span>&#160;    <span class="comment">// No conversion needed, copy straight from the source</span></div>
+<div class="line"><a name="l00104"></a><span class="lineno">  104</span>&#160;    cudaMemcpy(device_dst, host_src, n * <span class="keyword">sizeof</span>(<span class="keywordtype">float</span>), cudaMemcpyHostToDevice);</div>
+<div class="line"><a name="l00105"></a><span class="lineno">  105</span>&#160;    <a class="code" href="gpuUtils_8cuh.html#a0345e89c96b417069f1e64674cc77318">CudaCheckError</a>();</div>
+<div class="line"><a name="l00106"></a><span class="lineno">  106</span>&#160;  } <span class="keywordflow">else</span> {</div>
+<div class="line"><a name="l00107"></a><span class="lineno">  107</span>&#160;    <span class="comment">// KS: We copy memory in chunks, it might be bit slower but if we copy huge a few GB stuff to GPU</span></div>
+<div class="line"><a name="l00108"></a><span class="lineno">  108</span>&#160;    <span class="comment">// better to do in smaller parts to avoid creating in instant HUGE allocation</span></div>
+<div class="line"><a name="l00109"></a><span class="lineno">  109</span>&#160;    std::vector&lt;float&gt; staging(std::min(chunk_elems, n));</div>
+<div class="line"><a name="l00110"></a><span class="lineno">  110</span>&#160;    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> off = 0; off &lt; n; off += staging.size()) {</div>
+<div class="line"><a name="l00111"></a><span class="lineno">  111</span>&#160;      <span class="keyword">const</span> <span class="keywordtype">size_t</span> len = std::min(staging.size(), n - off);</div>
+<div class="line"><a name="l00112"></a><span class="lineno">  112</span>&#160;      <span class="keywordflow">for</span> (<span class="keywordtype">long</span> <span class="keywordtype">long</span> i = 0; i &lt; static_cast&lt;long long&gt;(len); ++i) {</div>
+<div class="line"><a name="l00113"></a><span class="lineno">  113</span>&#160;        staging[i] = <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(host_src[off + i]);</div>
+<div class="line"><a name="l00114"></a><span class="lineno">  114</span>&#160;      }</div>
+<div class="line"><a name="l00115"></a><span class="lineno">  115</span>&#160;      cudaMemcpy(device_dst + off, staging.data(), len * <span class="keyword">sizeof</span>(<span class="keywordtype">float</span>), cudaMemcpyHostToDevice);</div>
+<div class="line"><a name="l00116"></a><span class="lineno">  116</span>&#160;      <a class="code" href="gpuUtils_8cuh.html#a0345e89c96b417069f1e64674cc77318">CudaCheckError</a>();</div>
+<div class="line"><a name="l00117"></a><span class="lineno">  117</span>&#160;    }</div>
+<div class="line"><a name="l00118"></a><span class="lineno">  118</span>&#160;  }</div>
+<div class="line"><a name="l00119"></a><span class="lineno">  119</span>&#160;}</div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -1626,8 +1777,8 @@ template&lt;typename T &gt; </div>
 <div class="line"><a name="l00457"></a><span class="lineno">  457</span>&#160;    <span class="keywordflow">return</span> fallback;</div>
 <div class="line"><a name="l00458"></a><span class="lineno">  458</span>&#160;  }</div>
 <div class="line"><a name="l00459"></a><span class="lineno">  459</span>&#160;}</div>
-<div class="ttc" id="aMaCh3Logger_8h_html_a95fa4dffc648e4c5536c9292c2bdcac3"><div class="ttname"><a href="MaCh3Logger_8h.html#a95fa4dffc648e4c5536c9292c2bdcac3">MACH3LOG_INFO</a></div><div class="ttdeci">#define MACH3LOG_INFO</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00035">MaCh3Logger.h:35</a></div></div>
-<div class="ttc" id="aMaCh3Logger_8h_html_ad5b2eb6377721e3ac95def22c2386bb1"><div class="ttname"><a href="MaCh3Logger_8h.html#ad5b2eb6377721e3ac95def22c2386bb1">MACH3LOG_WARN</a></div><div class="ttdeci">#define MACH3LOG_WARN</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00036">MaCh3Logger.h:36</a></div></div>
+<div class="ttc" id="aMaCh3Logger_8h_html_a95fa4dffc648e4c5536c9292c2bdcac3"><div class="ttname"><a href="MaCh3Logger_8h.html#a95fa4dffc648e4c5536c9292c2bdcac3">MACH3LOG_INFO</a></div><div class="ttdeci">#define MACH3LOG_INFO</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00036">MaCh3Logger.h:36</a></div></div>
+<div class="ttc" id="aMaCh3Logger_8h_html_ad5b2eb6377721e3ac95def22c2386bb1"><div class="ttname"><a href="MaCh3Logger_8h.html#ad5b2eb6377721e3ac95def22c2386bb1">MACH3LOG_WARN</a></div><div class="ttdeci">#define MACH3LOG_WARN</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00037">MaCh3Logger.h:37</a></div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -1716,15 +1867,15 @@ template&lt;typename T &gt; </div>
 
 <p>number of threads which we need for example for TRandom3 </p>
 
-<p class="definition">Definition at line <a class="el" href="Monitor_8cpp_source.html#l00372">372</a> of file <a class="el" href="Monitor_8cpp_source.html">Monitor.cpp</a>.</p>
-<div class="fragment"><div class="line"><a name="l00372"></a><span class="lineno">  372</span>&#160;                  {</div>
-<div class="line"><a name="l00373"></a><span class="lineno">  373</span>&#160;<span class="comment">// ***************************************************************************</span></div>
-<div class="line"><a name="l00374"></a><span class="lineno">  374</span>&#160;<span class="preprocessor">  #ifdef MULTITHREAD</span></div>
-<div class="line"><a name="l00375"></a><span class="lineno">  375</span>&#160;  <span class="keywordflow">return</span> omp_get_max_threads();</div>
-<div class="line"><a name="l00376"></a><span class="lineno">  376</span>&#160;<span class="preprocessor">  #else</span></div>
-<div class="line"><a name="l00377"></a><span class="lineno">  377</span>&#160;  <span class="keywordflow">return</span> 1;</div>
-<div class="line"><a name="l00378"></a><span class="lineno">  378</span>&#160;<span class="preprocessor">  #endif</span></div>
-<div class="line"><a name="l00379"></a><span class="lineno">  379</span>&#160;}</div>
+<p class="definition">Definition at line <a class="el" href="Monitor_8cpp_source.html#l00384">384</a> of file <a class="el" href="Monitor_8cpp_source.html">Monitor.cpp</a>.</p>
+<div class="fragment"><div class="line"><a name="l00384"></a><span class="lineno">  384</span>&#160;                  {</div>
+<div class="line"><a name="l00385"></a><span class="lineno">  385</span>&#160;<span class="comment">// ***************************************************************************</span></div>
+<div class="line"><a name="l00386"></a><span class="lineno">  386</span>&#160;<span class="preprocessor">  #ifdef MULTITHREAD</span></div>
+<div class="line"><a name="l00387"></a><span class="lineno">  387</span>&#160;  <span class="keywordflow">return</span> omp_get_max_threads();</div>
+<div class="line"><a name="l00388"></a><span class="lineno">  388</span>&#160;<span class="preprocessor">  #else</span></div>
+<div class="line"><a name="l00389"></a><span class="lineno">  389</span>&#160;  <span class="keywordflow">return</span> 1;</div>
+<div class="line"><a name="l00390"></a><span class="lineno">  390</span>&#160;<span class="preprocessor">  #endif</span></div>
+<div class="line"><a name="l00391"></a><span class="lineno">  391</span>&#160;}</div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -1985,7 +2136,7 @@ template&lt;typename T &gt; </div>
 <div class="line"><a name="l00600"></a><span class="lineno">  600</span>&#160;  gErrorIgnoreLevel = originalErrorWarning;</div>
 <div class="line"><a name="l00601"></a><span class="lineno">  601</span>&#160;  <span class="keywordflow">return</span> attempts;</div>
 <div class="line"><a name="l00602"></a><span class="lineno">  602</span>&#160;}</div>
-<div class="ttc" id="aMaCh3Logger_8h_html_a4db4657acad5c79ac4bbb66a9d1c5905"><div class="ttname"><a href="MaCh3Logger_8h.html#a4db4657acad5c79ac4bbb66a9d1c5905">MACH3LOG_DEBUG</a></div><div class="ttdeci">#define MACH3LOG_DEBUG</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00034">MaCh3Logger.h:34</a></div></div>
+<div class="ttc" id="aMaCh3Logger_8h_html_a4db4657acad5c79ac4bbb66a9d1c5905"><div class="ttname"><a href="MaCh3Logger_8h.html#a4db4657acad5c79ac4bbb66a9d1c5905">MACH3LOG_DEBUG</a></div><div class="ttdeci">#define MACH3LOG_DEBUG</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00035">MaCh3Logger.h:35</a></div></div>
 <div class="ttc" id="anamespaceM3_html_acbacd39568f68bda67b301927b8ae22a"><div class="ttname"><a href="namespaceM3.html#acbacd39568f68bda67b301927b8ae22a">M3::CanDecomposeMatrix</a></div><div class="ttdeci">bool CanDecomposeMatrix(const TMatrixDSym &amp;matrix)</div><div class="ttdoc">Checks if a matrix can be Cholesky decomposed.</div><div class="ttdef"><b>Definition:</b> <a href="ParameterHandlerUtils_8h_source.html#l00543">ParameterHandlerUtils.h:543</a></div></div>
 </div><!-- fragment -->
 </div>
@@ -2381,6 +2532,57 @@ template&lt;typename T &gt; </div>
 <div class="line"><a name="l00030"></a><span class="lineno">   30</span>&#160;    }</div>
 <div class="line"><a name="l00031"></a><span class="lineno">   31</span>&#160;    <span class="keywordflow">throw</span> <a class="code" href="classMaCh3Exception.html">MaCh3Exception</a>(__FILE__, __LINE__, <span class="stringliteral">&quot;Unknown multicanonical bias function: &quot;</span> + biasFunctionName);</div>
 <div class="line"><a name="l00032"></a><span class="lineno">   32</span>&#160;  }</div>
+</div><!-- fragment -->
+</div>
+</div>
+<a id="add0fcc542601672c7baee695524004fe"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#add0fcc542601672c7baee695524004fe">&#9670;&nbsp;</a></span>SetLoggerSink()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void M3::SetLoggerSink </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;&#160;</td>
+          <td class="paramname"><em>name</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>overwrite</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Attach a file sink to the default spdlog logger so all log output is also written to a text file. </p>
+<dl class="section note"><dt>Note</dt><dd>for more see: <a href="https://github.com/gabime/spdlog/wiki/Sinks">wiki</a> </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="MaCh3Logger_8h_source.html#l00155">155</a> of file <a class="el" href="MaCh3Logger_8h_source.html">MaCh3Logger.h</a>.</p>
+<div class="fragment"><div class="line"><a name="l00155"></a><span class="lineno">  155</span>&#160;                                                                 {</div>
+<div class="line"><a name="l00156"></a><span class="lineno">  156</span>&#160;  [[maybe_unused]] <span class="keyword">static</span> <span class="keyword">const</span> <span class="keywordtype">bool</span> fileSinkAdded = [&amp;] {</div>
+<div class="line"><a name="l00157"></a><span class="lineno">  157</span>&#160;    <span class="keyword">auto</span> fileSink = std::make_shared&lt;spdlog::sinks::basic_file_sink_mt&gt;(name, overwrite);</div>
+<div class="line"><a name="l00158"></a><span class="lineno">  158</span>&#160;    fileSink-&gt;set_level(<a class="code" href="MaCh3Logger_8h.html#af60f058d76fca9889ca3c930a377c353">get_default_log_level</a>());</div>
+<div class="line"><a name="l00159"></a><span class="lineno">  159</span>&#160;    spdlog::default_logger()-&gt;sinks().push_back(fileSink);</div>
+<div class="line"><a name="l00160"></a><span class="lineno">  160</span>&#160;    spdlog::flush_on(<a class="code" href="MaCh3Logger_8h.html#af60f058d76fca9889ca3c930a377c353">get_default_log_level</a>());</div>
+<div class="line"><a name="l00161"></a><span class="lineno">  161</span>&#160;    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a name="l00162"></a><span class="lineno">  162</span>&#160;  }();</div>
+<div class="line"><a name="l00163"></a><span class="lineno">  163</span>&#160;}</div>
+<div class="ttc" id="aMaCh3Logger_8h_html_af60f058d76fca9889ca3c930a377c353"><div class="ttname"><a href="MaCh3Logger_8h.html#af60f058d76fca9889ca3c930a377c353">get_default_log_level</a></div><div class="ttdeci">constexpr spdlog::level::level_enum get_default_log_level()</div><div class="ttdoc">KS: Map string macro to spdlog::level enum.</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00043">MaCh3Logger.h:43</a></div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -2893,6 +3095,7 @@ template&lt;typename T &gt; </div>
         <select id="versionSelector" onchange="window.location.href=this.value" style="padding: 5px; border-radius: 4px; border: 1px solid #ccc;">
             <option value="">-- Select --</option>
             <option value="https://mach3-software.github.io/MaCh3/">develop</option>
+            <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.8.0/index.html">v2.8.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.7.0/index.html">v2.7.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.6.0/index.html">v2.6.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.5.0/index.html">v2.5.0</option>

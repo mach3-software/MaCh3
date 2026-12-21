@@ -199,12 +199,15 @@ Additional Inherited Members</h2></td></tr>
 <div class="line"><a name="l00016"></a><span class="lineno">   16</span>&#160;  .help(<span class="stringliteral">&quot;MCMC chain root file.&quot;</span>)</div>
 <div class="line"><a name="l00017"></a><span class="lineno">   17</span>&#160;  .metavar(<span class="stringliteral">&quot;MCMC_CHAIN&quot;</span>)</div>
 <div class="line"><a name="l00018"></a><span class="lineno">   18</span>&#160;  .required();</div>
-<div class="line"><a name="l00019"></a><span class="lineno">   19</span>&#160;  <a class="code" href="classM3_1_1PluginBase.html#a5c7e3ecc7cfb8d91889fadf2dacf2f23">m_parser</a>-&gt;add_argument(<span class="stringliteral">&quot;config&quot;</span>)</div>
-<div class="line"><a name="l00020"></a><span class="lineno">   20</span>&#160;  .help(<span class="stringliteral">&quot;Config file.&quot;</span>)</div>
-<div class="line"><a name="l00021"></a><span class="lineno">   21</span>&#160;  .metavar(<span class="stringliteral">&quot;CONFIG&quot;</span>)</div>
-<div class="line"><a name="l00022"></a><span class="lineno">   22</span>&#160;  .required();</div>
-<div class="line"><a name="l00023"></a><span class="lineno">   23</span>&#160;  <span class="keywordflow">return</span> <a class="code" href="classM3_1_1PluginBase.html#a5c7e3ecc7cfb8d91889fadf2dacf2f23">m_parser</a>.get();</div>
-<div class="line"><a name="l00024"></a><span class="lineno">   24</span>&#160;}</div>
+<div class="line"><a name="l00019"></a><span class="lineno">   19</span>&#160;  <a class="code" href="classM3_1_1PluginBase.html#a5c7e3ecc7cfb8d91889fadf2dacf2f23">m_parser</a>-&gt;add_argument(<span class="stringliteral">&quot;--seed&quot;</span>)</div>
+<div class="line"><a name="l00020"></a><span class="lineno">   20</span>&#160;    .help(<span class="stringliteral">&quot;Seed for random throws.&quot;</span>)</div>
+<div class="line"><a name="l00021"></a><span class="lineno">   21</span>&#160;    .scan&lt;<span class="charliteral">&#39;i&#39;</span>, <span class="keywordtype">int</span>&gt;();</div>
+<div class="line"><a name="l00022"></a><span class="lineno">   22</span>&#160;  <a class="code" href="classM3_1_1PluginBase.html#a5c7e3ecc7cfb8d91889fadf2dacf2f23">m_parser</a>-&gt;add_argument(<span class="stringliteral">&quot;config&quot;</span>)</div>
+<div class="line"><a name="l00023"></a><span class="lineno">   23</span>&#160;  .help(<span class="stringliteral">&quot;Config file.&quot;</span>)</div>
+<div class="line"><a name="l00024"></a><span class="lineno">   24</span>&#160;  .metavar(<span class="stringliteral">&quot;CONFIG&quot;</span>)</div>
+<div class="line"><a name="l00025"></a><span class="lineno">   25</span>&#160;  .required();</div>
+<div class="line"><a name="l00026"></a><span class="lineno">   26</span>&#160;  <span class="keywordflow">return</span> <a class="code" href="classM3_1_1PluginBase.html#a5c7e3ecc7cfb8d91889fadf2dacf2f23">m_parser</a>.get();</div>
+<div class="line"><a name="l00027"></a><span class="lineno">   27</span>&#160;}</div>
 <div class="ttc" id="aclassM3_1_1PluginBase_html_a5c7e3ecc7cfb8d91889fadf2dacf2f23"><div class="ttname"><a href="classM3_1_1PluginBase.html#a5c7e3ecc7cfb8d91889fadf2dacf2f23">M3::PluginBase::m_parser</a></div><div class="ttdeci">std::unique_ptr&lt; MaCh3ArgumentParser &gt; m_parser</div><div class="ttdoc">Argument parser for this plugin.</div><div class="ttdef"><b>Definition:</b> <a href="plugin_8hpp_source.html#l00047">plugin.hpp:47</a></div></div>
 </div><!-- fragment -->
 </div>
@@ -237,19 +240,24 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="classM3_1_1IPlugin.html#ae7743d20286ed2907623673fe3459dd1">M3::IPlugin</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="SmearModule_8cpp_source.html#l00045">45</a> of file <a class="el" href="SmearModule_8cpp_source.html">SmearModule.cpp</a>.</p>
-<div class="fragment"><div class="line"><a name="l00045"></a><span class="lineno">   45</span>&#160;                     {</div>
-<div class="line"><a name="l00046"></a><span class="lineno">   46</span>&#160;  <a class="code" href="MaCh3Logger_8h.html#aa603c55ea73cd86d1994901227883e1e">SetMaCh3LoggerFormat</a>();</div>
-<div class="line"><a name="l00047"></a><span class="lineno">   47</span>&#160;  <a class="code" href="MaCh3Logger_8h.html#a95fa4dffc648e4c5536c9292c2bdcac3">MACH3LOG_INFO</a>(<span class="stringliteral">&quot;Producing single fit output&quot;</span>);</div>
-<div class="line"><a name="l00048"></a><span class="lineno">   48</span>&#160;  std::string filename = <a class="code" href="classM3_1_1PluginBase.html#a5c7e3ecc7cfb8d91889fadf2dacf2f23">m_parser</a>-&gt;get&lt;std::string&gt;(<span class="stringliteral">&quot;mcmc-output&quot;</span>);</div>
-<div class="line"><a name="l00049"></a><span class="lineno">   49</span>&#160;  std::string config = <a class="code" href="classM3_1_1PluginBase.html#a5c7e3ecc7cfb8d91889fadf2dacf2f23">m_parser</a>-&gt;get&lt;std::string&gt;(<span class="stringliteral">&quot;config&quot;</span>);</div>
-<div class="line"><a name="l00050"></a><span class="lineno">   50</span>&#160;  <a class="code" href="classM3_1_1SmearModule.html#ae3d36440087f721c03c8a911f89d4097">SmearChain</a>(filename, config);</div>
-<div class="line"><a name="l00051"></a><span class="lineno">   51</span>&#160; </div>
-<div class="line"><a name="l00052"></a><span class="lineno">   52</span>&#160;  <span class="keywordflow">return</span> 0;</div>
-<div class="line"><a name="l00053"></a><span class="lineno">   53</span>&#160;}</div>
-<div class="ttc" id="aMaCh3Logger_8h_html_a95fa4dffc648e4c5536c9292c2bdcac3"><div class="ttname"><a href="MaCh3Logger_8h.html#a95fa4dffc648e4c5536c9292c2bdcac3">MACH3LOG_INFO</a></div><div class="ttdeci">#define MACH3LOG_INFO</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00035">MaCh3Logger.h:35</a></div></div>
-<div class="ttc" id="aMaCh3Logger_8h_html_aa603c55ea73cd86d1994901227883e1e"><div class="ttname"><a href="MaCh3Logger_8h.html#aa603c55ea73cd86d1994901227883e1e">SetMaCh3LoggerFormat</a></div><div class="ttdeci">void SetMaCh3LoggerFormat()</div><div class="ttdoc">Set messaging format of the logger.</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00060">MaCh3Logger.h:60</a></div></div>
-<div class="ttc" id="aclassM3_1_1SmearModule_html_ae3d36440087f721c03c8a911f89d4097"><div class="ttname"><a href="classM3_1_1SmearModule.html#ae3d36440087f721c03c8a911f89d4097">M3::SmearModule::SmearChain</a></div><div class="ttdeci">void SmearChain(const std::string &amp;inputFile, const std::string &amp;config)</div><div class="ttdef"><b>Definition:</b> <a href="SmearModule_8cpp_source.html#l00026">SmearModule.cpp:26</a></div></div>
+<p class="definition">Definition at line <a class="el" href="SmearModule_8cpp_source.html#l00047">47</a> of file <a class="el" href="SmearModule_8cpp_source.html">SmearModule.cpp</a>.</p>
+<div class="fragment"><div class="line"><a name="l00047"></a><span class="lineno">   47</span>&#160;                     {</div>
+<div class="line"><a name="l00048"></a><span class="lineno">   48</span>&#160;  <a class="code" href="MaCh3Logger_8h.html#aa603c55ea73cd86d1994901227883e1e">SetMaCh3LoggerFormat</a>();</div>
+<div class="line"><a name="l00049"></a><span class="lineno">   49</span>&#160;  <span class="keywordflow">if</span> (<span class="keyword">auto</span> seed = <a class="code" href="classM3_1_1PluginBase.html#a5c7e3ecc7cfb8d91889fadf2dacf2f23">m_parser</a>-&gt;present&lt;<span class="keywordtype">int</span>&gt;(<span class="stringliteral">&quot;--seed&quot;</span>)) {</div>
+<div class="line"><a name="l00050"></a><span class="lineno">   50</span>&#160;    <a class="code" href="MaCh3Logger_8h.html#a95fa4dffc648e4c5536c9292c2bdcac3">MACH3LOG_INFO</a>(<span class="stringliteral">&quot;Setting seed to {}&quot;</span>, *seed);</div>
+<div class="line"><a name="l00051"></a><span class="lineno">   51</span>&#160;    <a class="code" href="namespaceM3_1_1rand.html#a252a219eeef10133da127f6d2582dcf1">M3::rand::SetSeed</a>(*seed);</div>
+<div class="line"><a name="l00052"></a><span class="lineno">   52</span>&#160;  }</div>
+<div class="line"><a name="l00053"></a><span class="lineno">   53</span>&#160;  <a class="code" href="MaCh3Logger_8h.html#a95fa4dffc648e4c5536c9292c2bdcac3">MACH3LOG_INFO</a>(<span class="stringliteral">&quot;Producing single fit output&quot;</span>);</div>
+<div class="line"><a name="l00054"></a><span class="lineno">   54</span>&#160;  std::string filename = <a class="code" href="classM3_1_1PluginBase.html#a5c7e3ecc7cfb8d91889fadf2dacf2f23">m_parser</a>-&gt;get&lt;std::string&gt;(<span class="stringliteral">&quot;mcmc-output&quot;</span>);</div>
+<div class="line"><a name="l00055"></a><span class="lineno">   55</span>&#160;  std::string config = <a class="code" href="classM3_1_1PluginBase.html#a5c7e3ecc7cfb8d91889fadf2dacf2f23">m_parser</a>-&gt;get&lt;std::string&gt;(<span class="stringliteral">&quot;config&quot;</span>);</div>
+<div class="line"><a name="l00056"></a><span class="lineno">   56</span>&#160;  <a class="code" href="classM3_1_1SmearModule.html#ae3d36440087f721c03c8a911f89d4097">SmearChain</a>(filename, config);</div>
+<div class="line"><a name="l00057"></a><span class="lineno">   57</span>&#160; </div>
+<div class="line"><a name="l00058"></a><span class="lineno">   58</span>&#160;  <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a name="l00059"></a><span class="lineno">   59</span>&#160;}</div>
+<div class="ttc" id="aMaCh3Logger_8h_html_a95fa4dffc648e4c5536c9292c2bdcac3"><div class="ttname"><a href="MaCh3Logger_8h.html#a95fa4dffc648e4c5536c9292c2bdcac3">MACH3LOG_INFO</a></div><div class="ttdeci">#define MACH3LOG_INFO</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00036">MaCh3Logger.h:36</a></div></div>
+<div class="ttc" id="aMaCh3Logger_8h_html_aa603c55ea73cd86d1994901227883e1e"><div class="ttname"><a href="MaCh3Logger_8h.html#aa603c55ea73cd86d1994901227883e1e">SetMaCh3LoggerFormat</a></div><div class="ttdeci">void SetMaCh3LoggerFormat()</div><div class="ttdoc">Set messaging format of the logger.</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00061">MaCh3Logger.h:61</a></div></div>
+<div class="ttc" id="aclassM3_1_1SmearModule_html_ae3d36440087f721c03c8a911f89d4097"><div class="ttname"><a href="classM3_1_1SmearModule.html#ae3d36440087f721c03c8a911f89d4097">M3::SmearModule::SmearChain</a></div><div class="ttdeci">void SmearChain(const std::string &amp;inputFile, const std::string &amp;config)</div><div class="ttdef"><b>Definition:</b> <a href="SmearModule_8cpp_source.html#l00029">SmearModule.cpp:29</a></div></div>
+<div class="ttc" id="anamespaceM3_1_1rand_html_a252a219eeef10133da127f6d2582dcf1"><div class="ttname"><a href="namespaceM3_1_1rand.html#a252a219eeef10133da127f6d2582dcf1">M3::rand::SetSeed</a></div><div class="ttdeci">void SetSeed(const std::uint64_t seed)</div><div class="ttdoc">Set the global random seed.</div><div class="ttdef"><b>Definition:</b> <a href="Random_8h_source.html#l00111">Random.h:111</a></div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -279,25 +287,24 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="SmearModule_8cpp_source.html#l00026">26</a> of file <a class="el" href="SmearModule_8cpp_source.html">SmearModule.cpp</a>.</p>
-<div class="fragment"><div class="line"><a name="l00026"></a><span class="lineno">   26</span>&#160;                                                                               {</div>
-<div class="line"><a name="l00027"></a><span class="lineno">   27</span>&#160;  <a class="code" href="MaCh3Logger_8h.html#a95fa4dffc648e4c5536c9292c2bdcac3">MACH3LOG_INFO</a>(<span class="stringliteral">&quot;File for study: {}&quot;</span>, inputFile);</div>
-<div class="line"><a name="l00028"></a><span class="lineno">   28</span>&#160; </div>
-<div class="line"><a name="l00029"></a><span class="lineno">   29</span>&#160;  YAML::Node Settings = <a class="code" href="YamlHelper_8h.html#ad802d5a5acdc16a796b21af74f6f5f59">M3OpenConfig</a>(config);</div>
-<div class="line"><a name="l00030"></a><span class="lineno">   30</span>&#160; </div>
-<div class="line"><a name="l00031"></a><span class="lineno">   31</span>&#160;  <span class="comment">// Make the processor</span></div>
-<div class="line"><a name="l00032"></a><span class="lineno">   32</span>&#160;  <span class="keyword">auto</span> Processor = std::make_unique&lt;MCMCProcessor&gt;(inputFile);</div>
-<div class="line"><a name="l00033"></a><span class="lineno">   33</span>&#160;  Processor-&gt;SetOutputSuffix(<span class="stringliteral">&quot;_Smear_MCMC&quot;</span>);</div>
-<div class="line"><a name="l00034"></a><span class="lineno">   34</span>&#160;  Processor-&gt;Initialise();</div>
-<div class="line"><a name="l00035"></a><span class="lineno">   35</span>&#160; </div>
-<div class="line"><a name="l00036"></a><span class="lineno">   36</span>&#160;  <span class="keyword">const</span> <span class="keyword">auto</span>&amp; Smear = Settings[<span class="stringliteral">&quot;SmearChain&quot;</span>];</div>
+<p class="definition">Definition at line <a class="el" href="SmearModule_8cpp_source.html#l00029">29</a> of file <a class="el" href="SmearModule_8cpp_source.html">SmearModule.cpp</a>.</p>
+<div class="fragment"><div class="line"><a name="l00029"></a><span class="lineno">   29</span>&#160;                                                                               {</div>
+<div class="line"><a name="l00030"></a><span class="lineno">   30</span>&#160;  <a class="code" href="MaCh3Logger_8h.html#a95fa4dffc648e4c5536c9292c2bdcac3">MACH3LOG_INFO</a>(<span class="stringliteral">&quot;File for study: {}&quot;</span>, inputFile);</div>
+<div class="line"><a name="l00031"></a><span class="lineno">   31</span>&#160;  YAML::Node Settings = <a class="code" href="YamlHelper_8h.html#ad802d5a5acdc16a796b21af74f6f5f59">M3OpenConfig</a>(config);</div>
+<div class="line"><a name="l00032"></a><span class="lineno">   32</span>&#160; </div>
+<div class="line"><a name="l00033"></a><span class="lineno">   33</span>&#160;  <span class="comment">// Make the processor</span></div>
+<div class="line"><a name="l00034"></a><span class="lineno">   34</span>&#160;  <span class="keyword">auto</span> Processor = std::make_unique&lt;MCMCProcessor&gt;(inputFile);</div>
+<div class="line"><a name="l00035"></a><span class="lineno">   35</span>&#160;  Processor-&gt;SetOutputSuffix(<span class="stringliteral">&quot;_Smear_MCMC&quot;</span>);</div>
+<div class="line"><a name="l00036"></a><span class="lineno">   36</span>&#160;  Processor-&gt;Initialise();</div>
 <div class="line"><a name="l00037"></a><span class="lineno">   37</span>&#160; </div>
-<div class="line"><a name="l00038"></a><span class="lineno">   38</span>&#160;  std::vector&lt;std::string&gt; Names = Get&lt;std::vector&lt;std::string&gt;&gt;(Smear[<span class="stringliteral">&quot;Smear&quot;</span>][0], __FILE__, __LINE__);</div>
-<div class="line"><a name="l00039"></a><span class="lineno">   39</span>&#160;  std::vector&lt;double&gt; ErrorValue = Get&lt;std::vector&lt;double&gt;&gt;(Smear[<span class="stringliteral">&quot;Smear&quot;</span>][1], __FILE__, __LINE__);</div>
-<div class="line"><a name="l00040"></a><span class="lineno">   40</span>&#160; </div>
-<div class="line"><a name="l00041"></a><span class="lineno">   41</span>&#160;  <span class="keywordtype">bool</span> SaveUnsmearedBranch = GetFromManager&lt;bool&gt;(Smear[<span class="stringliteral">&quot;SaveUnsmearedBranch&quot;</span>], <span class="keyword">false</span>, __FILE__ , __LINE__);</div>
-<div class="line"><a name="l00042"></a><span class="lineno">   42</span>&#160;  Processor-&gt;SmearChain(Names, ErrorValue, SaveUnsmearedBranch);</div>
-<div class="line"><a name="l00043"></a><span class="lineno">   43</span>&#160;}</div>
+<div class="line"><a name="l00038"></a><span class="lineno">   38</span>&#160;  <span class="keyword">const</span> <span class="keyword">auto</span>&amp; Smear = Settings[<span class="stringliteral">&quot;SmearChain&quot;</span>];</div>
+<div class="line"><a name="l00039"></a><span class="lineno">   39</span>&#160; </div>
+<div class="line"><a name="l00040"></a><span class="lineno">   40</span>&#160;  <span class="keyword">auto</span> Names = Get&lt;std::vector&lt;std::string&gt;&gt;(Smear[<span class="stringliteral">&quot;Smear&quot;</span>][0], __FILE__, __LINE__);</div>
+<div class="line"><a name="l00041"></a><span class="lineno">   41</span>&#160;  <span class="keyword">auto</span> ErrorValue = Get&lt;std::vector&lt;double&gt;&gt;(Smear[<span class="stringliteral">&quot;Smear&quot;</span>][1], __FILE__, __LINE__);</div>
+<div class="line"><a name="l00042"></a><span class="lineno">   42</span>&#160; </div>
+<div class="line"><a name="l00043"></a><span class="lineno">   43</span>&#160;  <span class="keywordtype">bool</span> SaveUnsmearedBranch = GetFromManager&lt;bool&gt;(Smear[<span class="stringliteral">&quot;SaveUnsmearedBranch&quot;</span>], <span class="keyword">false</span>, __FILE__ , __LINE__);</div>
+<div class="line"><a name="l00044"></a><span class="lineno">   44</span>&#160;  Processor-&gt;SmearChain(Names, ErrorValue, SaveUnsmearedBranch);</div>
+<div class="line"><a name="l00045"></a><span class="lineno">   45</span>&#160;}</div>
 <div class="ttc" id="aYamlHelper_8h_html_ad802d5a5acdc16a796b21af74f6f5f59"><div class="ttname"><a href="YamlHelper_8h.html#ad802d5a5acdc16a796b21af74f6f5f59">M3OpenConfig</a></div><div class="ttdeci">#define M3OpenConfig(filename)</div><div class="ttdoc">Macro to simplify calling LoadYaml with file and line info.</div><div class="ttdef"><b>Definition:</b> <a href="YamlHelper_8h_source.html#l00589">YamlHelper.h:589</a></div></div>
 </div><!-- fragment -->
 </div>
@@ -318,6 +325,7 @@ Additional Inherited Members</h2></td></tr>
         <select id="versionSelector" onchange="window.location.href=this.value" style="padding: 5px; border-radius: 4px; border: 1px solid #ccc;">
             <option value="">-- Select --</option>
             <option value="https://mach3-software.github.io/MaCh3/">develop</option>
+            <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.8.0/index.html">v2.8.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.7.0/index.html">v2.7.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.6.0/index.html">v2.6.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.5.0/index.html">v2.5.0</option>

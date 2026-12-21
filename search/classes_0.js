@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['adaptivemcmchandler_2134',['AdaptiveMCMCHandler',['../classAdaptiveMCMCHandler.html',1,'']]]
+  ['adaptivemcmchandler_2155',['AdaptiveMCMCHandler',['../classAdaptiveMCMCHandler.html',1,'']]]
 ];

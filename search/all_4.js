@@ -15,7 +15,7 @@ var searchData=
   ['bingridmapping_170',['BinGridMapping',['../structSampleBinningInfo.html#a15bfb782a7d5b366feea60e1133bb776',1,'SampleBinningInfo']]],
   ['bininfo_171',['BinInfo',['../structBinInfo.html',1,'']]],
   ['binlookup_172',['BinLookup',['../structSampleBinningInfo.html#af904ff07b050cb7b25150a28b882d0ee',1,'SampleBinningInfo']]],
-  ['binnedsplinehandler_173',['BinnedSplineHandler',['../classBinnedSplineHandler.html',1,'BinnedSplineHandler'],['../classBinnedSplineHandler.html#adaf71b584032b0aba1d8e054e1aebe0e',1,'BinnedSplineHandler::BinnedSplineHandler()']]],
+  ['binnedsplinehandler_173',['BinnedSplineHandler',['../classBinnedSplineHandler.html#adaf71b584032b0aba1d8e054e1aebe0e',1,'BinnedSplineHandler::BinnedSplineHandler()'],['../classBinnedSplineHandler.html',1,'BinnedSplineHandler']]],
   ['binnedsplinehandler_2ecpp_174',['BinnedSplineHandler.cpp',['../BinnedSplineHandler_8cpp.html',1,'']]],
   ['binnedsplinehandler_2eh_175',['BinnedSplineHandler.h',['../BinnedSplineHandler_8h.html',1,'']]],
   ['binnedsplinemakerbase_176',['BinnedSplineMakerBase',['../classBinnedSplineMakerBase.html',1,'BinnedSplineMakerBase'],['../classBinnedSplineMakerBase.html#a0735d246b0c381d73aaf745bdc91192a',1,'BinnedSplineMakerBase::BinnedSplineMakerBase()']]],
@@ -29,10 +29,13 @@ var searchData=
   ['bins_184',['Bins',['../structSampleBinningInfo.html#a0f2d528b70dca063f8c9847fb3b409fe',1,'SampleBinningInfo']]],
   ['binshiftlookup_185',['BinShiftLookup',['../structBinShiftLookup.html',1,'']]],
   ['bisection_186',['bisection',['../classPSO.html#a553e0c2200c248612e8c8a40890fbd81',1,'PSO']]],
-  ['branchnames_187',['BranchNames',['../classMCMCProcessor.html#ad043b6b2c885f47ab9967831bc8d0f5a',1,'MCMCProcessor::BranchNames()'],['../classRHatCalculator.html#a6fa44a6df57d8ac358c5bcb03c645543',1,'RHatCalculator::BranchNames()']]],
-  ['buf_188',['buf',['../classSampleHandlerInterface.html#a4e72e84121e8feddd515866614f3245b',1,'SampleHandlerInterface']]],
-  ['buildsampleindexingarray_189',['BuildSampleIndexingArray',['../classBinnedSplineHandler.html#a9112bad5ade2818e33a969429db514cd',1,'BinnedSplineHandler']]],
-  ['buildsplitcategories_190',['BuildSplitCategories',['../classSampleHandlerBase.html#adbd145ff42b795f571a4e52b6a79bf5a',1,'SampleHandlerBase']]],
-  ['buildwindowcache_191',['buildWindowCache',['../classM3_1_1UmbrellaModule.html#af30f45c877399431b0e24e7eea258bc9',1,'M3::UmbrellaModule']]],
-  ['burnincut_192',['BurnInCut',['../classMCMCProcessor.html#afca259b5bdee2b248d4b1a64ac3e7930',1,'MCMCProcessor']]]
+  ['boundsindex_187',['BoundsIndex',['../structCircularParameter.html#aca3f531321c7def3c6e73789b43bf938',1,'CircularParameter']]],
+  ['boundsvalues_188',['BoundsValues',['../structCircularParameter.html#a7ece42896d7d067bb93a685ac6d94610',1,'CircularParameter']]],
+  ['branchnames_189',['BranchNames',['../classMCMCProcessor.html#ad043b6b2c885f47ab9967831bc8d0f5a',1,'MCMCProcessor::BranchNames()'],['../classRHatCalculator.html#a6fa44a6df57d8ac358c5bcb03c645543',1,'RHatCalculator::BranchNames()']]],
+  ['buf_190',['buf',['../classSampleHandlerInterface.html#a4e72e84121e8feddd515866614f3245b',1,'SampleHandlerInterface']]],
+  ['buildsampleindexingarray_191',['BuildSampleIndexingArray',['../classBinnedSplineHandler.html#a9112bad5ade2818e33a969429db514cd',1,'BinnedSplineHandler']]],
+  ['buildsplitcategories_192',['BuildSplitCategories',['../classSampleHandlerBase.html#adbd145ff42b795f571a4e52b6a79bf5a',1,'SampleHandlerBase']]],
+  ['buildwindowcache_193',['buildWindowCache',['../classM3_1_1UmbrellaModule.html#ad098570c507081fb8ac38df3440b24dc',1,'M3::UmbrellaModule']]],
+  ['burnin_5fcutoff_194',['burnin_cutoff',['../structM3_1_1UmbrellaConfig.html#a19555dbb9ae06e33aca94b6eeb37f5fc',1,'M3::UmbrellaConfig']]],
+  ['burnincut_195',['BurnInCut',['../classMCMCProcessor.html#afca259b5bdee2b248d4b1a64ac3e7930',1,'MCMCProcessor']]]
 ];

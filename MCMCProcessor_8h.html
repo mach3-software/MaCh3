@@ -107,7 +107,6 @@ $(function() {
 <code>#include &quot;TTree.h&quot;</code><br />
 <code>#include &quot;TROOT.h&quot;</code><br />
 <code>#include &quot;TKey.h&quot;</code><br />
-<code>#include &quot;TGraphPolar.h&quot;</code><br />
 <code>#include &quot;TCandle.h&quot;</code><br />
 <code>#include &quot;TMath.h&quot;</code><br />
 <code>#include &quot;TMatrixDSymEigen.h&quot;</code><br />
@@ -162,18 +161,18 @@ Enumerations</h2></td></tr>
 <tr><td class="fieldname"><a id="acd2848273413543fe14936252942c20babd8035289bbe1770c6cb4d4d3e9d1b5a"></a>kNParameterEnum&#160;</td><td class="fielddoc"></td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="MCMCProcessor_8h_source.html#l00045">45</a> of file <a class="el" href="MCMCProcessor_8h_source.html">MCMCProcessor.h</a>.</p>
-<div class="fragment"><div class="line"><a name="l00045"></a><span class="lineno">   45</span>&#160;                   {</div>
-<div class="line"><a name="l00046"></a><span class="lineno">   46</span>&#160;  <a class="code" href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20ba4c6c4fccfc5ba0db419d51106fd7d831">kModelPar</a>  = 0,</div>
-<div class="line"><a name="l00047"></a><span class="lineno">   47</span>&#160;  <a class="code" href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20ba4ac215e1a6cd9e776ec0a230f62a0bb4">kNDPar</a>     = 1,</div>
-<div class="line"><a name="l00048"></a><span class="lineno">   48</span>&#160;  <a class="code" href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20bad7032c60390bd4bb843950e9a7afcdae">kFDDetPar</a>  = 2,</div>
-<div class="line"><a name="l00049"></a><span class="lineno">   49</span>&#160;  </div>
-<div class="line"><a name="l00050"></a><span class="lineno">   50</span>&#160;  <a class="code" href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20babd8035289bbe1770c6cb4d4d3e9d1b5a">kNParameterEnum</a> = 3 <span class="comment">//KS: keep it at the end to keep track of all parameters</span></div>
-<div class="line"><a name="l00051"></a><span class="lineno">   51</span>&#160;};</div>
-<div class="ttc" id="aMCMCProcessor_8h_html_acd2848273413543fe14936252942c20ba4ac215e1a6cd9e776ec0a230f62a0bb4"><div class="ttname"><a href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20ba4ac215e1a6cd9e776ec0a230f62a0bb4">kNDPar</a></div><div class="ttdeci">@ kNDPar</div><div class="ttdef"><b>Definition:</b> <a href="MCMCProcessor_8h_source.html#l00047">MCMCProcessor.h:47</a></div></div>
-<div class="ttc" id="aMCMCProcessor_8h_html_acd2848273413543fe14936252942c20ba4c6c4fccfc5ba0db419d51106fd7d831"><div class="ttname"><a href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20ba4c6c4fccfc5ba0db419d51106fd7d831">kModelPar</a></div><div class="ttdeci">@ kModelPar</div><div class="ttdef"><b>Definition:</b> <a href="MCMCProcessor_8h_source.html#l00046">MCMCProcessor.h:46</a></div></div>
-<div class="ttc" id="aMCMCProcessor_8h_html_acd2848273413543fe14936252942c20babd8035289bbe1770c6cb4d4d3e9d1b5a"><div class="ttname"><a href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20babd8035289bbe1770c6cb4d4d3e9d1b5a">kNParameterEnum</a></div><div class="ttdeci">@ kNParameterEnum</div><div class="ttdef"><b>Definition:</b> <a href="MCMCProcessor_8h_source.html#l00051">MCMCProcessor.h:50</a></div></div>
-<div class="ttc" id="aMCMCProcessor_8h_html_acd2848273413543fe14936252942c20bad7032c60390bd4bb843950e9a7afcdae"><div class="ttname"><a href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20bad7032c60390bd4bb843950e9a7afcdae">kFDDetPar</a></div><div class="ttdeci">@ kFDDetPar</div><div class="ttdef"><b>Definition:</b> <a href="MCMCProcessor_8h_source.html#l00048">MCMCProcessor.h:48</a></div></div>
+<p class="definition">Definition at line <a class="el" href="MCMCProcessor_8h_source.html#l00044">44</a> of file <a class="el" href="MCMCProcessor_8h_source.html">MCMCProcessor.h</a>.</p>
+<div class="fragment"><div class="line"><a name="l00044"></a><span class="lineno">   44</span>&#160;                   {</div>
+<div class="line"><a name="l00045"></a><span class="lineno">   45</span>&#160;  <a class="code" href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20ba4c6c4fccfc5ba0db419d51106fd7d831">kModelPar</a>  = 0,</div>
+<div class="line"><a name="l00046"></a><span class="lineno">   46</span>&#160;  <a class="code" href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20ba4ac215e1a6cd9e776ec0a230f62a0bb4">kNDPar</a>     = 1,</div>
+<div class="line"><a name="l00047"></a><span class="lineno">   47</span>&#160;  <a class="code" href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20bad7032c60390bd4bb843950e9a7afcdae">kFDDetPar</a>  = 2,</div>
+<div class="line"><a name="l00048"></a><span class="lineno">   48</span>&#160;  </div>
+<div class="line"><a name="l00049"></a><span class="lineno">   49</span>&#160;  <a class="code" href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20babd8035289bbe1770c6cb4d4d3e9d1b5a">kNParameterEnum</a> = 3 <span class="comment">//KS: keep it at the end to keep track of all parameters</span></div>
+<div class="line"><a name="l00050"></a><span class="lineno">   50</span>&#160;};</div>
+<div class="ttc" id="aMCMCProcessor_8h_html_acd2848273413543fe14936252942c20ba4ac215e1a6cd9e776ec0a230f62a0bb4"><div class="ttname"><a href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20ba4ac215e1a6cd9e776ec0a230f62a0bb4">kNDPar</a></div><div class="ttdeci">@ kNDPar</div><div class="ttdef"><b>Definition:</b> <a href="MCMCProcessor_8h_source.html#l00046">MCMCProcessor.h:46</a></div></div>
+<div class="ttc" id="aMCMCProcessor_8h_html_acd2848273413543fe14936252942c20ba4c6c4fccfc5ba0db419d51106fd7d831"><div class="ttname"><a href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20ba4c6c4fccfc5ba0db419d51106fd7d831">kModelPar</a></div><div class="ttdeci">@ kModelPar</div><div class="ttdef"><b>Definition:</b> <a href="MCMCProcessor_8h_source.html#l00045">MCMCProcessor.h:45</a></div></div>
+<div class="ttc" id="aMCMCProcessor_8h_html_acd2848273413543fe14936252942c20babd8035289bbe1770c6cb4d4d3e9d1b5a"><div class="ttname"><a href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20babd8035289bbe1770c6cb4d4d3e9d1b5a">kNParameterEnum</a></div><div class="ttdeci">@ kNParameterEnum</div><div class="ttdef"><b>Definition:</b> <a href="MCMCProcessor_8h_source.html#l00050">MCMCProcessor.h:49</a></div></div>
+<div class="ttc" id="aMCMCProcessor_8h_html_acd2848273413543fe14936252942c20bad7032c60390bd4bb843950e9a7afcdae"><div class="ttname"><a href="MCMCProcessor_8h.html#acd2848273413543fe14936252942c20bad7032c60390bd4bb843950e9a7afcdae">kFDDetPar</a></div><div class="ttdeci">@ kFDDetPar</div><div class="ttdef"><b>Definition:</b> <a href="MCMCProcessor_8h_source.html#l00047">MCMCProcessor.h:47</a></div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -189,6 +188,7 @@ Enumerations</h2></td></tr>
         <select id="versionSelector" onchange="window.location.href=this.value" style="padding: 5px; border-radius: 4px; border: 1px solid #ccc;">
             <option value="">-- Select --</option>
             <option value="https://mach3-software.github.io/MaCh3/">develop</option>
+            <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.8.0/index.html">v2.8.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.7.0/index.html">v2.7.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.6.0/index.html">v2.6.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.5.0/index.html">v2.5.0</option>

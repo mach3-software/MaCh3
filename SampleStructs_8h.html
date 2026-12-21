@@ -122,15 +122,6 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structKinematicCut.html">KinematicCut</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">KS: Small struct used for applying kinematic cuts.  <a href="structKinematicCut.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structBinShiftLookup.html">BinShiftLookup</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">KS: Store bin lookups allowing to quickly find bin after migration.  <a href="structBinShiftLookup.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structBinInfo.html">BinInfo</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">KS: This hold bin extents in N-Dimensions allowing to check if Bin falls into.  <a href="structBinInfo.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structSampleBinningInfo.html">SampleBinningInfo</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">KS: Struct storing all information required for sample binning.  <a href="structSampleBinningInfo.html#details">More...</a><br /></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structSplitCategory.html">SplitCategory</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Label and plotting style for one category when splitting a histogram by selection, e.g. by interaction mode or oscillation channel.  <a href="structSplitCategory.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -198,12 +189,6 @@ Functions</h2></td></tr>
 <tr class="memitem:a248e4c38d6c9db7fad8415643ee9b7a0"><td class="memItemLeft" align="right" valign="top"><a class="el" href="SampleStructs_8h.html#a960da89e33ac45a56f7bbfac3068dc67">TestStatistic</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="SampleStructs_8h.html#a248e4c38d6c9db7fad8415643ee9b7a0">TestStatFromString</a> (const std::string &amp;likelihood)</td></tr>
 <tr class="memdesc:a248e4c38d6c9db7fad8415643ee9b7a0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Convert a string to a TestStatistic enum.  <a href="SampleStructs_8h.html#a248e4c38d6c9db7fad8415643ee9b7a0">More...</a><br /></td></tr>
 <tr class="separator:a248e4c38d6c9db7fad8415643ee9b7a0"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a4a3cb7a9d73e72bb8144bed28ed5855d"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="SampleStructs_8h.html#a4a3cb7a9d73e72bb8144bed28ed5855d">GetSampleFromGlobalBin</a> (const std::vector&lt; <a class="el" href="structSampleBinningInfo.html">SampleBinningInfo</a> &gt; &amp;BinningInfo, const int GlobalBin)</td></tr>
-<tr class="memdesc:a4a3cb7a9d73e72bb8144bed28ed5855d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the sample index corresponding to a global bin number.  <a href="SampleStructs_8h.html#a4a3cb7a9d73e72bb8144bed28ed5855d">More...</a><br /></td></tr>
-<tr class="separator:a4a3cb7a9d73e72bb8144bed28ed5855d"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af4afb01e9e8a6b9fa2bf0ece1b4e0859"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="SampleStructs_8h.html#af4afb01e9e8a6b9fa2bf0ece1b4e0859">GetLocalBinFromGlobalBin</a> (const std::vector&lt; <a class="el" href="structSampleBinningInfo.html">SampleBinningInfo</a> &gt; &amp;BinningInfo, const int GlobalBin)</td></tr>
-<tr class="memdesc:af4afb01e9e8a6b9fa2bf0ece1b4e0859"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the local (sample) bin index from a global bin number.  <a href="SampleStructs_8h.html#af4afb01e9e8a6b9fa2bf0ece1b4e0859">More...</a><br /></td></tr>
-<tr class="separator:af4afb01e9e8a6b9fa2bf0ece1b4e0859"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a186a7214d984c1917cf6c615ba4bb2c9"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceM3_1_1Utils.html#a186a7214d984c1917cf6c615ba4bb2c9">M3::Utils::PDGToNuOscillatorFlavour</a> (const int NuPdg)</td></tr>
 <tr class="memdesc:a186a7214d984c1917cf6c615ba4bb2c9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Convert from PDG flavour to NuOscillator type beware that in the case of anti-neutrinos the NuOscillator type simply gets multiplied by -1.  <a href="namespaceM3_1_1Utils.html#a186a7214d984c1917cf6c615ba4bb2c9">More...</a><br /></td></tr>
 <tr class="separator:a186a7214d984c1917cf6c615ba4bb2c9"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -379,138 +364,6 @@ Kamil Skwarczynski </dd></dl>
 </div>
 </div>
 <h2 class="groupheader">Function Documentation</h2>
-<a id="af4afb01e9e8a6b9fa2bf0ece1b4e0859"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af4afb01e9e8a6b9fa2bf0ece1b4e0859">&#9670;&nbsp;</a></span>GetLocalBinFromGlobalBin()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">int GetLocalBinFromGlobalBin </td>
-          <td>(</td>
-          <td class="paramtype">const std::vector&lt; <a class="el" href="structSampleBinningInfo.html">SampleBinningInfo</a> &gt; &amp;&#160;</td>
-          <td class="paramname"><em>BinningInfo</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const int&#160;</td>
-          <td class="paramname"><em>GlobalBin</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Get the local (sample) bin index from a global bin number. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">BinningInfo</td><td>Vector of <a class="el" href="structSampleBinningInfo.html" title="KS: Struct storing all information required for sample binning.">SampleBinningInfo</a> structs. </td></tr>
-    <tr><td class="paramname">GlobalBin</td><td>The global bin number. </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>The bin index within the sample. </dd></dl>
-
-<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00709">709</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
-<div class="fragment"><div class="line"><a name="l00710"></a><span class="lineno">  710</span>&#160;                                                         {</div>
-<div class="line"><a name="l00711"></a><span class="lineno">  711</span>&#160;  <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> iSample = 0; iSample &lt; BinningInfo.size(); ++iSample) {</div>
-<div class="line"><a name="l00712"></a><span class="lineno">  712</span>&#160;    <span class="keyword">const</span> <a class="code" href="structSampleBinningInfo.html">SampleBinningInfo</a>&amp; info = BinningInfo[iSample];</div>
-<div class="line"><a name="l00713"></a><span class="lineno">  713</span>&#160; </div>
-<div class="line"><a name="l00714"></a><span class="lineno">  714</span>&#160;    <span class="keywordflow">if</span> (GlobalBin &gt;= info.<a class="code" href="structSampleBinningInfo.html#a121182b48f8a6974d99ef038e4ec631e">GlobalOffset</a> &amp;&amp;</div>
-<div class="line"><a name="l00715"></a><span class="lineno">  715</span>&#160;      GlobalBin &lt;  info.<a class="code" href="structSampleBinningInfo.html#a121182b48f8a6974d99ef038e4ec631e">GlobalOffset</a> + info.<a class="code" href="structSampleBinningInfo.html#ad8f38d864540c9c606e1927e312996e0">nBins</a>)</div>
-<div class="line"><a name="l00716"></a><span class="lineno">  716</span>&#160;    {</div>
-<div class="line"><a name="l00717"></a><span class="lineno">  717</span>&#160;      <span class="keywordflow">return</span> GlobalBin - info.<a class="code" href="structSampleBinningInfo.html#a121182b48f8a6974d99ef038e4ec631e">GlobalOffset</a>;</div>
-<div class="line"><a name="l00718"></a><span class="lineno">  718</span>&#160;    }</div>
-<div class="line"><a name="l00719"></a><span class="lineno">  719</span>&#160;  }</div>
-<div class="line"><a name="l00720"></a><span class="lineno">  720</span>&#160; </div>
-<div class="line"><a name="l00721"></a><span class="lineno">  721</span>&#160;  <a class="code" href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a>(<span class="stringliteral">&quot;Couldn&#39;t find local bin corresponding to bin {}&quot;</span>, GlobalBin);</div>
-<div class="line"><a name="l00722"></a><span class="lineno">  722</span>&#160;  <span class="keywordflow">throw</span> <a class="code" href="classMaCh3Exception.html">MaCh3Exception</a>(__FILE__, __LINE__);</div>
-<div class="line"><a name="l00723"></a><span class="lineno">  723</span>&#160; </div>
-<div class="line"><a name="l00724"></a><span class="lineno">  724</span>&#160;  <span class="keywordflow">return</span> <a class="code" href="namespaceM3.html#ac289df32a5b3b05c61a87cbac5702b25">M3::_BAD_INT_</a>;</div>
-<div class="line"><a name="l00725"></a><span class="lineno">  725</span>&#160;}</div>
-<div class="ttc" id="aMaCh3Logger_8h_html_a61052119a625282d0ec6d4a97adf3ee2"><div class="ttname"><a href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a></div><div class="ttdeci">#define MACH3LOG_ERROR</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00037">MaCh3Logger.h:37</a></div></div>
-<div class="ttc" id="aclassMaCh3Exception_html"><div class="ttname"><a href="classMaCh3Exception.html">MaCh3Exception</a></div><div class="ttdoc">Custom exception class used throughout MaCh3.</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Exception_8h_source.html#l00023">MaCh3Exception.h:23</a></div></div>
-<div class="ttc" id="anamespaceM3_html_ac289df32a5b3b05c61a87cbac5702b25"><div class="ttname"><a href="namespaceM3.html#ac289df32a5b3b05c61a87cbac5702b25">M3::_BAD_INT_</a></div><div class="ttdeci">constexpr static const int _BAD_INT_</div><div class="ttdoc">Default value used for int initialisation.</div><div class="ttdef"><b>Definition:</b> <a href="Core_8h_source.html#l00055">Core.h:55</a></div></div>
-<div class="ttc" id="astructSampleBinningInfo_html"><div class="ttname"><a href="structSampleBinningInfo.html">SampleBinningInfo</a></div><div class="ttdoc">KS: Struct storing all information required for sample binning.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00242">SampleStructs.h:242</a></div></div>
-<div class="ttc" id="astructSampleBinningInfo_html_a121182b48f8a6974d99ef038e4ec631e"><div class="ttname"><a href="structSampleBinningInfo.html#a121182b48f8a6974d99ef038e4ec631e">SampleBinningInfo::GlobalOffset</a></div><div class="ttdeci">int GlobalOffset</div><div class="ttdoc">If you have binning for multiple samples and trying to define 1D vector let's.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00252">SampleStructs.h:252</a></div></div>
-<div class="ttc" id="astructSampleBinningInfo_html_ad8f38d864540c9c606e1927e312996e0"><div class="ttname"><a href="structSampleBinningInfo.html#ad8f38d864540c9c606e1927e312996e0">SampleBinningInfo::nBins</a></div><div class="ttdeci">int nBins</div><div class="ttdoc">Number of total bins.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00250">SampleStructs.h:250</a></div></div>
-</div><!-- fragment -->
-</div>
-</div>
-<a id="a4a3cb7a9d73e72bb8144bed28ed5855d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a4a3cb7a9d73e72bb8144bed28ed5855d">&#9670;&nbsp;</a></span>GetSampleFromGlobalBin()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">int GetSampleFromGlobalBin </td>
-          <td>(</td>
-          <td class="paramtype">const std::vector&lt; <a class="el" href="structSampleBinningInfo.html">SampleBinningInfo</a> &gt; &amp;&#160;</td>
-          <td class="paramname"><em>BinningInfo</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">const int&#160;</td>
-          <td class="paramname"><em>GlobalBin</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Get the sample index corresponding to a global bin number. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">BinningInfo</td><td>Vector of <a class="el" href="structSampleBinningInfo.html" title="KS: Struct storing all information required for sample binning.">SampleBinningInfo</a> structs. </td></tr>
-    <tr><td class="paramname">GlobalBin</td><td>The global bin number. </td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>The index of the sample, or garbage if not found. </dd></dl>
-
-<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00690">690</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
-<div class="fragment"><div class="line"><a name="l00690"></a><span class="lineno">  690</span>&#160;                                                                                                        {</div>
-<div class="line"><a name="l00691"></a><span class="lineno">  691</span>&#160;  <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> iSample = 0; iSample &lt; BinningInfo.size(); ++iSample) {</div>
-<div class="line"><a name="l00692"></a><span class="lineno">  692</span>&#160;    <span class="keyword">const</span> <a class="code" href="structSampleBinningInfo.html">SampleBinningInfo</a>&amp; info = BinningInfo[iSample];</div>
-<div class="line"><a name="l00693"></a><span class="lineno">  693</span>&#160;    <span class="keywordflow">if</span> (GlobalBin &gt;= info.<a class="code" href="structSampleBinningInfo.html#a121182b48f8a6974d99ef038e4ec631e">GlobalOffset</a> &amp;&amp; GlobalBin &lt; info.<a class="code" href="structSampleBinningInfo.html#a121182b48f8a6974d99ef038e4ec631e">GlobalOffset</a> + info.<a class="code" href="structSampleBinningInfo.html#ad8f38d864540c9c606e1927e312996e0">nBins</a>) {</div>
-<div class="line"><a name="l00694"></a><span class="lineno">  694</span>&#160;      <span class="keywordflow">return</span> <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(iSample);</div>
-<div class="line"><a name="l00695"></a><span class="lineno">  695</span>&#160;    }</div>
-<div class="line"><a name="l00696"></a><span class="lineno">  696</span>&#160;  }</div>
-<div class="line"><a name="l00697"></a><span class="lineno">  697</span>&#160; </div>
-<div class="line"><a name="l00698"></a><span class="lineno">  698</span>&#160;  <a class="code" href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a>(<span class="stringliteral">&quot;Couldn&#39;t find sample corresponding to bin {}&quot;</span>, GlobalBin);</div>
-<div class="line"><a name="l00699"></a><span class="lineno">  699</span>&#160;  <span class="keywordflow">throw</span> <a class="code" href="classMaCh3Exception.html">MaCh3Exception</a>(__FILE__, __LINE__);</div>
-<div class="line"><a name="l00700"></a><span class="lineno">  700</span>&#160; </div>
-<div class="line"><a name="l00701"></a><span class="lineno">  701</span>&#160;  <span class="comment">// GlobalBin is out of range for all samples</span></div>
-<div class="line"><a name="l00702"></a><span class="lineno">  702</span>&#160;  <span class="keywordflow">return</span> <a class="code" href="namespaceM3.html#ac289df32a5b3b05c61a87cbac5702b25">M3::_BAD_INT_</a>;</div>
-<div class="line"><a name="l00703"></a><span class="lineno">  703</span>&#160;}</div>
-</div><!-- fragment -->
-</div>
-</div>
 <a id="a36b7eae1e9918d93ac6912d88c498a24"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a36b7eae1e9918d93ac6912d88c498a24">&#9670;&nbsp;</a></span>TargetMat_ToString()</h2>
 
@@ -623,8 +476,10 @@ Kamil Skwarczynski </dd></dl>
 <div class="line"><a name="l00163"></a><span class="lineno">  163</span>&#160;  }</div>
 <div class="line"><a name="l00164"></a><span class="lineno">  164</span>&#160;  <span class="keywordflow">throw</span> <a class="code" href="classMaCh3Exception.html">MaCh3Exception</a>(__FILE__ , __LINE__ );</div>
 <div class="line"><a name="l00165"></a><span class="lineno">  165</span>&#160;}</div>
+<div class="ttc" id="aMaCh3Logger_8h_html_a61052119a625282d0ec6d4a97adf3ee2"><div class="ttname"><a href="MaCh3Logger_8h.html#a61052119a625282d0ec6d4a97adf3ee2">MACH3LOG_ERROR</a></div><div class="ttdeci">#define MACH3LOG_ERROR</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Logger_8h_source.html#l00038">MaCh3Logger.h:38</a></div></div>
 <div class="ttc" id="aSampleStructs_8h_html_a300e6cbc6c664b9ae8462c637732cf61"><div class="ttname"><a href="SampleStructs_8h.html#a300e6cbc6c664b9ae8462c637732cf61">TestStatistic_ToString</a></div><div class="ttdeci">std::string TestStatistic_ToString(const TestStatistic TestStat)</div><div class="ttdoc">Convert a LLH type to a string.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00117">SampleStructs.h:117</a></div></div>
 <div class="ttc" id="aSampleStructs_8h_html_a960da89e33ac45a56f7bbfac3068dc67"><div class="ttname"><a href="SampleStructs_8h.html#a960da89e33ac45a56f7bbfac3068dc67">TestStatistic</a></div><div class="ttdeci">TestStatistic</div><div class="ttdoc">Make an enum of the test statistic that we're using.</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00106">SampleStructs.h:106</a></div></div>
+<div class="ttc" id="aclassMaCh3Exception_html"><div class="ttname"><a href="classMaCh3Exception.html">MaCh3Exception</a></div><div class="ttdoc">Custom exception class used throughout MaCh3.</div><div class="ttdef"><b>Definition:</b> <a href="MaCh3Exception_8h_source.html#l00023">MaCh3Exception.h:23</a></div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -700,6 +555,7 @@ Kamil Skwarczynski </dd></dl>
         <select id="versionSelector" onchange="window.location.href=this.value" style="padding: 5px; border-radius: 4px; border: 1px solid #ccc;">
             <option value="">-- Select --</option>
             <option value="https://mach3-software.github.io/MaCh3/">develop</option>
+            <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.8.0/index.html">v2.8.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.7.0/index.html">v2.7.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.6.0/index.html">v2.6.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.5.0/index.html">v2.5.0</option>

@@ -86,7 +86,7 @@ $(function() {
 <p>KS: This hold bin extents in N-Dimensions allowing to check if Bin falls into.  
  <a href="structBinInfo.html#details">More...</a></p>
 
-<p><code>#include &lt;<a class="el" href="SampleStructs_8h_source.html">Samples/SampleStructs.h</a>&gt;</code></p>
+<p><code>#include &lt;<a class="el" href="SampleBinningInfo_8h_source.html">Samples/SampleBinningInfo.h</a>&gt;</code></p>
 <div class="dynheader">
 Collaboration diagram for BinInfo:</div>
 <div class="dyncontent">
@@ -111,7 +111,7 @@ Public Attributes</h2></td></tr>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>KS: This hold bin extents in N-Dimensions allowing to check if Bin falls into. </p>
 
-<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00196">196</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SampleBinningInfo_8h_source.html#l00025">25</a> of file <a class="el" href="SampleBinningInfo_8h_source.html">SampleBinningInfo.h</a>.</p>
 </div><h2 class="groupheader">Member Function Documentation</h2>
 <a id="a3ffe68395408d76e47a8c6a78d72ed47"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a3ffe68395408d76e47a8c6a78d72ed47">&#9670;&nbsp;</a></span>IsEventInside() <span class="overload">[1/2]</span></h2>
@@ -139,21 +139,21 @@ Public Attributes</h2></td></tr>
 
 <p>Checks if a given event (point) falls inside the bin using pointer array. </p>
 
-<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00217">217</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
-<div class="fragment"><div class="line"><a name="l00217"></a><span class="lineno">  217</span>&#160;                                                                               {</div>
-<div class="line"><a name="l00218"></a><span class="lineno">  218</span>&#160;    <span class="keywordtype">bool</span> inside = <span class="keyword">true</span>;</div>
-<div class="line"><a name="l00219"></a><span class="lineno">  219</span>&#160;    <span class="keyword">const</span> <span class="keywordtype">size_t</span> N = KinVars.size();</div>
-<div class="line"><a name="l00220"></a><span class="lineno">  220</span>&#160;<span class="preprocessor">    #ifdef MULTITHREAD</span></div>
-<div class="line"><a name="l00221"></a><span class="lineno">  221</span>&#160;<span class="preprocessor">    #pragma omp simd reduction(&amp;:inside)</span></div>
-<div class="line"><a name="l00222"></a><span class="lineno">  222</span>&#160;<span class="preprocessor">    #endif</span></div>
-<div class="line"><a name="l00223"></a><span class="lineno">  223</span>&#160;    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; N; ++i) {</div>
-<div class="line"><a name="l00224"></a><span class="lineno">  224</span>&#160;      <span class="keyword">const</span> <span class="keywordtype">double</span> Var = *KinVars[i];</div>
-<div class="line"><a name="l00225"></a><span class="lineno">  225</span>&#160;      <span class="keyword">const</span> <span class="keywordtype">bool</span> in_bin = (Var &gt; <a class="code" href="structBinInfo.html#a8f29fd5c65ee5513046cd68a2af34d3f">Extent</a>[i][0]) &amp; (Var &lt;= <a class="code" href="structBinInfo.html#a8f29fd5c65ee5513046cd68a2af34d3f">Extent</a>[i][1]);</div>
-<div class="line"><a name="l00226"></a><span class="lineno">  226</span>&#160;      inside &amp;= in_bin;</div>
-<div class="line"><a name="l00227"></a><span class="lineno">  227</span>&#160;    }</div>
-<div class="line"><a name="l00228"></a><span class="lineno">  228</span>&#160;    <span class="keywordflow">return</span> inside;</div>
-<div class="line"><a name="l00229"></a><span class="lineno">  229</span>&#160;  }</div>
-<div class="ttc" id="astructBinInfo_html_a8f29fd5c65ee5513046cd68a2af34d3f"><div class="ttname"><a href="structBinInfo.html#a8f29fd5c65ee5513046cd68a2af34d3f">BinInfo::Extent</a></div><div class="ttdeci">std::vector&lt; std::array&lt; double, 2 &gt; &gt; Extent</div><div class="ttdef"><b>Definition:</b> <a href="SampleStructs_8h_source.html#l00201">SampleStructs.h:201</a></div></div>
+<p class="definition">Definition at line <a class="el" href="SampleBinningInfo_8h_source.html#l00046">46</a> of file <a class="el" href="SampleBinningInfo_8h_source.html">SampleBinningInfo.h</a>.</p>
+<div class="fragment"><div class="line"><a name="l00046"></a><span class="lineno">   46</span>&#160;                                                                               {</div>
+<div class="line"><a name="l00047"></a><span class="lineno">   47</span>&#160;    <span class="keywordtype">bool</span> inside = <span class="keyword">true</span>;</div>
+<div class="line"><a name="l00048"></a><span class="lineno">   48</span>&#160;    <span class="keyword">const</span> <span class="keywordtype">size_t</span> N = KinVars.size();</div>
+<div class="line"><a name="l00049"></a><span class="lineno">   49</span>&#160;<span class="preprocessor">    #ifdef MULTITHREAD</span></div>
+<div class="line"><a name="l00050"></a><span class="lineno">   50</span>&#160;<span class="preprocessor">    #pragma omp simd reduction(&amp;:inside)</span></div>
+<div class="line"><a name="l00051"></a><span class="lineno">   51</span>&#160;<span class="preprocessor">    #endif</span></div>
+<div class="line"><a name="l00052"></a><span class="lineno">   52</span>&#160;    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; N; ++i) {</div>
+<div class="line"><a name="l00053"></a><span class="lineno">   53</span>&#160;      <span class="keyword">const</span> <span class="keywordtype">double</span> Var = *KinVars[i];</div>
+<div class="line"><a name="l00054"></a><span class="lineno">   54</span>&#160;      <span class="keyword">const</span> <span class="keywordtype">bool</span> in_bin = (Var &gt; <a class="code" href="structBinInfo.html#a8f29fd5c65ee5513046cd68a2af34d3f">Extent</a>[i][0]) &amp; (Var &lt;= <a class="code" href="structBinInfo.html#a8f29fd5c65ee5513046cd68a2af34d3f">Extent</a>[i][1]);</div>
+<div class="line"><a name="l00055"></a><span class="lineno">   55</span>&#160;      inside &amp;= in_bin;</div>
+<div class="line"><a name="l00056"></a><span class="lineno">   56</span>&#160;    }</div>
+<div class="line"><a name="l00057"></a><span class="lineno">   57</span>&#160;    <span class="keywordflow">return</span> inside;</div>
+<div class="line"><a name="l00058"></a><span class="lineno">   58</span>&#160;  }</div>
+<div class="ttc" id="astructBinInfo_html_a8f29fd5c65ee5513046cd68a2af34d3f"><div class="ttname"><a href="structBinInfo.html#a8f29fd5c65ee5513046cd68a2af34d3f">BinInfo::Extent</a></div><div class="ttdeci">std::vector&lt; std::array&lt; double, 2 &gt; &gt; Extent</div><div class="ttdef"><b>Definition:</b> <a href="SampleBinningInfo_8h_source.html#l00030">SampleBinningInfo.h:30</a></div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -183,20 +183,20 @@ Public Attributes</h2></td></tr>
 
 <p>Checks if a given event (point) falls inside the bin. </p>
 
-<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00203">203</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
-<div class="fragment"><div class="line"><a name="l00203"></a><span class="lineno">  203</span>&#160;                                                                        {</div>
-<div class="line"><a name="l00204"></a><span class="lineno">  204</span>&#160;    <span class="keywordtype">bool</span> inside = <span class="keyword">true</span>;</div>
-<div class="line"><a name="l00205"></a><span class="lineno">  205</span>&#160;    <span class="keyword">const</span> <span class="keywordtype">size_t</span> N = KinVars.size();</div>
-<div class="line"><a name="l00206"></a><span class="lineno">  206</span>&#160;<span class="preprocessor">    #ifdef MULTITHREAD</span></div>
-<div class="line"><a name="l00207"></a><span class="lineno">  207</span>&#160;<span class="preprocessor">    #pragma omp simd reduction(&amp;:inside)</span></div>
-<div class="line"><a name="l00208"></a><span class="lineno">  208</span>&#160;<span class="preprocessor">    #endif</span></div>
-<div class="line"><a name="l00209"></a><span class="lineno">  209</span>&#160;    <span class="keywordflow">for</span>(<span class="keywordtype">size_t</span> i = 0; i &lt; N; ++i) {</div>
-<div class="line"><a name="l00210"></a><span class="lineno">  210</span>&#160;      <span class="keyword">const</span> <span class="keywordtype">double</span> Var = KinVars[i];</div>
-<div class="line"><a name="l00211"></a><span class="lineno">  211</span>&#160;      <span class="keyword">const</span> <span class="keywordtype">bool</span> in_bin = (Var &gt; <a class="code" href="structBinInfo.html#a8f29fd5c65ee5513046cd68a2af34d3f">Extent</a>[i][0]) &amp; (Var &lt;= <a class="code" href="structBinInfo.html#a8f29fd5c65ee5513046cd68a2af34d3f">Extent</a>[i][1]);</div>
-<div class="line"><a name="l00212"></a><span class="lineno">  212</span>&#160;      inside &amp;= in_bin;</div>
-<div class="line"><a name="l00213"></a><span class="lineno">  213</span>&#160;    }</div>
-<div class="line"><a name="l00214"></a><span class="lineno">  214</span>&#160;    <span class="keywordflow">return</span> inside;</div>
-<div class="line"><a name="l00215"></a><span class="lineno">  215</span>&#160;  }</div>
+<p class="definition">Definition at line <a class="el" href="SampleBinningInfo_8h_source.html#l00032">32</a> of file <a class="el" href="SampleBinningInfo_8h_source.html">SampleBinningInfo.h</a>.</p>
+<div class="fragment"><div class="line"><a name="l00032"></a><span class="lineno">   32</span>&#160;                                                                        {</div>
+<div class="line"><a name="l00033"></a><span class="lineno">   33</span>&#160;    <span class="keywordtype">bool</span> inside = <span class="keyword">true</span>;</div>
+<div class="line"><a name="l00034"></a><span class="lineno">   34</span>&#160;    <span class="keyword">const</span> <span class="keywordtype">size_t</span> N = KinVars.size();</div>
+<div class="line"><a name="l00035"></a><span class="lineno">   35</span>&#160;<span class="preprocessor">    #ifdef MULTITHREAD</span></div>
+<div class="line"><a name="l00036"></a><span class="lineno">   36</span>&#160;<span class="preprocessor">    #pragma omp simd reduction(&amp;:inside)</span></div>
+<div class="line"><a name="l00037"></a><span class="lineno">   37</span>&#160;<span class="preprocessor">    #endif</span></div>
+<div class="line"><a name="l00038"></a><span class="lineno">   38</span>&#160;    <span class="keywordflow">for</span>(<span class="keywordtype">size_t</span> i = 0; i &lt; N; ++i) {</div>
+<div class="line"><a name="l00039"></a><span class="lineno">   39</span>&#160;      <span class="keyword">const</span> <span class="keywordtype">double</span> Var = KinVars[i];</div>
+<div class="line"><a name="l00040"></a><span class="lineno">   40</span>&#160;      <span class="keyword">const</span> <span class="keywordtype">bool</span> in_bin = (Var &gt; <a class="code" href="structBinInfo.html#a8f29fd5c65ee5513046cd68a2af34d3f">Extent</a>[i][0]) &amp; (Var &lt;= <a class="code" href="structBinInfo.html#a8f29fd5c65ee5513046cd68a2af34d3f">Extent</a>[i][1]);</div>
+<div class="line"><a name="l00041"></a><span class="lineno">   41</span>&#160;      inside &amp;= in_bin;</div>
+<div class="line"><a name="l00042"></a><span class="lineno">   42</span>&#160;    }</div>
+<div class="line"><a name="l00043"></a><span class="lineno">   43</span>&#160;    <span class="keywordflow">return</span> inside;</div>
+<div class="line"><a name="l00044"></a><span class="lineno">   44</span>&#160;  }</div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -214,12 +214,12 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 <p>The extent of the bin, stored as {lower, upper} bounds for each dimension. Extent[d][0] = lower edge Extent[d][1] = upper edge </p>
 
-<p class="definition">Definition at line <a class="el" href="SampleStructs_8h_source.html#l00201">201</a> of file <a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="SampleBinningInfo_8h_source.html#l00030">30</a> of file <a class="el" href="SampleBinningInfo_8h_source.html">SampleBinningInfo.h</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>Samples/<a class="el" href="SampleStructs_8h_source.html">SampleStructs.h</a></li>
+<li>Samples/<a class="el" href="SampleBinningInfo_8h_source.html">SampleBinningInfo.h</a></li>
 </ul>
 </div><!-- contents -->
 <!-- Footer for MaCh3 Doxygen documentation -->
@@ -233,6 +233,7 @@ Public Attributes</h2></td></tr>
         <select id="versionSelector" onchange="window.location.href=this.value" style="padding: 5px; border-radius: 4px; border: 1px solid #ccc;">
             <option value="">-- Select --</option>
             <option value="https://mach3-software.github.io/MaCh3/">develop</option>
+            <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.8.0/index.html">v2.8.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.7.0/index.html">v2.7.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.6.0/index.html">v2.6.0</option>
             <option value="https://mach3-software.github.io/MaCh3/.Archive/v2.5.0/index.html">v2.5.0</option>
