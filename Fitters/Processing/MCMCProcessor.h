@@ -61,6 +61,9 @@ class MCMCProcessor {
   public:
     /// @brief Constructs an MCMCProcessor object with the specified input file and options.
     /// @param InputFile The path to the input file containing MCMC data.
+    MCMCProcessor(const std::vector<std::string> &InputFile);
+    /// @brief Constructs an MCMCProcessor object with the specified input file and options.
+    /// @param InputFile The path to the input file containing MCMC data.
     MCMCProcessor(const std::string &InputFile);
     /// @brief Destroys the MCMCProcessor object.
     virtual ~MCMCProcessor();
@@ -197,7 +200,7 @@ class MCMCProcessor {
 
     /// @brief Thin MCMC Chain, to save space and maintain low autocorrelations.
     /// @param ThinningCut every which entry you want to thin
-    void ThinMCMC(const int ThinningCut) const { ThinningMCMC(MCMCFile+".root", ThinningCut); };
+    void ThinMCMC(const int ThinningCut) const;
 
     /// @brief KS: Perform MCMC diagnostic including Autocorrelation, Trace etc.
     void DiagMCMC();
@@ -323,6 +326,8 @@ class MCMCProcessor {
     void SetPosterior1DCut(const std::string Cut){Posterior1DCut = Cut; };
 
   protected:
+    /// @brief Setup all variables
+    void Setup();
     /// @brief Prepare prefit histogram for parameter overlay plot
     std::unique_ptr<TH1D> MakePrefit();
     /// @brief CW: Save the postfit members
@@ -430,7 +435,7 @@ class MCMCProcessor {
     std::pair<double, double> GetHistRange(const int iParam) const;
 
     /// Name of MCMC file
-    std::string MCMCFile;
+    std::vector<std::string> MCMCFiles;
     /// Output file suffix useful when running over same file with different settings
     std::string OutputSuffix;
     /// Covariance matrix file name position
