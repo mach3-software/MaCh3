@@ -46,10 +46,13 @@ class ProcessMCMCModule: public ModuleBase{
 
   /// @brief Process a single MCMC chain
   /// @param inputFile Path to the MCMC chain ROOT file
-  void ProcessMCMC(const std::string& inputFile);
+  void ProcessMCMC(const std::vector<std::string>& inputFile);
 
   /// @brief Compare and process multiple MCMC chains
-  void MultipleProcessMCMC();
+  /// @param TitleNames List of titles for each chain
+  /// @param FileNames List of MCMC chain file paths
+  void MultipleProcessMCMC(std::vector<std::string> TitleNames,
+                           std::vector<std::vector<std::string>> FileNames);
 
   /// @brief Calculate Bayes factors for hypothesis testing
   /// @param Processor Pointer to the MCMCProcessor instance
@@ -87,12 +90,11 @@ class ProcessMCMCModule: public ModuleBase{
   /// @param Posterior Canvas for drawing results
   /// @param canvasname Name for the output PDF
   void KolmogorovSmirnovTest(const std::vector<std::unique_ptr<MCMCProcessor>>& Processor,
-                              const std::unique_ptr<TCanvas>& Posterior,
-                              const TString& canvasname);
+                             const std::unique_ptr<TCanvas>& Posterior,
+                             const TString& canvasname,
+                             const std::vector<std::string>& TitleNames);
 
-  int nFiles;                                ///< Number of MCMC files being processed
-  std::vector <std::string> FileNames;       ///< List of MCMC chain file paths
-  std::vector <std::string> TitleNames;      ///< List of titles for each chain
-  std::string config;                        ///< Path to the configuration file
+  int nFiles;           ///< Number of MCMC files being processed
+  std::string config;   ///< Path to the configuration file
 };
 }

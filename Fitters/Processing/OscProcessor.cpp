@@ -12,6 +12,19 @@ _MaCh3_Safe_Include_End_ //}
 #pragma GCC diagnostic ignored "-Wfloat-conversion"
 
 // ****************************
+OscProcessor::OscProcessor(const std::vector<std::string> &InputFile) : MCMCProcessor(InputFile) {
+// ****************************
+  //KS: WARNING this only work when you project from Chain, will nor work when you try SetBranchAddress etc. Turn it on only if you know how to use it
+  PlotJarlskog = false;
+
+  Sin2Theta13Index = M3::_BAD_INT_;
+  Sin2Theta12Index = M3::_BAD_INT_;
+  Sin2Theta23Index = M3::_BAD_INT_;
+  DeltaCPIndex = M3::_BAD_INT_;
+  DeltaM2_23Index = M3::_BAD_INT_;
+}
+
+// ****************************
 OscProcessor::OscProcessor(const std::string &InputFile) : MCMCProcessor(InputFile) {
 // ****************************
   //KS: WARNING this only work when you project from Chain, will nor work when you try SetBranchAddress etc. Turn it on only if you know how to use it
@@ -140,7 +153,7 @@ void OscProcessor::Get1DReactorConstraintInfo(std::pair<double, double>& Sin13_N
     return;
   }
   // Now read the MCMC file
-  TFile *TempFile = M3::Open((MCMCFile + ".root"), "open", __FILE__, __LINE__);
+  TFile *TempFile = M3::Open((MCMCFiles[0] + ".root"), "open", __FILE__, __LINE__);
 
   // Get the settings for the MCMC
   TMacro *Config = TempFile->Get<TMacro>("Reweight_Config");

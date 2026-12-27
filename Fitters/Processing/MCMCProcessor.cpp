@@ -16,15 +16,27 @@ _MaCh3_Safe_Include_End_ //}
 #pragma GCC diagnostic ignored "-Wfloat-conversion"
 
 // ****************************
-MCMCProcessor::MCMCProcessor(const std::string &InputFile) :
+MCMCProcessor::MCMCProcessor(const std::string &InputFiles) :
+Chain(nullptr), StepCut(""), MadePostfit(false) {
+// ****************************
+  MCMCFiles.push_back(InputFiles);
+  Setup();
+}
+// ****************************
+MCMCProcessor::MCMCProcessor(const std::vector<std::string> &InputFiles) :
   Chain(nullptr), StepCut(""), MadePostfit(false) {
 // ****************************
-  MCMCFile = InputFile;
+  MCMCFiles = InputFiles;
+  Setup();
+}
 
+// ***************
+void MCMCProcessor::Setup() {
+// ***************
   SetMaCh3LoggerFormat();
   M3::Utils::MaCh3Welcome();
-  MACH3LOG_INFO("Making post-fit processor for: {}", MCMCFile);
 
+  MACH3LOG_INFO("Making post-fit processor for: [{}]", fmt::join(MCMCFiles, ", "));
   ParStep = nullptr;
   StepNumber = nullptr;
   ReweightPosterior = false;
@@ -127,7 +139,7 @@ MCMCProcessor::~MCMCProcessor() {
 }
 
 // ***************
-void MCMCProcessor::Initialise(){
+void MCMCProcessor::Initialise() {
 // ***************
   // Scan the ROOT file for useful branches
   ScanInput();
@@ -208,7 +220,7 @@ void MCMCProcessor::MakeOutputFile() {
   gErrorIgnoreLevel = kWarning;
   
   // Output file to write to
-  OutputName = MCMCFile + OutputSuffix +".root";
+  OutputName = MCMCFiles[0] + OutputSuffix +".root";
 
   // Output file
   OutputFile = M3::Open(OutputName, "recreate", __FILE__, __LINE__);
@@ -2136,8 +2148,9 @@ void MCMCProcessor::ScanInput() {
 // **************************
   // Open the Chain
   Chain = new TChain("posteriors","posteriors");
-  Chain->Add(MCMCFile.c_str());
-
+  for(size_t iFile = 0; iFile < MCMCFiles.size(); iFile++) {
+    Chain->Add(MCMCFiles[iFile].c_str());
+  }
   MACH3LOG_INFO("Provided Chain was made with version {}",
                 M3::Utils::GetMaCh3VersionFromChain(Chain->GetFile()));
   nEntries = int(Chain->GetEntries());
@@ -2235,12 +2248,13 @@ void MCMCProcessor::ScanInput() {
 void MCMCProcessor::SetupOutput() {
 // ****************************
   // Make sure we can read files located anywhere and strip the .root ending
-  MCMCFile = MCMCFile.substr(0, MCMCFile.find(".root"));
-
+  for(size_t iFile = 0; iFile < MCMCFiles.size(); iFile++) {
+    MCMCFiles[iFile] = MCMCFiles[iFile].substr(0, MCMCFiles[iFile].find(".root"));
+  }
   // Check if the output file is ready
   if (OutputFile == nullptr) MakeOutputFile();
 
-  CanvasName = MCMCFile + OutputSuffix + ".pdf[";
+  CanvasName = MCMCFiles[0] + OutputSuffix + ".pdf[";
   if(printToPDF) Posterior->Print(CanvasName);
 
   // Once the pdf file is open no longer need to bracket
@@ -2389,15 +2403,16 @@ void MCMCProcessor::ReadInputCovLegacy() {
 // Read the output MCMC file and find what inputs were used
 void MCMCProcessor::FindInputFiles() {
 // **************************
+  /// @todo add some sanitizer that all chains have identical settings
   // Now read the MCMC file
-  TFile *TempFile = M3::Open(MCMCFile, "open", __FILE__, __LINE__);
+  TFile *TempFile = M3::Open(MCMCFiles[0], "open", __FILE__, __LINE__);
   TDirectory* CovarianceFolder = TempFile->Get<TDirectory>("CovarianceFolder");
 
   // Get the settings for the MCMC
   TMacro *Config = TempFile->Get<TMacro>("MaCh3_Config");
 
   if (Config == nullptr) {
-    MACH3LOG_ERROR("Didn't find MaCh3_Config tree in MCMC file! {}", MCMCFile);
+    MACH3LOG_ERROR("Didn't find MaCh3_Config tree in MCMC file! {}", MCMCFiles[0]);
     TempFile->ls();
     throw MaCh3Exception(__FILE__ , __LINE__ );
   }
@@ -2416,7 +2431,7 @@ void MCMCProcessor::FindInputFiles() {
 
   TMacro *XsecConfig = M3::GetConfigMacroFromChain(CovarianceFolder);
   if (XsecConfig == nullptr) {
-    MACH3LOG_WARN("Didn't find Config_xsec_cov tree in MCMC file! {}", MCMCFile);
+    MACH3LOG_WARN("Didn't find Config_xsec_cov tree in MCMC file! {}", MCMCFiles[0]);
   } else {
     CovConfig[kModelPar] = TMacroToYAML(*XsecConfig);
   }
@@ -2486,12 +2501,12 @@ void MCMCProcessor::FindInputFiles() {
 void MCMCProcessor::FindInputFilesLegacy() {
 // **************************
   // Now read the MCMC file
-  TFile *TempFile = M3::Open(MCMCFile, "open", __FILE__, __LINE__);
+  TFile *TempFile = M3::Open(MCMCFiles[0], "open", __FILE__, __LINE__);
   // Get the settings for the MCMC
   TMacro *Config = TempFile->Get<TMacro>("MaCh3_Config");
 
   if (Config == nullptr) {
-    MACH3LOG_ERROR("Didn't find MaCh3_Config tree in MCMC file! {}", MCMCFile);
+    MACH3LOG_ERROR("Didn't find MaCh3_Config tree in MCMC file! {}", MCMCFiles[0]);
     TempFile->ls();
     throw MaCh3Exception(__FILE__ , __LINE__ );
   }
@@ -3010,13 +3025,28 @@ void MCMCProcessor::SavageDickeyPlot(std::unique_ptr<TH1D>& PriorHist,
 }
 
 // **************************
+// KS: Thin MCMC Chain, to save space and maintain low autocorrelations.
+void MCMCProcessor::ThinMCMC(const int ThinningCut) const {
+// **************************
+  if(MCMCFiles.size() > 1) {
+    MACH3LOG_ERROR("Sadly {} currently works only with single file", __func__);
+    throw MaCh3Exception(__FILE__ , __LINE__ );
+  }
+  ThinningMCMC(MCMCFiles[0]+".root", ThinningCut);
+}
+
+// **************************
 // KS: Smear contours
 void MCMCProcessor::SmearChain(const std::vector<std::string>& Names,
                                const std::vector<double>& Error,
                                const bool& SaveBranch) const {
 // **************************
   MACH3LOG_INFO("Starting {}", __func__);
-
+  /// @todo add support later
+  if(MCMCFiles.size() > 1) {
+    MACH3LOG_ERROR("Sadly {} currently works only with single file", __func__);
+    throw MaCh3Exception(__FILE__ , __LINE__ );
+  }
   if( (Names.size() != Error.size()))
   {
     MACH3LOG_ERROR("Size of passed vectors doesn't match in {}", __func__);
@@ -3050,8 +3080,8 @@ void MCMCProcessor::SmearChain(const std::vector<std::string>& Names,
 
     Param.push_back(ParamNo);
   }
-  std::string InputFile = MCMCFile+".root";
-  std::string OutputFilename = MCMCFile + "_smeared.root";
+  std::string InputFile = MCMCFiles[0]+".root";
+  std::string OutputFilename = MCMCFiles[0] + "_smeared.root";
 
   //KS: Simply create copy of file and add there new branch
   int ret = system(("cp " + InputFile + " " + OutputFilename).c_str());

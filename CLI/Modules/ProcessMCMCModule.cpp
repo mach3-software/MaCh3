@@ -7,6 +7,12 @@
 #include "CLI/Modules/ProcessMCMCModule.hpp"
 
 namespace M3{
+
+struct InputGroup {
+  std::string name;
+  std::vector<std::string> files;
+};
+
 ProcessMCMCModule::~ProcessMCMCModule() = default;
 
 MaCh3ArgumentParser* ProcessMCMCModule::get_parser(){
@@ -49,15 +55,39 @@ MaCh3ArgumentParser* ProcessMCMCModule::get_parser(){
  m_parser->add_argument("--seed")
     .help("Seed for random throws.")
     .scan<'i', int>();
-  m_parser->add_argument("mcmc-chain")
-    .help("MCMC chain root files and titles.\n"
-          "single chain mode: MCMC_CHAIN1\n"
-          "two chain mode   : MCMC_CHAIN1 TITLE1 MCMC_CHAIN2 TITLE2\n"
-          "three chain mode : MCMC_CHAIN1 TITLE1 MCMC_CHAIN2 TITLE2 MCMC_CHAIN3 TITLE3")
-    .metavar("MCMC_CHAIN1 [TITLE1 MCMC_CHAIN2 TITLE2 [MCMC_CHAIN3 TITLE3]]")
-    .nargs(1, 6)
+  m_parser->add_argument("--inputs")
+    .help("Chain title followed by its ROOT file(s). Repeat to compare up to three chains.")
+    .metavar("NAME FILE.root")
+    .nargs(2, std::numeric_limits<std::size_t>::max())
+    .append()
     .required();
   return m_parser.get();
+}
+
+// argparse flattens repeated --inputs into one list, so rebuild the groups:
+// tokens ending in .root are files, anything else starts a new group
+std::vector<InputGroup> GroupInputs(const std::vector<std::string>& tokens) {
+  auto fail = [](const std::string& msg) {
+    MACH3LOG_ERROR("--inputs: {}", msg);
+    throw MaCh3Exception(__FILE__, __LINE__);
+  };
+
+  std::vector<InputGroup> groups;
+  for (const auto& token : tokens) {
+    MACH3LOG_TRACE("--inputs token: {}", token);
+    if (std::filesystem::path(token).extension() != ".root") {
+      groups.push_back({token, {}});
+    } else {
+      if (groups.empty()) fail("expected a name before " + token);
+      groups.back().files.push_back(token);
+    }
+  }
+
+  for (const auto& group : groups) {
+    if (group.files.empty()) fail("no files given for " + group.name);
+  }
+  if (groups.size() > 3) fail("at most three inputs are supported");
+  return groups;
 }
 
 int ProcessMCMCModule::Run() {
@@ -68,16 +98,9 @@ int ProcessMCMCModule::Run() {
   }
   nFiles = 0;
   config = m_parser->get<std::string>("config");
-  auto mcmc_chain_args = m_parser->get<std::vector<std::string>>("mcmc-chain");
 
-  int nargs = static_cast<int>(mcmc_chain_args.size());
-  if (nargs != 1 && nargs !=4 && nargs != 6)
-  {
-    MACH3LOG_ERROR("invalid number of arguments: {}", nargs);
-    std::cerr << *m_parser;
-    MACH3LOG_ERROR("invalid number of arguments: {}", nargs);
-    throw MaCh3Exception(__FILE__ , __LINE__ );
-  }
+  const auto mcmc_chain_groups = GroupInputs(m_parser->get<std::vector<std::string>>("--inputs"));
+  int nargs = static_cast<int>(mcmc_chain_groups.size());
 
   YAML::Node card_yaml = M3OpenConfig(config);
   if (!CheckNodeExists(card_yaml, "ProcessMCMC")) {
@@ -85,20 +108,18 @@ int ProcessMCMCModule::Run() {
     throw MaCh3Exception(__FILE__ , __LINE__ );
   }
 
-  if (mcmc_chain_args.size() == 1)
-  {
+  if (nargs == 1) {
     MACH3LOG_INFO("Producing single fit output");
-    std::string filename = mcmc_chain_args[0];
-    this->ProcessMCMC(filename);
-  }
-  // If we want to compare two or more fits (e.g. binning changes or introducing new params/priors)
-  else if (mcmc_chain_args.size() > 1)
-  {
-    for (std::size_t i = 0; i < mcmc_chain_args.size(); i += 2) {
-        FileNames.push_back(mcmc_chain_args[i]);
-        TitleNames.push_back(mcmc_chain_args[i + 1]);
+    this->ProcessMCMC(mcmc_chain_groups[0].files);
+  } else {
+    std::vector<std::string> TitleNames;
+    std::vector<std::vector<std::string>> FileNames;
+    // If we want to compare two or more fits (e.g. binning changes or introducing new params/priors)
+    for (int i = 0; i < nargs; ++i) {
+      FileNames.push_back(mcmc_chain_groups[i].files);
+      TitleNames.push_back(mcmc_chain_groups[i].name);
     }
-    this->MultipleProcessMCMC();
+    this->MultipleProcessMCMC(TitleNames, FileNames);
   }
   return 0;
 }
@@ -146,11 +167,12 @@ std::map<std::string, std::pair<double, double>> ProcessMCMCModule::GetCustomBin
 /// credible intervals, and Bayes factors.
 ///
 /// @param inputFile Path to the MCMC chain ROOT file
-void ProcessMCMCModule::ProcessMCMC(const std::string& inputFile)
+void ProcessMCMCModule::ProcessMCMC(const std::vector<std::string>& inputFiles)
 {
-  MACH3LOG_INFO("File for study: {} with config  {}", inputFile, config);
+  MACH3LOG_INFO("Files for study: [{}]", fmt::join(inputFiles, ", "));
+  MACH3LOG_INFO("With config  {}", config);
   // Make the processor)
-  auto Processor = std::make_unique<OscProcessor>(inputFile);
+  auto Processor = std::make_unique<OscProcessor>(inputFiles);
 
   YAML::Node card_yaml = M3OpenConfig(config.c_str());
   YAML::Node Settings = card_yaml["ProcessMCMC"];
@@ -236,7 +258,7 @@ void ProcessMCMCModule::ProcessMCMC(const std::string& inputFile)
     if(GetFromManager<bool>(Settings["GetTrianglePlot"], true, __FILE__, __LINE__)) this->GetTrianglePlot(Processor.get());
 
     //KS: When creating covariance matrix longest time is spend on caching every step, since we already cached we can run some fancy covariance stability diagnostic
-    if(GetFromManager<bool>(Settings["DiagnoseCovarianceMatrix"], false, __FILE__, __LINE__)) this->DiagnoseCovarianceMatrix(Processor.get(), inputFile);
+    if(GetFromManager<bool>(Settings["DiagnoseCovarianceMatrix"], false, __FILE__, __LINE__)) this->DiagnoseCovarianceMatrix(Processor.get(), inputFiles[0]);
   }
   Processor->ProduceChi2(GetFromManager<std::string>(Settings["Chi2Group"], "Osc", __FILE__, __LINE__));
   if(GetFromManager<bool>(Settings["JarlskogAnalysis"], true, __FILE__, __LINE__))          Processor->PerformJarlskogAnalysis();
@@ -250,7 +272,8 @@ void ProcessMCMCModule::ProcessMCMC(const std::string& inputFile)
 /// Processes multiple MCMC chains simultaneously, compares their posterior
 /// distributions, and performs Kolmogorov-Smirnov tests to check if posteriors
 /// are consistent across chains.
-void ProcessMCMCModule::MultipleProcessMCMC()
+void ProcessMCMCModule::MultipleProcessMCMC(std::vector<std::string> TitleNames,
+                                            std::vector<std::vector<std::string>> FileNames)
 {
   YAML::Node card_yaml = M3OpenConfig(config.c_str());
   YAML::Node Settings = card_yaml["ProcessMCMC"];
@@ -266,7 +289,7 @@ void ProcessMCMCModule::MultipleProcessMCMC()
 
   for (int ik = 0; ik < nFiles; ik++)
   {
-    MACH3LOG_INFO("File for study: {}", FileNames[ik]);
+    MACH3LOG_INFO("Files for study: [{}]", fmt::join(FileNames[ik], ", "));
     // Make the processor
     Processor[ik] = std::make_unique<MCMCProcessor>(FileNames[ik]);
     Processor[ik]->SetOutputSuffix(("_" + std::to_string(ik)).c_str());
@@ -344,15 +367,15 @@ void ProcessMCMCModule::MultipleProcessMCMC()
 
   // First filename: keep path, just remove ".root"
   // Would be nice to specify outpath in a later update
-  size_t pos = FileNames[0].rfind(".root");
-  std::string base = (pos == std::string::npos) ? FileNames[0] : FileNames[0].substr(0, pos);
+  size_t pos = FileNames[0][0].rfind(".root");
+  std::string base = (pos == std::string::npos) ? FileNames[0][0] : FileNames[0][0].substr(0, pos);
   TString canvasname = base;
 
   // Remaining filenames: strip path and ".root"
   // So if you have /path/to/file1.root and /path/to/file2.root or /another/path/to/file2.root, canvasname = /path/to/file1_file2.root
   for (int ik = 1; ik < nFiles; ik++) {
-    pos = FileNames[ik].find_last_of('/');
-    base = (pos == std::string::npos) ? FileNames[ik] : FileNames[ik].substr(pos + 1);
+    pos = FileNames[ik][0].find_last_of('/');
+    base = (pos == std::string::npos) ? FileNames[ik][0] : FileNames[ik][0].substr(pos + 1);
     pos = base.rfind(".root");
     if (pos != std::string::npos) base = base.substr(0, pos);
     canvasname += "_" + TString(base);
@@ -453,7 +476,7 @@ void ProcessMCMCModule::MultipleProcessMCMC()
   Posterior->cd();
   Posterior->Clear();
 
-  if(GetFromManager<bool>(Settings["PerformKStest"], true, __FILE__, __LINE__)) this->KolmogorovSmirnovTest(Processor, Posterior, canvasname);
+  if(GetFromManager<bool>(Settings["PerformKStest"], true, __FILE__, __LINE__)) this->KolmogorovSmirnovTest(Processor, Posterior, canvasname, TitleNames);
 
   // Close the pdf file
   MACH3LOG_INFO("Closing pdf {}", canvasname);
@@ -796,8 +819,9 @@ TH2D* ProcessMCMCModule::TMatrixIntoTH2D(TMatrixDSym* Matrix, const std::string&
 /// @param Posterior Canvas for drawing the comparison plots
 /// @param canvasname Name for the output PDF file
 void ProcessMCMCModule::KolmogorovSmirnovTest(const std::vector<std::unique_ptr<MCMCProcessor>>& Processor,
-                                        const std::unique_ptr<TCanvas>& Posterior,
-                                        const TString& canvasname)
+                                              const std::unique_ptr<TCanvas>& Posterior,
+                                              const TString& canvasname,
+                                              const std::vector<std::string>& TitleNames)
 {
   constexpr Color_t CumulativeColor[] = {kBlue-1, kRed, kGreen+2};
   constexpr Style_t CumulativeStyle[] = {kSolid, kDashed, kDotted};
