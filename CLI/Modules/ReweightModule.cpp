@@ -311,8 +311,8 @@ double ReweightModule::Get1DWeight(const ReweightConfig& rwConfig, const std::ma
         old_prior = 1.0;
       } else {
         auto oldPriorPair = rwConfig.oldPriorValues[j];
-        double OldCentral = newPriorPair[0]; // mean
-        double OldError  = newPriorPair[1];   // sigma
+        double OldCentral = oldPriorPair[0]; // mean
+        double OldError  = oldPriorPair[1];   // sigma
 
         old_chi = (paramValues.at(name) - OldCentral)/OldError;
         old_prior = std::exp(-0.5 * old_chi * old_chi);
